@@ -7,10 +7,16 @@ import Register from './components/Register';
 import Settings from './components/Settings';
 import ScenarioDashboard from './components/ScenarioDashboard';
 import { GoogleOAuthProvider } from '@react-oauth/google'; 
+import './stylesheets/App.css';
 
 const App = () => {
+  const googleClientID = process.env.REACT_APP_GOOGLE_CLIENT_ID;
+  if (!googleClientID) {
+    throw new Error('REACT_APP_GOOGLE_CLIENT_ID environment variable not set');
+  }
+  
   return (
-    <GoogleOAuthProvider clientId="OAUTH_CLIENT_ID_NEEDED">
+    <GoogleOAuthProvider clientId={googleClientID}>
       <Router>
         <div className="App">
           <h1>Lifetime Financial Planner</h1>

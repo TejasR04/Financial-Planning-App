@@ -104,9 +104,52 @@ export default function CreateScenario() {
     const handleSubmit = async (e) => {
         e.preventDefault();
         
+        const currentYear = new Date().getFullYear();
+
         if (parseInt(financialGoalRef.current?.value) < 0) {
             alert("Financial goal cannot be less than 0");
             return;
+        }
+        if (parseInt(birthYearRef.current?.value) < 1900 || parseInt(birthYearRef.current?.value) > currentYear) {
+            alert("Invalid birth year");
+            return;
+        }
+
+        if (userLifeExpectancy) {
+            const age = parseInt(userLifeExpectancyValue);
+            if (isNaN(age) || age < 0 || age > 120) {
+                alert("Please enter a valid life expectancy age");
+                return;
+            }
+
+        if (parseInt(userLifeExpectancyValue) < currentYear - parseInt(birthYearRef.current?.value)) {
+            alert("Life expectancy cannot be less than current age");
+            return;
+          }
+        }
+
+        if (isMarried) {
+            if (!spouseBirthYearRef.current?.value) {
+                alert("Please enter spouse's year of birth");
+                return;
+            }
+            if (parseInt(spouseBirthYearRef.current?.value) < 1900 || parseInt(spouseBirthYearRef.current?.value) > currentYear) {
+                alert("Invalid spouse birth year");
+                return;
+            }
+
+            if (spouseLifeExpectancy) {
+                const age = parseInt(spouseLifeExpectancyValue);
+                if (isNaN(age) || age < 0 || age > 120) {
+                    alert("Please enter a valid spouse life expectancy age");
+                    return;
+                }
+
+                if (parseInt(spouseLifeExpectancyValue) < currentYear - parseInt(spouseBirthYearRef.current?.value)) {
+                    alert("Spouse life expectancy cannot be less than current age");
+                    return;
+                }
+            }
         }
     };
     

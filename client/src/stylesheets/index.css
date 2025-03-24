@@ -46,4 +46,14 @@
     color: red;
     font-size: 14px;
   }
+
+  input::placeholder {
+    color: #aaa;
+    font-style: italic;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  
   

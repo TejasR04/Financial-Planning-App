@@ -5,8 +5,12 @@ import Login from './components/Login';
 import Profile from './components/Profile';
 import Register from './components/Register';
 import Settings from './components/Settings';
+import Scenario from './components/Scenario';
+import Investment from './components/Investment';
+import InvestmentType from './components/InvestmentType';
 import ScenarioDashboard from './components/ScenarioDashboard';
 import { GoogleOAuthProvider } from '@react-oauth/google'; 
+import CreateScenario from './components/Scenario';
 
 const App = () => {
   return (
@@ -16,10 +20,14 @@ const App = () => {
           <h1>Lifetime Financial Planner</h1>
           <Routes>
             <Route path="/" element={<Login />} />
+            <Route path="/home" element={<HomePage />}/>
             <Route path="/login" element={<Login />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/register" element={<Register />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/scenario" element = {<Scenario />} />
+            <Route path="/investmenttype" element = {<InvestmentType />} />
+            <Route path="/investment" element = {<Investment />} />
             <Route path="/scenariodashboard" element={<ScenarioDashboard />} />
             <Route path="*" element={<HomePage />} />
           </Routes>

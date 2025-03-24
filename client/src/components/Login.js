@@ -1,16 +1,26 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
+import { jwtDecode } from "jwt-decode";
+import axios from 'axios';
 import "../stylesheets/Login.css";
 
 const Login = () => {
   const navigate = useNavigate();
   const [error, setError] = useState(null);
 
-  const handleLoginSuccess = (credentialResponse) => {
-    console.log("Login Success:", credentialResponse);
-    // Here you would typically send the credential to your backend
-    // For now, we'll just navigate to home
+  const handleLoginSuccess = async (googleResponse) => {
+    const token = googleResponse.credential;
+    const decoded = jwtDecode(token);
+
+    console.log("Decoded JWT:", decoded);
+    let user = null;
+    const response = await axios.post("http://localhost:8000/test/User", {
+      name: decoded.name,
+      email: decoded.email,
+    })
+    user = response.data;
+
     navigate("/home");
   };
 

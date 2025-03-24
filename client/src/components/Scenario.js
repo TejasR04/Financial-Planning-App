@@ -21,24 +21,24 @@ export default function CreateScenario() {
 
     return (
         <div className = "form-container" style = {{width: "550px", height: "auto", display: "flex", flexDirection: "column", justifyContent: "space-evenly", gap: "12px", padding: "16px", borderRadius: "12px", boxShadow: "0 4px 20px rgba(0,0,0,0.08)", margin: "0 auto"}}> 
-            <input placeholder = "Name" ref = {nameRef} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px", style: "inline-block"}}/>
-            <input placeholder = "Year of Birth" ref = {birthYearRef} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px", style: "inline-block"}}/> 
+            <input placeholder = "Name" ref = {nameRef} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}/>
+            <input placeholder = "Year of Birth" ref = {birthYearRef} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}/> 
             <div>
                 <div style = {{fontSize: "16px", fontWeight: "500", marginBottom: "6px", color: "#333", display: "block"}}> Life Expectancy </div>
                 <div style={{ display: "flex", gap: "12px" }}>
-                    <select onChange = {(e) => setUserLifeExpectancy(e.target.value === "Fixed Value")} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px", style: "inline-block"}}> 
+                    <select onChange = {(e) => setUserLifeExpectancy(e.target.value === "Fixed Value")} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}> 
                         <option> Uniform Distribution </option>
                         <option> Normal Distribution </option>
                         <option> Fixed Value </option>
                     </select>
                     {userLifeExpectancy && (
-                        <input placeholder = "Age" style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px", style: "inline-block"}}/>
+                        <input placeholder = "Age" style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}/>
                     )}
                 </div>
             </div>
             <div>
                 <div style = {{fontSize: "16px", fontWeight: "500", marginBottom: "6px", color: "#333", display: "block"}}> Marital Status </div>
-                <select onChange = {(e) => {setIsMarried(e.target.value === "Married")}} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px", style: "inline-block"}}>
+                <select onChange = {(e) => {setIsMarried(e.target.value === "Married")}} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}>
                     <option> Single </option>
                     <option> Married </option>
                 </select>
@@ -59,12 +59,12 @@ export default function CreateScenario() {
             </div>
             <div>
                 <div style = {{fontSize: "16px", fontWeight: "500", marginBottom: "6px", color: "#333", display: "block"}}> Roth Conversion Optimizer </div>
-                <select onChange = {onSelectOptimizer} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px", style: "inline-block"}}>
+                <select onChange = {onSelectOptimizer} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}>
                     <option> Enabled </option>
                     <option> Disabled </option>
                 </select>
             </div>
-            <input placeholder = "Financial Goal" type = "number" ref = {financialGoalRef} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px", style: "inline-block"}}/>
+            <input placeholder = "Financial Goal" type = "number" ref = {financialGoalRef} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}/>
             <button style = {{border: "none", backgroundColor: "#93c5fd", borderRadius: "8px", cursor: "pointer", marginTop: "12px", transition: "background-color 0.2s ease, transform 0.1s ease",}}> Create Scenario </button>
         </div>
     )

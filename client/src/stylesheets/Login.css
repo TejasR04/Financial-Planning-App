@@ -1,0 +1,81 @@
+.login-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  background-color: #f9f9f9;
+}
+
+.login-card {
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  padding: 40px;
+  width: 100%;
+  max-width: 400px;
+  text-align: center;
+}
+
+.login-card h2 {
+  color: #333;
+  margin-bottom: 24px;
+  font-size: 24px;
+}
+
+.login-button-container {
+  margin: 20px 0;
+  display: flex;
+  justify-content: center;
+}
+
+.or-divider {
+  display: flex;
+  align-items: center;
+  margin: 25px 0;
+}
+
+.or-divider hr {
+  flex-grow: 1;
+  border: none;
+  height: 1px;
+  background-color: #e0e0e0;
+}
+
+.or-divider span {
+  margin: 0 15px;
+  color: #777;
+  font-size: 14px;
+}
+
+.guest-login-btn {
+  width: 100%;
+  padding: 12px;
+  background-color: #f0f0f0;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: background-color 0.3s;
+}
+
+.guest-login-btn:hover {
+  background-color: #e5e5e5;
+}
+
+.register-redirect {
+  margin-top: 20px;
+  font-size: 14px;
+  color: #555;
+}
+
+.register-link {
+  color: #1a73e8;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.error-message {
+  color: #d32f2f;
+  font-size: 14px;
+  margin-bottom: 15px;
+}

@@ -5,13 +5,11 @@ import Login from './components/Login';
 import Profile from './components/Profile';
 import Register from './components/Register';
 import Settings from './components/Settings';
-import Scenario from './components/Scenario';
 import Investment from './components/Investment';
 import InvestmentType from './components/InvestmentType';
 import ScenarioDashboard from './components/ScenarioDashboard';
 import Scenario from './components/Scenario';
 import { GoogleOAuthProvider } from '@react-oauth/google'; 
-import CreateScenario from './components/Scenario';
 import './stylesheets/App.css';
 import Sidebar from './components/Sidebar';
 

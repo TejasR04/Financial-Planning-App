@@ -1,0 +1,122 @@
+/* Scenario Form Styles */
+.form-container {
+  width: 750px;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  margin: 0 auto;
+}
+
+.section-navigation {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+}
+
+.section-header {
+  font-size: 18px;
+  font-weight: 600;
+  margin-top: 20px;
+  margin-bottom: 12px;
+  background-color: #f0f9ff;
+  padding: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.input-field {
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 8px 12px;
+}
+
+.input-field.flex {
+  flex: 1;
+}
+
+.input-row {
+  display: flex;
+  gap: 12px;
+}
+
+.input-row.margin-top {
+  margin-top: 10px;
+}
+
+.form-group {
+  margin-top: 20px;
+}
+
+.form-label {
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 6px;
+  color: #333;
+  display: block;
+}
+
+.button {
+  border: none;
+  border-radius: 8px;
+  padding: 8px 12px;
+  cursor: pointer;
+  margin-top: 12px;
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.button.primary {
+  background-color: #93c5fd;
+}
+
+.button.secondary {
+  background-color: #f1f5f9;
+  border: 1px solid #ccc;
+}
+
+.button.active {
+  background-color: #dbeafe;
+}
+
+.button.danger {
+  background-color: #fee2e2;
+}
+
+.button.no-margin {
+  margin-top: 0;
+}
+
+.button.submit {
+  margin-top: 30px;
+}
+
+.investment-list {
+  border: 1px solid #eee;
+  border-radius: 8px;
+  padding: 10px;
+}
+
+.investment-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px;
+}
+
+.investment-item:not(:last-child) {
+  border-bottom: 1px solid #eee;
+}
+
+.vertical-centered {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}

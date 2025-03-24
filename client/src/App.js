@@ -6,6 +6,7 @@ import Profile from './components/Profile';
 import Register from './components/Register';
 import Settings from './components/Settings';
 import ScenarioDashboard from './components/ScenarioDashboard';
+import Scenario from './components/Scenario';
 import { GoogleOAuthProvider } from '@react-oauth/google'; 
 import './stylesheets/App.css';
 
@@ -26,6 +27,7 @@ const App = () => {
             <Route path="/profile" element={<Profile />} />
             <Route path="/register" element={<Register />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/scenario" element={<Scenario />} />
             <Route path="/scenariodashboard" element={<ScenarioDashboard />} />
             <Route path="*" element={<HomePage />} />
           </Routes>

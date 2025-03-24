@@ -9,6 +9,7 @@ import ScenarioDashboard from './components/ScenarioDashboard';
 import Scenario from './components/Scenario';
 import { GoogleOAuthProvider } from '@react-oauth/google'; 
 import './stylesheets/App.css';
+import Sidebar from './components/Sidebar';
 
 const App = () => {
   const googleClientID = process.env.REACT_APP_GOOGLE_CLIENT_ID;
@@ -19,6 +20,7 @@ const App = () => {
   return (
     <GoogleOAuthProvider clientId={googleClientID}>
       <Router>
+        <Sidebar />
         <div className="App">
           <h1>Lifetime Financial Planner</h1>
           <Routes>

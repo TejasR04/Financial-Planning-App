@@ -36,3 +36,22 @@
       transform: rotate(360deg);
     }
   }
+
+  .app-container {
+    display: flex;
+    height: 100vh;
+  }
+  
+  .main-content {
+    flex-grow: 1;
+    margin-left: 250px;  /* Adjust this value to match the sidebar width */
+    padding: 20px;
+    overflow-y: auto;
+  }
+  
+  @media screen and (max-width: 768px) {
+    .main-content {
+      margin-left: 200px;  /* Adjust for smaller screens */
+    }
+  }
+  

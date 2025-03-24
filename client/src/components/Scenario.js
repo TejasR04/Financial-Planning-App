@@ -20,7 +20,7 @@ export default function CreateScenario() {
     }
 
     return (
-        <div className = "form-container" style = {{width: "550px", height: "500px", display: "flex", flexDirection: "column", justifyContent: "space-evenly", gap: "12px", padding: "16px", borderRadius: "12px", boxShadow: "0 4px 20px rgba(0,0,0,0.08)", margin: "0 auto"}}> 
+        <div className = "form-container" style = {{width: "550px", height: "auto", display: "flex", flexDirection: "column", justifyContent: "space-evenly", gap: "12px", padding: "16px", borderRadius: "12px", boxShadow: "0 4px 20px rgba(0,0,0,0.08)", margin: "0 auto"}}> 
             <input placeholder = "Name" ref = {nameRef} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px", style: "inline-block"}}/>
             <input placeholder = "Year of Birth" ref = {birthYearRef} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px", style: "inline-block"}}/> 
             <div>

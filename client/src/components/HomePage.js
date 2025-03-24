@@ -1,11 +1,18 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 
 const HomePage = () => {
+  const navigate = useNavigate();
+
+  const handleCreateScenario = () => {
+    navigate('/scenario');
+  }
+
   return (
     <div>
-      <h2>Welcome to the Lifetime Financial Planner!</h2>
+      <button onClick = {handleCreateScenario}> Create Scenario </button>
     </div>
   );
 };
 
-export default HomePage;  // Default export
+export default HomePage;

@@ -20,7 +20,7 @@ const App = () => {
   }
   
   return (
-    <GoogleOAuthProvider clientId={googleClientID}>
+    <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
       <Router>
         <div className="App">
           <h1>Lifetime Financial Planner</h1>

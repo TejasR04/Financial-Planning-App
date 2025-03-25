@@ -12,7 +12,6 @@ const Sidebar = () => {
         <li><Link to="/homepage">Home</Link></li>
         <li><Link to="/profile">Profile</Link></li>
         <li><Link to="/login">Login</Link></li>
-        <li><Link to="/register">Register</Link></li>
         <li><Link to="/settings">Settings</Link></li>
         <li><Link to="/scenariodashboard">Scenario Dashboard</Link></li>
       </ul>

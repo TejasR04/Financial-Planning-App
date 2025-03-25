@@ -1,0 +1,21 @@
+users:
+  - firstName: Charlie
+    lastName: Anderson
+    age: 63
+    email: charlie.anderson@example.com
+  - firstName: Frank
+    lastName: Fisher
+    age: 38
+    email: frank.fisher@example.com
+  - firstName: Alice
+    lastName: Davis
+    age: 28
+    email: alice.davis@example.com
+  - firstName: Bob
+    lastName: Edwards
+    age: 42
+    email: bob.edwards@example.com
+  - firstName: Alice
+    lastName: Edwards
+    age: 67
+    email: alice.edwards@example.com

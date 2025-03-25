@@ -2,21 +2,20 @@ import React, {useState, useRef, useEffect} from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import '../stylesheets/Scenario.css';
+import yaml from 'js-yaml';  
+import YAML from 'yaml';
+
 
 export default function CreateScenario() {
     const navigate = useNavigate();
     const statesList = [
-        'Alabama', 'Alaska', 'Arizona', 'Arkansas', 'California',
-        'Colorado', 'Connecticut', 'Delaware', 'Florida', 'Georgia',
-        'Hawaii', 'Idaho', 'Illinois', 'Indiana', 'Iowa',
-        'Kansas', 'Kentucky', 'Louisiana', 'Maine', 'Maryland',
-        'Massachusetts', 'Michigan', 'Minnesota', 'Mississippi', 'Missouri',
-        'Montana', 'Nebraska', 'Nevada', 'New Hampshire', 'New Jersey',
-        'New Mexico', 'New York', 'North Carolina', 'North Dakota', 'Ohio',
-        'Oklahoma', 'Oregon', 'Pennsylvania', 'Rhode Island', 'South Carolina',
-        'South Dakota', 'Tennessee', 'Texas', 'Utah', 'Vermont',
-        'Virginia', 'Washington', 'West Virginia', 'Wisconsin', 'Wyoming'
+        'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA',
+        'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD',
+        'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ',
+        'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC',
+        'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY'
     ];
+    
     
     // Basic state
     const [isMarried, setIsMarried] = useState(false);
@@ -28,7 +27,107 @@ export default function CreateScenario() {
     const [inflationPercentage, setInflationPercentage] = useState('');
     const [rothEnabled, setRothEnabled] = useState(true);
     const [activeSection, setActiveSection] = useState('basic');
+    const [yamlFile, setYamlFile] = useState(null);
+    const [yamlError, setYamlError] = useState("");
+    const [warningMessage, setWarningMessage] = useState("");
+    const [stateTaxData, setStateTaxData] = useState(null);
+    const [taxBrackets, setTaxBrackets] = useState(null);
+    const [selectedState, setSelectedState] = useState("");
+
     
+// Handle YAML file upload
+const handleYamlFileUpload = (event) => {
+    const file = event.target.files[0];
+    if (file) {
+        setYamlFile(file);
+        console.log('File uploaded successfully:', file);
+        parseYamlFile(file);
+    }
+};
+
+const findStringInYaml = async (searchString) => {
+    try {
+      const response = await fetch('/stateTaxBrackets.yaml');
+      if (!response.ok) {
+        console.error('Failed to fetch YAML file');
+        return;
+      }
+      
+      const text = await response.text();
+      const data = YAML.parse(text);
+
+      // Convert to string for a simple search
+      const yamlString = JSON.stringify(data);
+      if (yamlString.includes(searchString)) {
+        setTaxBrackets(searchString);
+      } else {
+        setTaxBrackets(null);
+      }
+    } catch (error) {
+      console.error('Error reading or parsing YAML file:', error);
+      setTaxBrackets(null);
+    }
+  };
+  
+
+  useEffect(() => {
+    console.log("==================selectedState", selectedState);
+    findStringInYaml(selectedState);
+}, [selectedState]);  // Add selectedState as a dependency
+
+
+
+const parseYamlFile = (file) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const yamlContent = yaml.load(e.target.result);  // Parse the YAML content
+            console.log('Parsed YAML:', yamlContent);  // Log the parsed YAML content
+
+            // Validate the required fields based on the expected format
+            if (!yamlContent.name || !yamlContent.maritalStatus || !yamlContent.birthYears || !yamlContent.lifeExpectancy || !yamlContent.investmentTypes) {
+                alert("Invalid YAML format: Missing required fields (name, maritalStatus, birthYears, lifeExpectancy, or investmentTypes).");
+                console.log("Invalid YAML format: Missing required fields (name, maritalStatus, birthYears, lifeExpectancy, or investmentTypes).");
+                setYamlError("Invalid YAML format: Missing required fields (name, maritalStatus, birthYears, lifeExpectancy, or investmentTypes).");
+                return;  // Stop further processing
+            }
+
+            // Check if birthYears is an array of length 1 or 2
+            if (!Array.isArray(yamlContent.birthYears) || (yamlContent.birthYears.length !== 1 && yamlContent.birthYears.length !== 2)) {
+                alert("Invalid YAML format: birthYears should be an array with 1 or 2 elements.");
+                console.log("Invalid YAML format: birthYears should be an array with 1 or 2 elements.");
+                setYamlError("Invalid YAML format: birthYears should be an array with 1 or 2 elements.");
+                return;
+            }
+
+            // Check if lifeExpectancy is an array with 1 or 2 elements
+            if (!Array.isArray(yamlContent.lifeExpectancy) || (yamlContent.lifeExpectancy.length !== 1 && yamlContent.lifeExpectancy.length !== 2)) {
+                alert("Invalid YAML format: lifeExpectancy should be an array with 1 or 2 elements.");
+                console.log("Invalid YAML format: lifeExpectancy should be an array with 1 or 2 elements.");
+                setYamlError("Invalid YAML format: lifeExpectancy should be an array with 1 or 2 elements.");
+                return;
+            }
+
+            // Additional checks can be added based on your exact needs
+            // Check if each element in investmentTypes is valid
+            if (!Array.isArray(yamlContent.investmentTypes) || yamlContent.investmentTypes.length === 0) {
+                alert("Invalid YAML format: investmentTypes should be a non-empty array.");
+                console.log("Invalid YAML format: investmentTypes should be a non-empty array.");
+                setYamlError("Invalid YAML format: investmentTypes should be a non-empty array.");
+                return;
+            }
+
+            // If everything is fine, clear any error message
+            setYamlError("");
+        } catch (error) {
+            console.error('Error parsing YAML:', error);
+            setYamlError("Invalid YAML file format. Please upload a valid YAML file.");
+        }
+    };
+    reader.readAsText(file);
+};
+
+
     // Investment related state
     const [investmentTypes, setInvestmentTypes] = useState([]);
     const [investments, setInvestments] = useState([]);
@@ -61,7 +160,7 @@ export default function CreateScenario() {
     const birthYearRef = useRef(null);
     const spouseBirthYearRef = useRef(null);
     const financialGoalRef = useRef(null);
-    const [selectedState, setSelectedState] = useState("");
+
 
     // Get investment types **NOT IMPLEMENTED IN SERVER**
     useEffect(() => {
@@ -151,6 +250,20 @@ export default function CreateScenario() {
                 }
             }
         }
+        if(yamlError) {
+            alert("Please select a state or upload a correctly formatted state tax YAML fil; otherwise the the financial projections will ignore state income tax.");
+            setYamlError("");
+            return;
+        }
+        else if(!selectedState && !yamlFile){
+            alert("Please select a state or upload a formatted state tax YAML file.");
+            return;
+        }
+        else if (taxBrackets==null && !yamlFile) {
+            alert("Please upload a state tax YAML file.");
+            return;
+        }
+        console.log("Form submitted successfully");
     };
     
     // Switch between sections
@@ -161,7 +274,8 @@ export default function CreateScenario() {
     return (
       <div className="form-container">
         <h2>Create New Scenario</h2>
-
+        
+        {warningMessage && <div className="warning-message">{warningMessage}</div>}
         {/* Section Navigation */}
         <div className="section-navigation">
           <button
@@ -299,9 +413,11 @@ export default function CreateScenario() {
                 <div className="form-label">State of Residence</div>
                 <select
                   value={selectedState}
-                  onChange={(e) => setSelectedState(e.target.value)}
+                  onChange={(e) => {
+                    console.log("Selected state changed:", e.target.value);
+                    setSelectedState(e.target.value);
+                  }}
                   className="input-field"
-                  required
                 >
                   <option value="">Select a state</option>
                   {statesList.map((state) => (
@@ -311,6 +427,16 @@ export default function CreateScenario() {
                   ))}
                 </select>
               </div>
+              <div>
+                    <label htmlFor="yaml-upload" className="form-label">Or Upload State Tax YAML File</label>
+                    <input
+                        type="file"
+                        id="yaml-upload"
+                        accept=".yaml,.yml"
+                        onChange={handleYamlFileUpload}
+                        className="input-field"
+                    />
+                </div>
             </div>
           )}
 

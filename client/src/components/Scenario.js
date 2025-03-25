@@ -87,39 +87,7 @@ const parseYamlFile = (file) => {
             const yamlContent = yaml.load(e.target.result);  // Parse the YAML content
             console.log('Parsed YAML:', yamlContent);  // Log the parsed YAML content
 
-            // Validate the required fields based on the expected format
-            if (!yamlContent.name || !yamlContent.maritalStatus || !yamlContent.birthYears || !yamlContent.lifeExpectancy || !yamlContent.investmentTypes) {
-                alert("Invalid YAML format: Missing required fields (name, maritalStatus, birthYears, lifeExpectancy, or investmentTypes).");
-                console.log("Invalid YAML format: Missing required fields (name, maritalStatus, birthYears, lifeExpectancy, or investmentTypes).");
-                setYamlError("Invalid YAML format: Missing required fields (name, maritalStatus, birthYears, lifeExpectancy, or investmentTypes).");
-                return;  // Stop further processing
-            }
-
-            // Check if birthYears is an array of length 1 or 2
-            if (!Array.isArray(yamlContent.birthYears) || (yamlContent.birthYears.length !== 1 && yamlContent.birthYears.length !== 2)) {
-                alert("Invalid YAML format: birthYears should be an array with 1 or 2 elements.");
-                console.log("Invalid YAML format: birthYears should be an array with 1 or 2 elements.");
-                setYamlError("Invalid YAML format: birthYears should be an array with 1 or 2 elements.");
-                return;
-            }
-
-            // Check if lifeExpectancy is an array with 1 or 2 elements
-            if (!Array.isArray(yamlContent.lifeExpectancy) || (yamlContent.lifeExpectancy.length !== 1 && yamlContent.lifeExpectancy.length !== 2)) {
-                alert("Invalid YAML format: lifeExpectancy should be an array with 1 or 2 elements.");
-                console.log("Invalid YAML format: lifeExpectancy should be an array with 1 or 2 elements.");
-                setYamlError("Invalid YAML format: lifeExpectancy should be an array with 1 or 2 elements.");
-                return;
-            }
-
-            // Additional checks can be added based on your exact needs
-            // Check if each element in investmentTypes is valid
-            if (!Array.isArray(yamlContent.investmentTypes) || yamlContent.investmentTypes.length === 0) {
-                alert("Invalid YAML format: investmentTypes should be a non-empty array.");
-                console.log("Invalid YAML format: investmentTypes should be a non-empty array.");
-                setYamlError("Invalid YAML format: investmentTypes should be a non-empty array.");
-                return;
-            }
-
+            
             // If everything is fine, clear any error message
             setYamlError("");
         } catch (error) {
@@ -360,6 +328,8 @@ const parseYamlFile = (file) => {
         setActiveSection(section);
     };
     
+    // TP: Used Github Copilot to help with formatting of code below and errors we were running into
+    // Prompt was "format the return statement with our css file and fix event series issues"
     return (
       <div className="form-container">
         <h2>Create New Scenario</h2>

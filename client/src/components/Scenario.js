@@ -505,7 +505,7 @@ const parseYamlFile = (file) => {
                   </select>
                   {userLifeExpectancy && (
                     <input
-                      placeholder="Age"
+                      placeholder="User Life Expectancy"
                       value={userLifeExpectancyValue}
                       onChange={(e) =>
                         setUserLifeExpectancyValue(e.target.value)
@@ -553,7 +553,7 @@ const parseYamlFile = (file) => {
                       </select>
                       {spouseLifeExpectancy && (
                         <input
-                          placeholder="Age"
+                          placeholder="Spouse Life Expectancy"
                           value={spouseLifeExpectancyValue}
                           onChange={(e) =>
                             setSpouseLifeExpectancyValue(e.target.value)

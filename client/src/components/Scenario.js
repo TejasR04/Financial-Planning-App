@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import '../stylesheets/Scenario.css';
 
-
 import DistributionSelector, {createDistributionState} from './DistributionSelector';
 import CreateEventSeries from './EventSeries';
 
@@ -19,13 +18,7 @@ export default function CreateScenario() {
         'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ',
         'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC',
         'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY'
-        'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'FL', 'GA',
-        'HI', 'ID', 'IL', 'IN', 'IA', 'KS', 'KY', 'LA', 'ME', 'MD',
-        'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH', 'NJ',
-        'NM', 'NY', 'NC', 'ND', 'OH', 'OK', 'OR', 'PA', 'RI', 'SC',
-        'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY'
     ];
-    
     
     
     // Basic state
@@ -278,7 +271,6 @@ const parseYamlFile = (file) => {
     const financialGoalRef = useRef(null);
 
 
-
     // Get investment types **NOT IMPLEMENTED IN SERVER**
     useEffect(() => {
         const fetchInvestmentTypes = async () => {
@@ -393,8 +385,6 @@ const parseYamlFile = (file) => {
     return (
       <div className="form-container">
         <h2>Create New Scenario</h2>
-        
-        {warningMessage && <div className="warning-message">{warningMessage}</div>}
         
         {warningMessage && <div className="warning-message">{warningMessage}</div>}
         {/* Section Navigation */}
@@ -544,10 +534,6 @@ const parseYamlFile = (file) => {
                     console.log("Selected state changed:", e.target.value);
                     setSelectedState(e.target.value);
                   }}
-                  onChange={(e) => {
-                    console.log("Selected state changed:", e.target.value);
-                    setSelectedState(e.target.value);
-                  }}
                   className="input-field"
                 >
                   <option value="">Select a state</option>
@@ -557,17 +543,6 @@ const parseYamlFile = (file) => {
                     </option>
                   ))}
                 </select>
-              </div>
-              <div>
-                    <label htmlFor="yaml-upload" className="form-label">Or Upload State Tax YAML File</label>
-                    <input
-                        type="file"
-                        id="yaml-upload"
-                        accept=".yaml,.yml"
-                        onChange={handleYamlFileUpload}
-                        className="input-field"
-                    />
-                </div>
               </div>
               <div>
                     <label htmlFor="yaml-upload" className="form-label">Or Upload State Tax YAML File</label>

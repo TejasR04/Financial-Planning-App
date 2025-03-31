@@ -26,7 +26,7 @@ export default function CreateScenario() {
     const [spouseLifeExpectancyValue, setSpouseLifeExpectancyValue] = useState('');
     const [fixedInflationAssumption, setFixedInflationAssumption] = useState(false);
     const [inflationPercentage, setInflationPercentage] = useState('');
-    const [rothEnabled, setRothEnabled] = useState(true);
+    const [rothEnabled, setRothEnabled] = useState(false);
     const [activeSection, setActiveSection] = useState('basic');
     
     // Investment related state
@@ -105,6 +105,11 @@ export default function CreateScenario() {
         e.preventDefault();
         
         const currentYear = new Date().getFullYear();
+
+        if (!nameRef.current?.value || !/^[a-zA-Z\s'-]+$/.test(nameRef.current.value)) {
+          alert("Please enter a valid name (letters, spaces, hyphens and apostrophes only)");
+          return;
+        }
 
         if (parseInt(financialGoalRef.current?.value) < 0) {
             alert("Financial goal cannot be less than 0");

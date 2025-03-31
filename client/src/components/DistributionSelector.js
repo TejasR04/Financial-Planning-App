@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import '../stylesheets/DistributionSelector.css';
 
 export function createDistributionState() {
     const [type, setType] = useState("Fixed Value");
@@ -13,29 +14,50 @@ export function createDistributionState() {
 
 export default function DistributionSelector({state}) {
     return (
-        <div>
-            <div style={{ display: "flex", gap: "12px" }}>
-                <select value={state.type} onChange = {(e) => state.setType(e.target.value)} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}> 
-                    <option> Uniform Distribution </option>
-                    <option> Normal Distribution </option>
-                    <option> Fixed Value </option>
+        <div className="distribution-selector">
+            <div className="distribution-selector-container">
+                <select 
+                    value={state.type} 
+                    onChange={(e) => state.setType(e.target.value)}
+                    className="distribution-selector-control"> 
+                    <option>Uniform Distribution</option>
+                    <option>Normal Distribution</option>
+                    <option>Fixed Value</option>
                 </select>
+                
                 {state.type === "Fixed Value" && (
-                    <input placeholder = "Value" onChange = {(e) => state.setFixedValue(e.target.value)} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}/>
+                    <input 
+                        placeholder="Value" 
+                        onChange={(e) => state.setFixedValue(e.target.value)}
+                        className="distribution-selector-control" />
                 )}
+                
                 {state.type === "Normal Distribution" && (
-                    <div>
-                        <input placeholder = "Mean" onChange = {(e) => state.setNormalMean(e.target.value)} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}/>
-                        <input placeholder = "Variance" onChange = {(e) => state.setNormalVariance(e.target.value)} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}/>
+                    <div className="distribution-selector-inputs">
+                        <input 
+                            placeholder="Mean" 
+                            onChange={(e) => state.setNormalMean(e.target.value)}
+                            className="distribution-selector-control" />
+                        <input 
+                            placeholder="Variance" 
+                            onChange={(e) => state.setNormalVariance(e.target.value)}
+                            className="distribution-selector-control" />
                     </div>
                 )}
+                
                 {state.type === "Uniform Distribution" && (
-                    <div>
-                        <input placeholder = "Start" onChange = {(e) => state.setUniformStart(e.target.value)} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}/>
-                        <input placeholder = "End" onChange = {(e) => state.setUniformEnd(e.target.value)} style = {{border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}/>
+                    <div className="distribution-selector-inputs">
+                        <input 
+                            placeholder="Start" 
+                            onChange={(e) => state.setUniformStart(e.target.value)}
+                            className="distribution-selector-control" />
+                        <input 
+                            placeholder="End" 
+                            onChange={(e) => state.setUniformEnd(e.target.value)}
+                            className="distribution-selector-control" />
                     </div>
                 )}
             </div>
         </div>
-    )
+    );
 }

@@ -1,0 +1,18 @@
+.distribution-selector-container {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  
+  .distribution-selector-control {
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    padding: 8px 12px;
+    flex: 1;
+  }
+  
+  .distribution-selector-inputs {
+    display: flex;
+    gap: 8px;
+    flex: 1;
+  }

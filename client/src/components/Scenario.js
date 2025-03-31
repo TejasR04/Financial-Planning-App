@@ -83,17 +83,102 @@ const findStringInYaml = async (searchString) => {
 const parseYamlFile = (file) => {
     const reader = new FileReader();
     reader.onload = (e) => {
-        try {
-            const yamlContent = yaml.load(e.target.result);  // Parse the YAML content
-            console.log('Parsed YAML:', yamlContent);  // Log the parsed YAML content
-
-            
-            // If everything is fine, clear any error message
-            setYamlError("");
-        } catch (error) {
-            console.error('Error parsing YAML:', error);
+      try {
+        const yamlContent = yaml.load(e.target.result);  // Parse the YAML content
+        console.log('Parsed YAML:', yamlContent);  // Log the parsed YAML content
+    
+        // Check if the YAML is an array
+        if (!Array.isArray(yamlContent)) {
+            alert("Invalid YAML file format. Please upload a valid YAML file.");
+            console.log("Invalid YAML file format. Please upload a valid YAML file.");
             setYamlError("Invalid YAML file format. Please upload a valid YAML file.");
+            return;  // Stop further processing
         }
+    
+        let stateFound = false; // To track if selectedState is found
+    
+        // Loop through each state entry to check if it has the required fields
+        for (let i = 0; i < yamlContent.length; i++) {
+            const state = yamlContent[i];
+            
+            // Check if the state has a 'state' field
+            if (!state.state) {
+                alert(`Invalid YAML file format. Please upload a valid YAML file.`);
+                console.log(`Invalid YAML file format. Please upload a valid YAML file.`);
+                setYamlError(`Invalid YAML file format. Please upload a valid YAML file.`);
+                return;
+            }
+    
+            // Check if this state matches the selectedState
+            if (state.state === selectedState) {
+                stateFound = true; // Mark as found
+            }
+    
+            // Check if singleIncomeTaxBrackets and marriedIncomeTaxBrackets exist and are arrays
+            if (!Array.isArray(state.singleIncomeTaxBrackets) || !Array.isArray(state.marriedIncomeTaxBrackets)) {
+                alert(`Invalid YAML file format. Please upload a valid YAML file.`);
+                console.log(`Invalid YAML file format. Please upload a valid YAML file.`);
+                setYamlError(`Invalid YAML file format. Please upload a valid YAML file.`);
+                return;
+            }
+    
+            // Function to check if each bracket has the required fields
+            const checkBrackets = (brackets, bracketType) => {
+                for (let j = 0; j < brackets.length; j++) {
+                    const bracket = brackets[j];
+    
+                    // Check if 'rate', 'lower', 'upper' fields exist and are valid numbers
+                    console.log(`Checking bracket ${bracketType} at index ${j}:`, bracket);  // Debugging line
+                    if (typeof bracket.rate !== 'number' || typeof bracket.lower !== 'number' || typeof bracket.upper !== 'number' && bracket.upper !== 'infinity') {
+                        alert(`Invalid YAML file format. Please upload a valid YAML file.`);
+                        console.log(`Invalid YAML file format. Please upload a valid YAML file.`);
+                        setYamlError(`Invalid YAML file format. Please upload a valid YAML file.`);
+                        return false;  // Stop further checking
+                    }
+    
+                    // Check if 'fixedAmount' is present and is a number (it should be optional)
+                    if (bracket.fixedAmount && typeof bracket.fixedAmount !== 'number') {
+                        alert(`Invalid YAML file format. Please upload a valid YAML file.`);
+                        console.log(`Invalid YAML file format. Please upload a valid YAML file.`);
+                        setYamlError(`Invalid YAML file format. Please upload a valid YAML file.`);
+                        return false;  // Stop further checking
+                    }
+    
+                    // Special check for 'upper' being 'infinity'
+                    if (bracket.upper === 'infinity') {
+                        // Allow 'infinity' as a valid value
+                        continue;
+                    }
+                }
+                return true;
+            };
+    
+            // Check if the single and married tax brackets are correct
+            if (!checkBrackets(state.singleIncomeTaxBrackets, 'singleIncomeTaxBrackets') || !checkBrackets(state.marriedIncomeTaxBrackets, 'marriedIncomeTaxBrackets')) {
+                return;  // If there's an error in the brackets, stop processing
+            }
+        }
+    
+        // If selectedState was found, set tax brackets accordingly
+        if (stateFound) {
+            console.log(`State ${selectedState} is found in the YAML file.`);
+        } else {
+            alert(`State ${selectedState} is not found in the YAML file.`);
+            console.log(`State ${selectedState} is not found in the YAML file.`);
+            setYamlError(`State ${selectedState} is not found in the YAML file.`);
+            return;  
+        }
+    
+        // If everything is fine, clear any error message
+        setYamlError("");
+    } catch (error) {
+        console.error('Error parsing YAML:', error);
+        setYamlError("Invalid YAML file format. Please upload a valid YAML file.");
+    }
+    
+    
+    
+    
     };
     reader.readAsText(file);
 };
@@ -308,7 +393,7 @@ const parseYamlFile = (file) => {
             }
         }
         if(yamlError) {
-            alert("Please select a state or upload a correctly formatted state tax YAML fil; otherwise the the financial projections will ignore state income tax.");
+            alert("Please select a state or upload a correctly formatted state tax YAML file; otherwise the the financial projections will ignore state income tax.");
             setYamlError("");
             return;
         }

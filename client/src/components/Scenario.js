@@ -1,4 +1,4 @@
-import React, {useState, useRef, useEffect} from 'react';
+import React, {useState, useEffect} from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import '../stylesheets/Scenario.css';
@@ -21,6 +21,10 @@ export default function CreateScenario() {
     
     
     // Basic state
+    const [name, setName] = useState("");
+    const [birthYear, setBirthYear] = useState("");
+    const [financialGoal, setFinancialGoal] = useState("");
+    const [spouseBirthYear, setSpouseBirthYear] = useState("");
     const [isMarried, setIsMarried] = useState(false);
     const [userLifeExpectancy, setUserLifeExpectancy] = useState(false);
     const [userLifeExpectancyValue, setUserLifeExpectancyValue] = useState('');
@@ -296,13 +300,6 @@ const parseYamlFile = (file) => {
     const [rothTaxBracket, setRothTaxBracket] = useState('22%');
     const [rothStartAge, setRothStartAge] = useState('');
     const [rothEndAge, setRothEndAge] = useState('');
-    
-    // Basic form refs
-    const nameRef = useRef(null);
-    const birthYearRef = useRef(null);
-    const spouseBirthYearRef = useRef(null);
-    const financialGoalRef = useRef(null);
-
 
     // Get investment types **NOT IMPLEMENTED IN SERVER**
     useEffect(() => {
@@ -347,16 +344,16 @@ const parseYamlFile = (file) => {
         
         const currentYear = new Date().getFullYear();
 
-        if (!nameRef.current?.value || !/^[a-zA-Z\s'-]+$/.test(nameRef.current.value)) {
+        if (!name || !/^[a-zA-Z\s'-]+$/.test(name)) {
           alert("Please enter a valid name (letters, spaces, hyphens and apostrophes only)");
           return;
         }
 
-        if (parseInt(financialGoalRef.current?.value) < 0) {
+        if (parseInt(financialGoal) < 0) {
             alert("Financial goal cannot be less than 0");
             return;
         }
-        if (parseInt(birthYearRef.current?.value) < 1900 || parseInt(birthYearRef.current?.value) > currentYear) {
+        if (parseInt(birthYear) < 1900 || parseInt(birthYear) > currentYear) {
             alert("Invalid birth year");
             return;
         }
@@ -368,18 +365,18 @@ const parseYamlFile = (file) => {
                 return;
             }
 
-        if (parseInt(userLifeExpectancyValue) < currentYear - parseInt(birthYearRef.current?.value)) {
-            alert("Life expectancy cannot be less than current age");
-            return;
-          }
+            if (parseInt(userLifeExpectancyValue) < currentYear - parseInt(birthYear)) {
+                alert("Life expectancy cannot be less than current age");
+                return;
+            }
         }
 
         if (isMarried) {
-            if (!spouseBirthYearRef.current?.value) {
+            if (!spouseBirthYear) {
                 alert("Please enter spouse's year of birth");
                 return;
             }
-            if (parseInt(spouseBirthYearRef.current?.value) < 1900 || parseInt(spouseBirthYearRef.current?.value) > currentYear) {
+            if (parseInt(spouseBirthYear) < 1900 || parseInt(spouseBirthYear) > currentYear) {
                 alert("Invalid spouse birth year");
                 return;
             }
@@ -391,7 +388,7 @@ const parseYamlFile = (file) => {
                     return;
                 }
 
-                if (parseInt(spouseLifeExpectancyValue) < currentYear - parseInt(spouseBirthYearRef.current?.value)) {
+                if (parseInt(spouseLifeExpectancyValue) < currentYear - parseInt(spouseBirthYear)) {
                     alert("Spouse life expectancy cannot be less than current age");
                     return;
                 }
@@ -423,36 +420,48 @@ const parseYamlFile = (file) => {
     return (
       <div className="form-container">
         <h2>Create New Scenario</h2>
-        
-        {warningMessage && <div className="warning-message">{warningMessage}</div>}
+
+        {warningMessage && (
+          <div className="warning-message">{warningMessage}</div>
+        )}
         {/* Section Navigation */}
         <div className="section-navigation">
           <button
-            className={`button secondary ${activeSection === "basic" ? "active" : ""}`}
+            className={`button secondary ${
+              activeSection === "basic" ? "active" : ""
+            }`}
             onClick={() => changeSection("basic")}
           >
             Basic Info
           </button>
           <button
-            className={`button secondary ${activeSection === "investments" ? "active" : ""}`}
+            className={`button secondary ${
+              activeSection === "investments" ? "active" : ""
+            }`}
             onClick={() => changeSection("investments")}
           >
             Investments
           </button>
           <button
-            className={`button secondary ${activeSection === "eventSeries" ? "active" : ""}`}
+            className={`button secondary ${
+              activeSection === "eventSeries" ? "active" : ""
+            }`}
             onClick={() => changeSection("eventSeries")}
           >
             Event Series
           </button>
           <button
-            className={`button secondary ${activeSection === "strategies" ? "active" : ""}`}
+            className={`button secondary ${
+              activeSection === "strategies" ? "active" : ""
+            }`}
             onClick={() => changeSection("strategies")}
           >
             Strategies
           </button>
           <button
-            className={`button secondary ${activeSection === "settings" ? "active" : ""}`}
+            className={`button secondary ${
+              activeSection === "settings" ? "active" : ""
+            }`}
             onClick={() => changeSection("settings")}
           >
             Settings
@@ -467,13 +476,15 @@ const parseYamlFile = (file) => {
 
               <input
                 placeholder="Name"
-                ref={nameRef}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
                 className="input-field"
                 required
               />
               <input
                 placeholder="Year of Birth"
-                ref={birthYearRef}
+                value={birthYear}
+                onChange={(e) => setBirthYear(e.target.value)}
                 type="number"
                 className="input-field"
                 required
@@ -518,10 +529,14 @@ const parseYamlFile = (file) => {
                     <option>Married</option>
                   </select>
                   {isMarried && (
-                    <div className="input-row" style={{marginTop: "8px", flex: 1}}>
+                    <div
+                      className="input-row"
+                      style={{ marginTop: "8px", flex: 1 }}
+                    >
                       <input
                         placeholder="Spouse's Year of Birth"
-                        ref={spouseBirthYearRef}
+                        value={spouseBirthYear}
+                        onChange={(e) => setSpouseBirthYear(e.target.value)}
                         className="input-field flex"
                       />
                       <select
@@ -557,7 +572,8 @@ const parseYamlFile = (file) => {
                   <input
                     placeholder="Amount"
                     type="number"
-                    ref={financialGoalRef}
+                    value={financialGoal}
+                    onChange={(e) => setFinancialGoal(e.target.value)}
                     className="input-field flex"
                     required
                   />
@@ -583,15 +599,17 @@ const parseYamlFile = (file) => {
                 </select>
               </div>
               <div>
-                    <label htmlFor="yaml-upload" className="form-label">Or Upload State Tax YAML File</label>
-                    <input
-                        type="file"
-                        id="yaml-upload"
-                        accept=".yaml,.yml"
-                        onChange={handleYamlFileUpload}
-                        className="input-field"
-                    />
-                </div>
+                <label htmlFor="yaml-upload" className="form-label">
+                  Or Upload State Tax YAML File
+                </label>
+                <input
+                  type="file"
+                  id="yaml-upload"
+                  accept=".yaml,.yml"
+                  onChange={handleYamlFileUpload}
+                  className="input-field"
+                />
+              </div>
             </div>
           )}
 
@@ -602,7 +620,7 @@ const parseYamlFile = (file) => {
 
               <div>
                 <div className="form-label">Add New Investment</div>
-                <div className="input-row" style={{marginBottom: "10px"}}>
+                <div className="input-row" style={{ marginBottom: "10px" }}>
                   <select
                     value={newInvestment.investmentType}
                     onChange={(e) =>
@@ -707,7 +725,7 @@ const parseYamlFile = (file) => {
               <div className="section-header">Event Series Management</div>
               <div>
                 <div className="form-label">Add New Event Series</div>
-                <div className="input-row" style={{marginBottom: "10px"}}>
+                <div className="input-row" style={{ marginBottom: "10px" }}>
                   {/* Name Input */}
                   <input
                     placeholder="Event Series Name"
@@ -726,7 +744,7 @@ const parseYamlFile = (file) => {
                   <input
                     placeholder="Description (Optional)"
                     type="text"
-                    value={newEventSeries.description || ''}
+                    value={newEventSeries.description || ""}
                     onChange={(e) =>
                       setNewEventSeries({
                         ...newEventSeries,
@@ -736,10 +754,9 @@ const parseYamlFile = (file) => {
                     className="input-field flex"
                   />
 
-                  
                   {/* Start Type Selector */}
                   <select
-                    value={newEventSeries.start?.type || ''}
+                    value={newEventSeries.start?.type || ""}
                     onChange={(e) =>
                       setNewEventSeries({
                         ...newEventSeries,
@@ -757,12 +774,15 @@ const parseYamlFile = (file) => {
                     <option value="EventEnd">Event End</option>
                   </select>
                 </div>
-                {newEventSeries.start?.type === "Distribution" && <DistributionSelector state={startYearDistribution}/>}
+                {newEventSeries.start?.type === "Distribution" && (
+                  <DistributionSelector state={startYearDistribution} />
+                )}
 
-                {(newEventSeries.start?.type === "EventStart" || newEventSeries.start?.type === "EventEnd") && (
-                  <div className="input-row" style={{marginBottom: "10px"}}>
+                {(newEventSeries.start?.type === "EventStart" ||
+                  newEventSeries.start?.type === "EventEnd") && (
+                  <div className="input-row" style={{ marginBottom: "10px" }}>
                     <select
-                      value={newEventSeries.start.event || ''}
+                      value={newEventSeries.start.event || ""}
                       onChange={(e) =>
                         setNewEventSeries({
                           ...newEventSeries,
@@ -786,13 +806,13 @@ const parseYamlFile = (file) => {
 
                 <div>
                   <div className="form-label">Duration</div>
-                  <DistributionSelector state={durationDistribution}/>
+                  <DistributionSelector state={durationDistribution} />
                 </div>
-                
+
                 {/* Event Series Type Selector */}
-                <div className="input-row" style={{marginBottom: "10px"}}>
+                <div className="input-row" style={{ marginBottom: "10px" }}>
                   <select
-                    value={newEventSeries.type || ''}
+                    value={newEventSeries.type || ""}
                     onChange={(e) =>
                       setNewEventSeries({
                         ...newEventSeries,
@@ -809,11 +829,10 @@ const parseYamlFile = (file) => {
                   </select>
                 </div>
 
-
                 {newEventSeries.type === "IncomeEventSeries" && (
                   <div>
                     <div className="form-label">Income Series Fields</div>
-                    <div className="input-row" style={{marginBottom: "10px"}}>
+                    <div className="input-row" style={{ marginBottom: "10px" }}>
                       {/* Initial Amount */}
                       <input
                         placeholder="Initial Amount"
@@ -824,8 +843,8 @@ const parseYamlFile = (file) => {
                             ...newEventSeries,
                             incomeDetails: {
                               ...newEventSeries.incomeDetails,
-                              initialAmount: e.target.value
-                            }
+                              initialAmount: e.target.value,
+                            },
                           })
                         }
                         className="input-field flex"
@@ -842,9 +861,9 @@ const parseYamlFile = (file) => {
                               ...newEventSeries.incomeDetails,
                               expectedChange: {
                                 ...newEventSeries.incomeDetails.expectedChange,
-                                type: e.target.value
-                              }
-                            }
+                                type: e.target.value,
+                              },
+                            },
                           })
                         }
                         className="input-field flex"
@@ -857,7 +876,9 @@ const parseYamlFile = (file) => {
                       <input
                         placeholder="Change Amount/Percentage"
                         type="number"
-                        value={newEventSeries.incomeDetails.expectedChange.value}
+                        value={
+                          newEventSeries.incomeDetails.expectedChange.value
+                        }
                         onChange={(e) =>
                           setNewEventSeries({
                             ...newEventSeries,
@@ -865,9 +886,9 @@ const parseYamlFile = (file) => {
                               ...newEventSeries.incomeDetails,
                               expectedChange: {
                                 ...newEventSeries.incomeDetails.expectedChange,
-                                value: e.target.value
-                              }
-                            }
+                                value: e.target.value,
+                              },
+                            },
                           })
                         }
                         className="input-field flex"
@@ -875,19 +896,21 @@ const parseYamlFile = (file) => {
                       />
                     </div>
 
-                    <div className="input-row" style={{marginBottom: "10px"}}>
+                    <div className="input-row" style={{ marginBottom: "10px" }}>
                       {/* Inflation Adjusted Checkbox */}
                       <label className="checkbox-container flex">
                         <input
                           type="checkbox"
-                          checked={newEventSeries.incomeDetails.inflationAdjusted}
+                          checked={
+                            newEventSeries.incomeDetails.inflationAdjusted
+                          }
                           onChange={(e) =>
                             setNewEventSeries({
                               ...newEventSeries,
                               incomeDetails: {
                                 ...newEventSeries.incomeDetails,
-                                inflationAdjusted: e.target.checked
-                              }
+                                inflationAdjusted: e.target.checked,
+                              },
                             })
                           }
                         />
@@ -895,34 +918,38 @@ const parseYamlFile = (file) => {
                       </label>
 
                       {/* User Percent (Optional) */}
-                      {isMarried && <input
-                        placeholder="User Percent (Optional)"
-                        type="number"
-                        value={newEventSeries.incomeDetails.userPercent}
-                        onChange={(e) =>
-                          setNewEventSeries({
-                            ...newEventSeries,
-                            incomeDetails: {
-                              ...newEventSeries.incomeDetails,
-                              userPercent: e.target.value
-                            }
-                          })
-                        }
-                        className="input-field flex"
-                      />}
-
-                      {/* Social Security Checkbox */}
-                      <label className="checkbox-container flex">
+                      {isMarried && (
                         <input
-                          type="checkbox"
-                          checked={newEventSeries.incomeDetails.isSocialSecurity}
+                          placeholder="User Percent (Optional)"
+                          type="number"
+                          value={newEventSeries.incomeDetails.userPercent}
                           onChange={(e) =>
                             setNewEventSeries({
                               ...newEventSeries,
                               incomeDetails: {
                                 ...newEventSeries.incomeDetails,
-                                isSocialSecurity: e.target.checked
-                              }
+                                userPercent: e.target.value,
+                              },
+                            })
+                          }
+                          className="input-field flex"
+                        />
+                      )}
+
+                      {/* Social Security Checkbox */}
+                      <label className="checkbox-container flex">
+                        <input
+                          type="checkbox"
+                          checked={
+                            newEventSeries.incomeDetails.isSocialSecurity
+                          }
+                          onChange={(e) =>
+                            setNewEventSeries({
+                              ...newEventSeries,
+                              incomeDetails: {
+                                ...newEventSeries.incomeDetails,
+                                isSocialSecurity: e.target.checked,
+                              },
                             })
                           }
                         />
@@ -935,7 +962,7 @@ const parseYamlFile = (file) => {
                 {newEventSeries.type === "ExpenseEventSeries" && (
                   <div>
                     <div className="form-label">Expense Series Fields</div>
-                    <div className="input-row" style={{marginBottom: "10px"}}>
+                    <div className="input-row" style={{ marginBottom: "10px" }}>
                       {/* Initial Amount */}
                       <input
                         placeholder="Initial Amount"
@@ -946,8 +973,8 @@ const parseYamlFile = (file) => {
                             ...newEventSeries,
                             expenseDetails: {
                               ...newEventSeries.expenseDetails,
-                              initialAmount: e.target.value
-                            }
+                              initialAmount: e.target.value,
+                            },
                           })
                         }
                         className="input-field flex"
@@ -956,7 +983,9 @@ const parseYamlFile = (file) => {
 
                       {/* Expected Change Type */}
                       <select
-                        value={newEventSeries.expenseDetails.expectedChange.type}
+                        value={
+                          newEventSeries.expenseDetails.expectedChange.type
+                        }
                         onChange={(e) =>
                           setNewEventSeries({
                             ...newEventSeries,
@@ -964,9 +993,9 @@ const parseYamlFile = (file) => {
                               ...newEventSeries.expenseDetails,
                               expectedChange: {
                                 ...newEventSeries.expenseDetails.expectedChange,
-                                type: e.target.value
-                              }
-                            }
+                                type: e.target.value,
+                              },
+                            },
                           })
                         }
                         className="input-field flex"
@@ -979,7 +1008,9 @@ const parseYamlFile = (file) => {
                       <input
                         placeholder="Change Amount/Percentage"
                         type="number"
-                        value={newEventSeries.expenseDetails.expectedChange.value}
+                        value={
+                          newEventSeries.expenseDetails.expectedChange.value
+                        }
                         onChange={(e) =>
                           setNewEventSeries({
                             ...newEventSeries,
@@ -987,9 +1018,9 @@ const parseYamlFile = (file) => {
                               ...newEventSeries.expenseDetails,
                               expectedChange: {
                                 ...newEventSeries.expenseDetails.expectedChange,
-                                value: e.target.value
-                              }
-                            }
+                                value: e.target.value,
+                              },
+                            },
                           })
                         }
                         className="input-field flex"
@@ -997,19 +1028,21 @@ const parseYamlFile = (file) => {
                       />
                     </div>
 
-                    <div className="input-row" style={{marginBottom: "10px"}}>
+                    <div className="input-row" style={{ marginBottom: "10px" }}>
                       {/* Inflation Adjusted Checkbox */}
                       <label className="checkbox-container flex">
                         <input
                           type="checkbox"
-                          checked={newEventSeries.expenseDetails.inflationAdjusted}
+                          checked={
+                            newEventSeries.expenseDetails.inflationAdjusted
+                          }
                           onChange={(e) =>
                             setNewEventSeries({
                               ...newEventSeries,
                               expenseDetails: {
                                 ...newEventSeries.expenseDetails,
-                                inflationAdjusted: e.target.checked
-                              }
+                                inflationAdjusted: e.target.checked,
+                              },
                             })
                           }
                         />
@@ -1017,34 +1050,38 @@ const parseYamlFile = (file) => {
                       </label>
 
                       {/* User Percent (Optional) */}
-                      {isMarried && <input
-                        placeholder="User Percent (Optional)"
-                        type="number"
-                        value={newEventSeries.expenseDetails.userPercent}
-                        onChange={(e) =>
-                          setNewEventSeries({
-                            ...newEventSeries,
-                            expenseDetails: {
-                              ...newEventSeries.expenseDetails,
-                              userPercent: e.target.value
-                            }
-                          })
-                        }
-                        className="input-field flex"
-                      />}
-
-                      {/* Social Security Checkbox */}
-                      <label className="checkbox-container flex">
+                      {isMarried && (
                         <input
-                          type="checkbox"
-                          checked={newEventSeries.expenseDetails.isDiscretionary}
+                          placeholder="User Percent (Optional)"
+                          type="number"
+                          value={newEventSeries.expenseDetails.userPercent}
                           onChange={(e) =>
                             setNewEventSeries({
                               ...newEventSeries,
                               expenseDetails: {
                                 ...newEventSeries.expenseDetails,
-                                isDiscretionary: e.target.checked
-                              }
+                                userPercent: e.target.value,
+                              },
+                            })
+                          }
+                          className="input-field flex"
+                        />
+                      )}
+
+                      {/* Social Security Checkbox */}
+                      <label className="checkbox-container flex">
+                        <input
+                          type="checkbox"
+                          checked={
+                            newEventSeries.expenseDetails.isDiscretionary
+                          }
+                          onChange={(e) =>
+                            setNewEventSeries({
+                              ...newEventSeries,
+                              expenseDetails: {
+                                ...newEventSeries.expenseDetails,
+                                isDiscretionary: e.target.checked,
+                              },
                             })
                           }
                         />
@@ -1059,7 +1096,10 @@ const parseYamlFile = (file) => {
                     <div className="form-label">Invest Series Fields</div>
                     <div>
                       {/* Glide Path Toggle */}
-                      <div className="input-row" style={{marginBottom: "10px"}}>
+                      <div
+                        className="input-row"
+                        style={{ marginBottom: "10px" }}
+                      >
                         <label className="checkbox-container flex">
                           <input
                             type="checkbox"
@@ -1071,11 +1111,10 @@ const parseYamlFile = (file) => {
                                   ...newEventSeries.investDetails,
                                   isGlidePath: e.target.checked,
                                   // Reset opposite type's percentages when switching
-                                  ...(e.target.checked 
+                                  ...(e.target.checked
                                     ? { fixedPercentages: [] }
-                                    : { glidePathStart: [], glidePathEnd: [] }
-                                  )
-                                }
+                                    : { glidePathStart: [], glidePathEnd: [] }),
+                                },
                               })
                             }
                           />
@@ -1092,8 +1131,8 @@ const parseYamlFile = (file) => {
                               ...newEventSeries,
                               rebalanceDetails: {
                                 ...newEventSeries.rebalanceDetails,
-                                maximumCash: e.target.value
-                              }
+                                maximumCash: e.target.value,
+                              },
                             })
                           }
                           className="input-field flex"
@@ -1103,14 +1142,24 @@ const parseYamlFile = (file) => {
 
                       {/* Investment Strategy Selection */}
                       <div className="form-group">
-                        <div className="form-label">Select Investments for Strategy</div>
-                        <div className="input-row" style={{marginBottom: "10px", flexWrap: "wrap"}}>
+                        <div className="form-label">
+                          Select Investments for Strategy
+                        </div>
+                        <div
+                          className="input-row"
+                          style={{ marginBottom: "10px", flexWrap: "wrap" }}
+                        >
                           {investments.map((investment) => (
-                            <label key={investment._id} className="checkbox-container flex" style={{marginRight: "10px"}}>
+                            <label
+                              key={investment._id}
+                              className="checkbox-container flex"
+                              style={{ marginRight: "10px" }}
+                            >
                               <input
                                 type="checkbox"
                                 checked={newEventSeries.investDetails.strategy.some(
-                                  (strategyInv) => strategyInv === investment._id
+                                  (strategyInv) =>
+                                    strategyInv === investment._id
                                 )}
                                 onChange={(e) =>
                                   setNewEventSeries({
@@ -1118,11 +1167,15 @@ const parseYamlFile = (file) => {
                                     investDetails: {
                                       ...newEventSeries.investDetails,
                                       strategy: e.target.checked
-                                        ? [...newEventSeries.investDetails.strategy, investment._id]
+                                        ? [
+                                            ...newEventSeries.investDetails
+                                              .strategy,
+                                            investment._id,
+                                          ]
                                         : newEventSeries.investDetails.strategy.filter(
                                             (invId) => invId !== investment._id
-                                          )
-                                    }
+                                          ),
+                                    },
                                   })
                                 }
                               />
@@ -1135,101 +1188,42 @@ const parseYamlFile = (file) => {
                       {/* Fixed Percentages or Glide Path Inputs */}
                       {!newEventSeries.investDetails.isGlidePath ? (
                         <div className="form-group">
-                          <div className="form-label">Fixed Percentages for Selected Investments</div>
-                          {newEventSeries.investDetails.strategy.map((investmentId, index) => {
-                            const investment = investments.find(inv => inv._id === investmentId);
-                            return (
-                              <div key={investmentId} className="input-row" style={{marginBottom: "10px"}}>
-                                <input
-                                  placeholder={`${investment.name} Percentage`}
-                                  type="number"
-                                  value={newEventSeries.investDetails.fixedPercentages[index] || ''}
-                                  onChange={(e) => {
-                                    const newPercentages = [...(newEventSeries.investDetails.fixedPercentages || [])];
-                                    newPercentages[index] = Number(e.target.value);
-                                    
-                                    setNewEventSeries({
-                                      ...newEventSeries,
-                                      investDetails: {
-                                        ...newEventSeries.investDetails,
-                                        fixedPercentages: newPercentages
-                                      }
-                                    });
-                                  }}
-                                  className="input-field flex"
-                                  min="0"
-                                  max="100"
-                                />
-                              </div>
-                            );
-                          })}
                           <div className="form-label">
-                            Total Percentage: {
-                              (newEventSeries.investDetails.fixedPercentages || [])
-                                .reduce((sum, p) => sum + (Number(p) || 0), 0)
-                                .toFixed(2)
-                            }%
+                            Fixed Percentages for Selected Investments
                           </div>
-                        </div>
-                      ) : (
-                        <div className="form-group">
-                          <div className="form-label">Glide Path Percentages</div>
-                          {/* Start Year Percentages */}
-                          <div className="form-label">Initial Percentages</div>
-                          {newEventSeries.investDetails.strategy.map((investmentId, index) => {
-                            const investment = investments.find(inv => inv._id === investmentId);
-                            return (
-                              <div key={investmentId} className="input-row" style={{marginBottom: "10px"}}>
-                                <input
-                                  placeholder={`${investment.name} Initial Percentage`}
-                                  type="number"
-                                  value={newEventSeries.investDetails.glidePathStart[index] || ''}
-                                  onChange={(e) => {
-                                    const newStartPercentages = [...(newEventSeries.investDetails.glidePathStart || [])];
-                                    newStartPercentages[index] = Number(e.target.value);
-                                    
-                                    setNewEventSeries({
-                                      ...newEventSeries,
-                                      investDetails: {
-                                        ...newEventSeries.investDetails,
-                                        glidePathStart: newStartPercentages
-                                      }
-                                    });
-                                  }}
-                                  className="input-field flex"
-                                  min="0"
-                                  max="100"
-                                />
-                              </div>
-                            );
-                          })}
-                          <div className="form-label">
-                            Total Initial Percentage: {
-                              (newEventSeries.investDetails.glidePathStart || [])
-                                .reduce((sum, p) => sum + (Number(p) || 0), 0)
-                                .toFixed(2)
-                            }%
-
-                            {/* End Year Percentages */}
-                            <div className="form-label">Final Percentages</div>
-                            {newEventSeries.investDetails.strategy.map((investmentId, index) => {
-                              const investment = investments.find(inv => inv._id === investmentId);
+                          {newEventSeries.investDetails.strategy.map(
+                            (investmentId, index) => {
+                              const investment = investments.find(
+                                (inv) => inv._id === investmentId
+                              );
                               return (
-                                <div key={investmentId} className="input-row" style={{marginBottom: "10px"}}>
+                                <div
+                                  key={investmentId}
+                                  className="input-row"
+                                  style={{ marginBottom: "10px" }}
+                                >
                                   <input
-                                    placeholder={`${investment.name} Final Percentage`}
+                                    placeholder={`${investment.name} Percentage`}
                                     type="number"
-                                    value={newEventSeries.investDetails.glidePathEnd[index] || ''}
+                                    value={
+                                      newEventSeries.investDetails
+                                        .fixedPercentages[index] || ""
+                                    }
                                     onChange={(e) => {
-                                      const newEndPercentages = [...(newEventSeries.investDetails.glidePathEnd || [])];
-                                      newEndPercentages[index] = Number(e.target.value);
-                                      
+                                      const newPercentages = [
+                                        ...(newEventSeries.investDetails
+                                          .fixedPercentages || []),
+                                      ];
+                                      newPercentages[index] = Number(
+                                        e.target.value
+                                      );
+
                                       setNewEventSeries({
                                         ...newEventSeries,
                                         investDetails: {
                                           ...newEventSeries.investDetails,
-                                          glidePathEnd: newEndPercentages
-                                        }
+                                          fixedPercentages: newPercentages,
+                                        },
                                       });
                                     }}
                                     className="input-field flex"
@@ -1238,13 +1232,125 @@ const parseYamlFile = (file) => {
                                   />
                                 </div>
                               );
-                            })}
+                            }
+                          )}
+                          <div className="form-label">
+                            Total Percentage:{" "}
+                            {(
+                              newEventSeries.investDetails.fixedPercentages ||
+                              []
+                            )
+                              .reduce((sum, p) => sum + (Number(p) || 0), 0)
+                              .toFixed(2)}
+                            %
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="form-group">
+                          <div className="form-label">
+                            Glide Path Percentages
+                          </div>
+                          {/* Start Year Percentages */}
+                          <div className="form-label">Initial Percentages</div>
+                          {newEventSeries.investDetails.strategy.map(
+                            (investmentId, index) => {
+                              const investment = investments.find(
+                                (inv) => inv._id === investmentId
+                              );
+                              return (
+                                <div
+                                  key={investmentId}
+                                  className="input-row"
+                                  style={{ marginBottom: "10px" }}
+                                >
+                                  <input
+                                    placeholder={`${investment.name} Initial Percentage`}
+                                    type="number"
+                                    value={
+                                      newEventSeries.investDetails
+                                        .glidePathStart[index] || ""
+                                    }
+                                    onChange={(e) => {
+                                      const newStartPercentages = [
+                                        ...(newEventSeries.investDetails
+                                          .glidePathStart || []),
+                                      ];
+                                      newStartPercentages[index] = Number(
+                                        e.target.value
+                                      );
+
+                                      setNewEventSeries({
+                                        ...newEventSeries,
+                                        investDetails: {
+                                          ...newEventSeries.investDetails,
+                                          glidePathStart: newStartPercentages,
+                                        },
+                                      });
+                                    }}
+                                    className="input-field flex"
+                                    min="0"
+                                    max="100"
+                                  />
+                                </div>
+                              );
+                            }
+                          )}
+                          <div className="form-label">
+                            Total Initial Percentage:{" "}
+                            {(newEventSeries.investDetails.glidePathStart || [])
+                              .reduce((sum, p) => sum + (Number(p) || 0), 0)
+                              .toFixed(2)}
+                            %{/* End Year Percentages */}
+                            <div className="form-label">Final Percentages</div>
+                            {newEventSeries.investDetails.strategy.map(
+                              (investmentId, index) => {
+                                const investment = investments.find(
+                                  (inv) => inv._id === investmentId
+                                );
+                                return (
+                                  <div
+                                    key={investmentId}
+                                    className="input-row"
+                                    style={{ marginBottom: "10px" }}
+                                  >
+                                    <input
+                                      placeholder={`${investment.name} Final Percentage`}
+                                      type="number"
+                                      value={
+                                        newEventSeries.investDetails
+                                          .glidePathEnd[index] || ""
+                                      }
+                                      onChange={(e) => {
+                                        const newEndPercentages = [
+                                          ...(newEventSeries.investDetails
+                                            .glidePathEnd || []),
+                                        ];
+                                        newEndPercentages[index] = Number(
+                                          e.target.value
+                                        );
+
+                                        setNewEventSeries({
+                                          ...newEventSeries,
+                                          investDetails: {
+                                            ...newEventSeries.investDetails,
+                                            glidePathEnd: newEndPercentages,
+                                          },
+                                        });
+                                      }}
+                                      className="input-field flex"
+                                      min="0"
+                                      max="100"
+                                    />
+                                  </div>
+                                );
+                              }
+                            )}
                             <div className="form-label">
-                              Total Final Percentage: {
-                                (newEventSeries.investDetails.glidePathEnd || [])
-                                  .reduce((sum, p) => sum + (Number(p) || 0), 0)
-                                  .toFixed(2)
-                              }%
+                              Total Final Percentage:{" "}
+                              {(newEventSeries.investDetails.glidePathEnd || [])
+                                .reduce((sum, p) => sum + (Number(p) || 0), 0)
+                                .toFixed(2)}
+                              %
                             </div>
                           </div>
                         </div>
@@ -1258,11 +1364,16 @@ const parseYamlFile = (file) => {
                     <div className="form-label">Rebalance Series Fields</div>
                     <div>
                       {/* Glide Path Toggle */}
-                      <div className="input-row" style={{marginBottom: "10px"}}>
+                      <div
+                        className="input-row"
+                        style={{ marginBottom: "10px" }}
+                      >
                         <label className="checkbox-container flex">
                           <input
                             type="checkbox"
-                            checked={newEventSeries.rebalanceDetails.isGlidePath}
+                            checked={
+                              newEventSeries.rebalanceDetails.isGlidePath
+                            }
                             onChange={(e) =>
                               setNewEventSeries({
                                 ...newEventSeries,
@@ -1270,11 +1381,10 @@ const parseYamlFile = (file) => {
                                   ...newEventSeries.rebalanceDetails,
                                   isGlidePath: e.target.checked,
                                   // Reset opposite type's percentages when switching
-                                  ...(e.target.checked 
+                                  ...(e.target.checked
                                     ? { fixedPercentages: [] }
-                                    : { glidePathStart: [], glidePathEnd: [] }
-                                  )
-                                }
+                                    : { glidePathStart: [], glidePathEnd: [] }),
+                                },
                               })
                             }
                           />
@@ -1284,14 +1394,24 @@ const parseYamlFile = (file) => {
 
                       {/* Investment Strategy Selection */}
                       <div className="form-group">
-                        <div className="form-label">Select Investments for Strategy</div>
-                        <div className="input-row" style={{marginBottom: "10px", flexWrap: "wrap"}}>
+                        <div className="form-label">
+                          Select Investments for Strategy
+                        </div>
+                        <div
+                          className="input-row"
+                          style={{ marginBottom: "10px", flexWrap: "wrap" }}
+                        >
                           {investments.map((investment) => (
-                            <label key={investment._id} className="checkbox-container flex" style={{marginRight: "10px"}}>
+                            <label
+                              key={investment._id}
+                              className="checkbox-container flex"
+                              style={{ marginRight: "10px" }}
+                            >
                               <input
                                 type="checkbox"
                                 checked={newEventSeries.rebalanceDetails.strategy.some(
-                                  (strategyInv) => strategyInv === investment._id
+                                  (strategyInv) =>
+                                    strategyInv === investment._id
                                 )}
                                 onChange={(e) =>
                                   setNewEventSeries({
@@ -1299,11 +1419,15 @@ const parseYamlFile = (file) => {
                                     rebalanceDetails: {
                                       ...newEventSeries.rebalanceDetails,
                                       strategy: e.target.checked
-                                        ? [...newEventSeries.rebalanceDetails.strategy, investment._id]
+                                        ? [
+                                            ...newEventSeries.rebalanceDetails
+                                              .strategy,
+                                            investment._id,
+                                          ]
                                         : newEventSeries.rebalanceDetails.strategy.filter(
                                             (invId) => invId !== investment._id
-                                          )
-                                    }
+                                          ),
+                                    },
                                   })
                                 }
                               />
@@ -1316,101 +1440,42 @@ const parseYamlFile = (file) => {
                       {/* Fixed Percentages or Glide Path Inputs */}
                       {!newEventSeries.rebalanceDetails.isGlidePath ? (
                         <div className="form-group">
-                          <div className="form-label">Fixed Percentages for Selected Investments</div>
-                          {newEventSeries.rebalanceDetails.strategy.map((investmentId, index) => {
-                            const investment = investments.find(inv => inv._id === investmentId);
-                            return (
-                              <div key={investmentId} className="input-row" style={{marginBottom: "10px"}}>
-                                <input
-                                  placeholder={`${investment.name} Percentage`}
-                                  type="number"
-                                  value={newEventSeries.rebalanceDetails.fixedPercentages[index] || ''}
-                                  onChange={(e) => {
-                                    const newPercentages = [...(newEventSeries.rebalanceDetails.fixedPercentages || [])];
-                                    newPercentages[index] = Number(e.target.value);
-                                    
-                                    setNewEventSeries({
-                                      ...newEventSeries,
-                                      rebalanceDetails: {
-                                        ...newEventSeries.rebalanceDetails,
-                                        fixedPercentages: newPercentages
-                                      }
-                                    });
-                                  }}
-                                  className="input-field flex"
-                                  min="0"
-                                  max="100"
-                                />
-                              </div>
-                            );
-                          })}
                           <div className="form-label">
-                            Total Percentage: {
-                              (newEventSeries.rebalanceDetails.fixedPercentages || [])
-                                .reduce((sum, p) => sum + (Number(p) || 0), 0)
-                                .toFixed(2)
-                            }%
+                            Fixed Percentages for Selected Investments
                           </div>
-                        </div>
-                      ) : (
-                        <div className="form-group">
-                          <div className="form-label">Glide Path Percentages</div>
-                          {/* Start Year Percentages */}
-                          <div className="form-label">Initial Percentages</div>
-                          {newEventSeries.rebalanceDetails.strategy.map((investmentId, index) => {
-                            const investment = investments.find(inv => inv._id === investmentId);
-                            return (
-                              <div key={investmentId} className="input-row" style={{marginBottom: "10px"}}>
-                                <input
-                                  placeholder={`${investment.name} Initial Percentage`}
-                                  type="number"
-                                  value={newEventSeries.rebalanceDetails.glidePathStart[index] || ''}
-                                  onChange={(e) => {
-                                    const newStartPercentages = [...(newEventSeries.rebalanceDetails.glidePathStart || [])];
-                                    newStartPercentages[index] = Number(e.target.value);
-                                    
-                                    setNewEventSeries({
-                                      ...newEventSeries,
-                                      rebalanceDetails: {
-                                        ...newEventSeries.rebalanceDetails,
-                                        glidePathStart: newStartPercentages
-                                      }
-                                    });
-                                  }}
-                                  className="input-field flex"
-                                  min="0"
-                                  max="100"
-                                />
-                              </div>
-                            );
-                          })}
-                          <div className="form-label">
-                            Total Initial Percentage: {
-                              (newEventSeries.rebalanceDetails.glidePathStart || [])
-                                .reduce((sum, p) => sum + (Number(p) || 0), 0)
-                                .toFixed(2)
-                            }%
-
-                            {/* End Year Percentages */}
-                            <div className="form-label">Final Percentages</div>
-                            {newEventSeries.rebalanceDetails.strategy.map((investmentId, index) => {
-                              const investment = investments.find(inv => inv._id === investmentId);
+                          {newEventSeries.rebalanceDetails.strategy.map(
+                            (investmentId, index) => {
+                              const investment = investments.find(
+                                (inv) => inv._id === investmentId
+                              );
                               return (
-                                <div key={investmentId} className="input-row" style={{marginBottom: "10px"}}>
+                                <div
+                                  key={investmentId}
+                                  className="input-row"
+                                  style={{ marginBottom: "10px" }}
+                                >
                                   <input
-                                    placeholder={`${investment.name} Final Percentage`}
+                                    placeholder={`${investment.name} Percentage`}
                                     type="number"
-                                    value={newEventSeries.rebalanceDetails.glidePathEnd[index] || ''}
+                                    value={
+                                      newEventSeries.rebalanceDetails
+                                        .fixedPercentages[index] || ""
+                                    }
                                     onChange={(e) => {
-                                      const newEndPercentages = [...(newEventSeries.rebalanceDetails.glidePathEnd || [])];
-                                      newEndPercentages[index] = Number(e.target.value);
-                                      
+                                      const newPercentages = [
+                                        ...(newEventSeries.rebalanceDetails
+                                          .fixedPercentages || []),
+                                      ];
+                                      newPercentages[index] = Number(
+                                        e.target.value
+                                      );
+
                                       setNewEventSeries({
                                         ...newEventSeries,
                                         rebalanceDetails: {
                                           ...newEventSeries.rebalanceDetails,
-                                          glidePathEnd: newEndPercentages
-                                        }
+                                          fixedPercentages: newPercentages,
+                                        },
                                       });
                                     }}
                                     className="input-field flex"
@@ -1419,13 +1484,131 @@ const parseYamlFile = (file) => {
                                   />
                                 </div>
                               );
-                            })}
+                            }
+                          )}
+                          <div className="form-label">
+                            Total Percentage:{" "}
+                            {(
+                              newEventSeries.rebalanceDetails
+                                .fixedPercentages || []
+                            )
+                              .reduce((sum, p) => sum + (Number(p) || 0), 0)
+                              .toFixed(2)}
+                            %
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="form-group">
+                          <div className="form-label">
+                            Glide Path Percentages
+                          </div>
+                          {/* Start Year Percentages */}
+                          <div className="form-label">Initial Percentages</div>
+                          {newEventSeries.rebalanceDetails.strategy.map(
+                            (investmentId, index) => {
+                              const investment = investments.find(
+                                (inv) => inv._id === investmentId
+                              );
+                              return (
+                                <div
+                                  key={investmentId}
+                                  className="input-row"
+                                  style={{ marginBottom: "10px" }}
+                                >
+                                  <input
+                                    placeholder={`${investment.name} Initial Percentage`}
+                                    type="number"
+                                    value={
+                                      newEventSeries.rebalanceDetails
+                                        .glidePathStart[index] || ""
+                                    }
+                                    onChange={(e) => {
+                                      const newStartPercentages = [
+                                        ...(newEventSeries.rebalanceDetails
+                                          .glidePathStart || []),
+                                      ];
+                                      newStartPercentages[index] = Number(
+                                        e.target.value
+                                      );
+
+                                      setNewEventSeries({
+                                        ...newEventSeries,
+                                        rebalanceDetails: {
+                                          ...newEventSeries.rebalanceDetails,
+                                          glidePathStart: newStartPercentages,
+                                        },
+                                      });
+                                    }}
+                                    className="input-field flex"
+                                    min="0"
+                                    max="100"
+                                  />
+                                </div>
+                              );
+                            }
+                          )}
+                          <div className="form-label">
+                            Total Initial Percentage:{" "}
+                            {(
+                              newEventSeries.rebalanceDetails.glidePathStart ||
+                              []
+                            )
+                              .reduce((sum, p) => sum + (Number(p) || 0), 0)
+                              .toFixed(2)}
+                            %{/* End Year Percentages */}
+                            <div className="form-label">Final Percentages</div>
+                            {newEventSeries.rebalanceDetails.strategy.map(
+                              (investmentId, index) => {
+                                const investment = investments.find(
+                                  (inv) => inv._id === investmentId
+                                );
+                                return (
+                                  <div
+                                    key={investmentId}
+                                    className="input-row"
+                                    style={{ marginBottom: "10px" }}
+                                  >
+                                    <input
+                                      placeholder={`${investment.name} Final Percentage`}
+                                      type="number"
+                                      value={
+                                        newEventSeries.rebalanceDetails
+                                          .glidePathEnd[index] || ""
+                                      }
+                                      onChange={(e) => {
+                                        const newEndPercentages = [
+                                          ...(newEventSeries.rebalanceDetails
+                                            .glidePathEnd || []),
+                                        ];
+                                        newEndPercentages[index] = Number(
+                                          e.target.value
+                                        );
+
+                                        setNewEventSeries({
+                                          ...newEventSeries,
+                                          rebalanceDetails: {
+                                            ...newEventSeries.rebalanceDetails,
+                                            glidePathEnd: newEndPercentages,
+                                          },
+                                        });
+                                      }}
+                                      className="input-field flex"
+                                      min="0"
+                                      max="100"
+                                    />
+                                  </div>
+                                );
+                              }
+                            )}
                             <div className="form-label">
-                              Total Final Percentage: {
-                                (newEventSeries.rebalanceDetails.glidePathEnd || [])
-                                  .reduce((sum, p) => sum + (Number(p) || 0), 0)
-                                  .toFixed(2)
-                              }%
+                              Total Final Percentage:{" "}
+                              {(
+                                newEventSeries.rebalanceDetails.glidePathEnd ||
+                                []
+                              )
+                                .reduce((sum, p) => sum + (Number(p) || 0), 0)
+                                .toFixed(2)}
+                              %
                             </div>
                           </div>
                         </div>
@@ -1458,7 +1641,7 @@ const parseYamlFile = (file) => {
                         <div>
                           <strong>{series.name}</strong>
                           <div>
-                            Type: {series.type} 
+                            Type: {series.type}
                             {series.start && ` - Start: ${series.start.type}`}
                           </div>
                         </div>

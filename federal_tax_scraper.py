@@ -1,12 +1,16 @@
 import requests
 import re
 import time
+import os
+from dotenv import load_dotenv
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.chrome.options import Options
 from bs4 import BeautifulSoup
 from pymongo import MongoClient
 from datetime import datetime
+
+load_dotenv('./client/.env')
 
 def init_mongo():
     client = MongoClient("mongodb://localhost:27017/")
@@ -34,7 +38,7 @@ def scrape_single_filer_tax_brackets(chromedriver_path):
     driver = webdriver.Chrome(service=service, options=options)
 
     # Navigate to IRS page
-    url = "https://www.irs.gov/filing/federal-income-tax-rates-and-brackets"
+    url = os.getenv("IRS_INCOME_TAX_URL")
     driver.get(url)
     time.sleep(5)  # Let JS load
     soup = BeautifulSoup(driver.page_source, "html.parser")
@@ -75,7 +79,7 @@ def scrape_single_filer_tax_brackets(chromedriver_path):
     return tax_brackets
 
 def scrape_income_tax():
-    url = "https://www.irs.gov/filing/federal-income-tax-rates-and-brackets"
+    url = os.getenv("IRS_INCOME_TAX_URL")
     response = requests.get(url)
     soup = BeautifulSoup(response.text, "html.parser")
     brackets = []
@@ -116,7 +120,7 @@ def insert_data(year, collection, brackets, standard_deductions, capital_gains):
         print(f"Inserted new tax doc for year {year}")
 
 def scrape_standard_deductions():
-    url = "https://www.irs.gov/publications/p17"
+    url = os.getenv("IRS_PUBLICATIONS_URL")
     response = requests.get(url)
     soup = BeautifulSoup(response.text, "html.parser")
 
@@ -156,7 +160,7 @@ def scrape_standard_deductions():
     return standard_deductions
 
 def scrape_capital_gains():
-    url = "https://www.irs.gov/taxtopics/tc409"
+    url = os.getenv("IRS_TAX_TOPICS_URL")
     response = requests.get(url)
     soup = BeautifulSoup(response.text, "html.parser")
     text = soup.get_text(separator="\n")

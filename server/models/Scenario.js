@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const DistributionSchema = require("./Distribution");
+const InvestmentSchema = require("./Investment");
 
 const ScenarioSchema = new mongoose.Schema({
   // TODO: Users
@@ -21,52 +22,26 @@ const ScenarioSchema = new mongoose.Schema({
   investmentTypes: [
     { type: mongoose.Schema.Types.ObjectId, ref: "InvestmentType" },
   ],
-  investments: [{ type: mongoose.Schema.Types.ObjectId, ref: "Investment" }],
+  investments: [InvestmentSchema],
   eventSeries: [{ type: mongoose.Schema.Types.ObjectId, ref: "EventSeries" }],
 
-  spendingStrategy: {
-    type: {
-      type: String,
-      enum: ["fixed", "percentage", "dynamic"],
-      default: "fixed",
-    },
-    fixedAmount: { type: Number },
-    percentage: { type: Number },
-    floor: { type: Number },
-    ceiling: { type: Number },
-    discretionaryExpenses: [{ type: String }],
-  },
-
-  withdrawalStrategy: {
-    type: {
-      type: String,
-      enum: ["proportional", "taxable-first", "tax-efficient"],
-      default: "proportional",
-    },
-    investmentOrder: [
-      { type: mongoose.Schema.Types.ObjectId, ref: "Investment" },
-    ],
-  },
+  // TODO: Spending/Withdrawl strategies
 
   inflationAssumption: { type: DistributionSchema },
-  rmdEnabled: { type: Boolean, default: true },
-  rmdStartAge: { type: Number, default: 73 },
-  rmdStrategy: [{ type: mongoose.Schema.Types.ObjectId, ref: "Investment" }],
+  rmdStrategy: [{ type: Number }],
   rothConversionOpt: { type: Boolean, default: false },
   rothMaxConversion: { type: Number },
   rothTaxBracket: { type: String },
   rothStartAge: { type: Number },
   rothEndAge: { type: Number },
-  rothConversionStrategy: [
-    { type: mongoose.Schema.Types.ObjectId, ref: "Investment" },
-  ],
+  rothConversionStrategy: [{ type: Number }],
 
   afterTaxContributionLimit: { type: Number },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },
 });
 
-// Update the time before saving after editing
+// Update time to use later to prevent multiple people editing
 ScenarioSchema.pre("save", function (next) {
   this.updatedAt = Date.now();
   next();

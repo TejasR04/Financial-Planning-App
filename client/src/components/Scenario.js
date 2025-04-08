@@ -257,11 +257,7 @@ const parseYamlFile = (file) => {
     const [spendingFloor, setSpendingFloor] = useState('');
     const [spendingCeiling, setSpendingCeiling] = useState('');
     const [withdrawalStrategy, setWithdrawalStrategy] = useState('proportional');
-    
-    // RMD Settings
-    const [rmdsEnabled, setRmdsEnabled] = useState(true);
-    const [rmdsStartAge, setRmdsStartAge] = useState('73');
-    
+
     // Roth Settings
     const [rothMaxConversion, setRothMaxConversion] = useState('');
     const [rothTaxBracket, setRothTaxBracket] = useState('22%');
@@ -292,7 +288,7 @@ const parseYamlFile = (file) => {
             return;
         }
         
-        setInvestments([...investments, {...newInvestment, id: Date.now()}]);
+                setInvestments([...investments, {...newInvestment, id: Date.now()}]);
         setNewInvestment({
             investmentType: investmentTypes.length > 0 ? investmentTypes[0]._id : '',
             value: '',
@@ -373,6 +369,55 @@ const parseYamlFile = (file) => {
         else if (taxBrackets==null && !yamlFile) {
             alert("Please upload a state tax YAML file.");
             return;
+        }
+
+        try {
+            const scenarioData = {
+                name,
+                maritalStatus: isMarried ? 'married' : 'single',
+                birthYear: parseInt(birthYear),
+                financialGoal: parseInt(financialGoal),
+                residenceState: selectedState,
+                investments: investments.map(inv => ({
+                    investmentType: inv.investmentType,
+                    value: parseFloat(inv.value),
+                    taxStatus: inv.taxStatus
+                })),
+                eventSeries: eventSeries.map(series => series._id || series.id),
+                rothConversionOpt: rothEnabled,
+                rothMaxConversion: rothEnabled ? parseFloat(rothMaxConversion) || 0 : undefined,
+                rothTaxBracket: rothEnabled ? rothTaxBracket : undefined,
+                rothStartAge: rothEnabled ? parseInt(rothStartAge) || 0 : undefined,
+                rothEndAge: rothEnabled ? parseInt(rothEndAge) || 0 : undefined,
+            };
+
+            if (userLifeExpectancy && userLifeExpectancyValue) {
+                scenarioData.lifeExpectancy = { 
+                    type: 'fixed',
+                    value: parseInt(userLifeExpectancyValue)
+                };
+            }
+            if (isMarried) {
+                scenarioData.spouseBirthYear = parseInt(spouseBirthYear);
+                if (spouseLifeExpectancy && spouseLifeExpectancyValue) {
+                    scenarioData.spouseLifeExpectancy = {
+                        type: 'fixed',
+                        value: parseInt(spouseLifeExpectancyValue)
+                    };
+                }
+            }
+            if (fixedInflationAssumption && inflationPercentage) {
+                scenarioData.inflationAssumption = {
+                    type: 'fixed',
+                    value: parseFloat(inflationPercentage) || 0
+                };
+            }
+            console.log("Sending scenario data:", scenarioData);
+            const response = await axios.post('http://localhost:8000/test/Scenario', scenarioData);
+            navigate('/scenariodashboard');
+        } catch (error) {
+            console.error('Error creating scenario:', error);
+            alert('Failed to create scenario. Please try again.');
         }
         console.log("Form submitted successfully");
     };
@@ -851,36 +896,6 @@ const parseYamlFile = (file) => {
                         className="input-field flex"
                       />
                     </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="form-group">
-                <div className="form-label">
-                  Required Minimum Distributions (RMDs)
-                </div>
-                <div className="vertical-centered">
-                  <select
-                    value={rmdsEnabled ? "Enabled" : "Disabled"}
-                    onChange={(e) =>
-                      setRmdsEnabled(e.target.value === "Enabled")
-                    }
-                    className="input-field"
-                  >
-                    <option>Enabled</option>
-                    <option>Disabled</option>
-                  </select>
-                </div>
-
-                {rmdsEnabled && (
-                  <div className="input-row margin-top">
-                    <input
-                      placeholder="Start Age"
-                      type="number"
-                      value={rmdsStartAge}
-                      onChange={(e) => setRmdsStartAge(e.target.value)}
-                      className="input-field"
-                    />
                   </div>
                 )}
               </div>

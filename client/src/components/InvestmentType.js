@@ -15,17 +15,30 @@ export default function CreateInvestmentType() {
     const taxabilityRef = useRef(null);
 
     const handleInvestmentType = async () => {
-        let investmentType = null;
-        const response = await axios.post("http://localhost:8000/test/InvestmentType", {
-            name: nameRef.current.value,
-            description: descriptionRef.current.value,
-            expenseRatio: parseFloat(expenseRatioRef.current.value),
-            expectedAnnualIncome: annualIncomeRef.current.value,
-            expectedAnnualReturn: annualReturnRef.current.value,
-            taxability: taxabilityRef.current.value === "Taxable",
-        });
-        investmentType = response.data;
-        navigate('./investment');
+        try {
+            if (!nameRef.current.value || !descriptionRef.current.value || 
+                !expenseRatioRef.current.value || 
+                (fixedAnnualIncome && !annualIncomeRef.current.value) || 
+                (fixedAnnualReturn && !annualReturnRef.current.value)) {
+                alert("Please fill in all required fields");
+                return;
+            }
+
+            let investmentType = null;
+            const response = await axios.post("http://localhost:8000/test/InvestmentType", {
+                name: nameRef.current.value,
+                description: descriptionRef.current.value,
+                expenseRatio: parseFloat(expenseRatioRef.current.value),
+                expectedAnnualIncome: annualIncomeRef.current.value,
+                expectedAnnualReturn: annualReturnRef.current.value,
+                taxability: taxabilityRef.current.value === "Taxable",
+            });
+            investmentType = response.data;
+            navigate('./investment');
+        } catch (error) {
+            console.error("Error creating investment type:", error);
+            alert("Failed to create investment type. Please try again.");
+        }
     };
 
     return (

@@ -1,4 +1,4 @@
-import React, {useState, useRef, useEffect} from 'react';
+import React, {useState, useEffect} from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import axios from 'axios';
 import '../stylesheets/Scenario.css';
@@ -21,6 +21,10 @@ export default function CreateScenario() {
     ];
     
     // Basic state
+    const [name, setName] = useState("");
+    const [birthYear, setBirthYear] = useState("");
+    const [financialGoal, setFinancialGoal] = useState("");
+    const [spouseBirthYear, setSpouseBirthYear] = useState("");
     const [isMarried, setIsMarried] = useState(false);
     const [userLifeExpectancy, setUserLifeExpectancy] = useState(false);
     const [userLifeExpectancyValue, setUserLifeExpectancyValue] = useState('');
@@ -28,7 +32,7 @@ export default function CreateScenario() {
     const [spouseLifeExpectancyValue, setSpouseLifeExpectancyValue] = useState('');
     const [fixedInflationAssumption, setFixedInflationAssumption] = useState(false);
     const [inflationPercentage, setInflationPercentage] = useState('');
-    const [rothEnabled, setRothEnabled] = useState(true);
+    const [rothEnabled, setRothEnabled] = useState(false);
     const [activeSection, setActiveSection] = useState('basic');
     const [yamlFile, setYamlFile] = useState(null);
     const [yamlError, setYamlError] = useState("");
@@ -263,13 +267,6 @@ const parseYamlFile = (file) => {
     const [rothTaxBracket, setRothTaxBracket] = useState('22%');
     const [rothStartAge, setRothStartAge] = useState('');
     const [rothEndAge, setRothEndAge] = useState('');
-    
-    // Basic form refs
-    const nameRef = useRef(null);
-    const birthYearRef = useRef(null);
-    const spouseBirthYearRef = useRef(null);
-    const financialGoalRef = useRef(null);
-
 
     // Get investment types **NOT IMPLEMENTED IN SERVER**
     useEffect(() => {
@@ -295,7 +292,7 @@ const parseYamlFile = (file) => {
             return;
         }
         
-        setInvestments([...investments, {...newInvestment, id: Date.now()}]);
+                setInvestments([...investments, {...newInvestment, id: Date.now()}]);
         setNewInvestment({
             investmentType: investmentTypes.length > 0 ? investmentTypes[0]._id : '',
             value: '',
@@ -314,11 +311,16 @@ const parseYamlFile = (file) => {
         
         const currentYear = new Date().getFullYear();
 
-        if (parseInt(financialGoalRef.current?.value) < 0) {
+        if (!name || !/^[a-zA-Z\s'-]+$/.test(name)) {
+          alert("Please enter a valid name (letters, spaces, hyphens and apostrophes only)");
+          return;
+        }
+
+        if (parseInt(financialGoal) < 0) {
             alert("Financial goal cannot be less than 0");
             return;
         }
-        if (parseInt(birthYearRef.current?.value) < 1900 || parseInt(birthYearRef.current?.value) > currentYear) {
+        if (parseInt(birthYear) < 1900 || parseInt(birthYear) > currentYear) {
             alert("Invalid birth year");
             return;
         }
@@ -330,18 +332,18 @@ const parseYamlFile = (file) => {
                 return;
             }
 
-        if (parseInt(userLifeExpectancyValue) < currentYear - parseInt(birthYearRef.current?.value)) {
-            alert("Life expectancy cannot be less than current age");
-            return;
-          }
+            if (parseInt(userLifeExpectancyValue) < currentYear - parseInt(birthYear)) {
+                alert("Life expectancy cannot be less than current age");
+                return;
+            }
         }
 
         if (isMarried) {
-            if (!spouseBirthYearRef.current?.value) {
+            if (!spouseBirthYear) {
                 alert("Please enter spouse's year of birth");
                 return;
             }
-            if (parseInt(spouseBirthYearRef.current?.value) < 1900 || parseInt(spouseBirthYearRef.current?.value) > currentYear) {
+            if (parseInt(spouseBirthYear) < 1900 || parseInt(spouseBirthYear) > currentYear) {
                 alert("Invalid spouse birth year");
                 return;
             }
@@ -353,7 +355,7 @@ const parseYamlFile = (file) => {
                     return;
                 }
 
-                if (parseInt(spouseLifeExpectancyValue) < currentYear - parseInt(spouseBirthYearRef.current?.value)) {
+                if (parseInt(spouseLifeExpectancyValue) < currentYear - parseInt(spouseBirthYear)) {
                     alert("Spouse life expectancy cannot be less than current age");
                     return;
                 }
@@ -371,6 +373,55 @@ const parseYamlFile = (file) => {
         else if (taxBrackets==null && !yamlFile) {
             alert("Please upload a state tax YAML file.");
             return;
+        }
+
+        try {
+            const scenarioData = {
+                name,
+                maritalStatus: isMarried ? 'married' : 'single',
+                birthYear: parseInt(birthYear),
+                financialGoal: parseInt(financialGoal),
+                residenceState: selectedState,
+                investments: investments.map(inv => ({
+                    investmentType: inv.investmentType,
+                    value: parseFloat(inv.value),
+                    taxStatus: inv.taxStatus
+                })),
+                eventSeries: eventSeries.map(series => series._id || series.id),
+                rothConversionOpt: rothEnabled,
+                rothMaxConversion: rothEnabled ? parseFloat(rothMaxConversion) || 0 : undefined,
+                rothTaxBracket: rothEnabled ? rothTaxBracket : undefined,
+                rothStartAge: rothEnabled ? parseInt(rothStartAge) || 0 : undefined,
+                rothEndAge: rothEnabled ? parseInt(rothEndAge) || 0 : undefined,
+            };
+
+            if (userLifeExpectancy && userLifeExpectancyValue) {
+                scenarioData.lifeExpectancy = { 
+                    type: 'fixed',
+                    value: parseInt(userLifeExpectancyValue)
+                };
+            }
+            if (isMarried) {
+                scenarioData.spouseBirthYear = parseInt(spouseBirthYear);
+                if (spouseLifeExpectancy && spouseLifeExpectancyValue) {
+                    scenarioData.spouseLifeExpectancy = {
+                        type: 'fixed',
+                        value: parseInt(spouseLifeExpectancyValue)
+                    };
+                }
+            }
+            if (fixedInflationAssumption && inflationPercentage) {
+                scenarioData.inflationAssumption = {
+                    type: 'fixed',
+                    value: parseFloat(inflationPercentage) || 0
+                };
+            }
+            console.log("Sending scenario data:", scenarioData);
+            const response = await axios.post('http://localhost:8000/test/Scenario', scenarioData);
+            navigate('/scenariodashboard');
+        } catch (error) {
+            console.error('Error creating scenario:', error);
+            alert('Failed to create scenario. Please try again.');
         }
         console.log("Form submitted successfully");
     };
@@ -399,36 +450,48 @@ const parseYamlFile = (file) => {
     return (
       <div className="form-container">
         <h2>Create New Scenario</h2>
-        
-        {warningMessage && <div className="warning-message">{warningMessage}</div>}
+
+        {warningMessage && (
+          <div className="warning-message">{warningMessage}</div>
+        )}
         {/* Section Navigation */}
         <div className="section-navigation">
           <button
-            className={`button secondary ${activeSection === "basic" ? "active" : ""}`}
+            className={`button secondary ${
+              activeSection === "basic" ? "active" : ""
+            }`}
             onClick={() => changeSection("basic")}
           >
             Basic Info
           </button>
           <button
-            className={`button secondary ${activeSection === "investments" ? "active" : ""}`}
+            className={`button secondary ${
+              activeSection === "investments" ? "active" : ""
+            }`}
             onClick={() => changeSection("investments")}
           >
             Investments
           </button>
           <button
-            className={`button secondary ${activeSection === "eventSeries" ? "active" : ""}`}
+            className={`button secondary ${
+              activeSection === "eventSeries" ? "active" : ""
+            }`}
             onClick={() => changeSection("eventSeries")}
           >
             Event Series
           </button>
           <button
-            className={`button secondary ${activeSection === "strategies" ? "active" : ""}`}
+            className={`button secondary ${
+              activeSection === "strategies" ? "active" : ""
+            }`}
             onClick={() => changeSection("strategies")}
           >
             Strategies
           </button>
           <button
-            className={`button secondary ${activeSection === "settings" ? "active" : ""}`}
+            className={`button secondary ${
+              activeSection === "settings" ? "active" : ""
+            }`}
             onClick={() => changeSection("settings")}
           >
             Settings
@@ -439,7 +502,23 @@ const parseYamlFile = (file) => {
           {/* BASIC INFORMATION SECTION */}
           {activeSection === "basic" && (
             <div>
-              <div className="section-header">Basic Information
+              <div className="section-header">Basic Information</div>
+
+              <input
+                placeholder="Name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="input-field"
+                required
+              />
+              <input
+                placeholder="Year of Birth"
+                value={birthYear}
+                onChange={(e) => setBirthYear(e.target.value)}
+                type="number"
+                className="input-field"
+                required
+              />
 
               </div>
               <label> Name </label>
@@ -489,10 +568,14 @@ const parseYamlFile = (file) => {
                     <option>Married</option>
                   </select>
                   {isMarried && (
-                    <div className="input-row" style={{marginTop: "8px", flex: 1}}>
+                    <div
+                      className="input-row"
+                      style={{ marginTop: "8px", flex: 1 }}
+                    >
                       <input
                         placeholder="Spouse's Year of Birth"
-                        ref={spouseBirthYearRef}
+                        value={spouseBirthYear}
+                        onChange={(e) => setSpouseBirthYear(e.target.value)}
                         className="input-field flex"
                       />
                       <select
@@ -509,7 +592,7 @@ const parseYamlFile = (file) => {
                       </select>
                       {spouseLifeExpectancy && (
                         <input
-                          placeholder="Age"
+                          placeholder="Spouse Life Expectancy"
                           value={spouseLifeExpectancyValue}
                           onChange={(e) =>
                             setSpouseLifeExpectancyValue(e.target.value)
@@ -567,7 +650,7 @@ const parseYamlFile = (file) => {
 
               <div>
                 <div className="form-label">Add New Investment</div>
-                <div className="input-row" style={{marginBottom: "10px"}}>
+                <div className="input-row" style={{ marginBottom: "10px" }}>
                   <select
                     value={newInvestment.investmentType}
                     onChange={(e) =>
@@ -859,36 +942,6 @@ const parseYamlFile = (file) => {
                         className="input-field flex"
                       />
                     </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="form-group">
-                <div className="form-label">
-                  Required Minimum Distributions (RMDs)
-                </div>
-                <div className="vertical-centered">
-                  <select
-                    value={rmdsEnabled ? "Enabled" : "Disabled"}
-                    onChange={(e) =>
-                      setRmdsEnabled(e.target.value === "Enabled")
-                    }
-                    className="input-field"
-                  >
-                    <option>Enabled</option>
-                    <option>Disabled</option>
-                  </select>
-                </div>
-
-                {rmdsEnabled && (
-                  <div className="input-row margin-top">
-                    <input
-                      placeholder="Start Age"
-                      type="number"
-                      value={rmdsStartAge}
-                      onChange={(e) => setRmdsStartAge(e.target.value)}
-                      className="input-field"
-                    />
                   </div>
                 )}
               </div>

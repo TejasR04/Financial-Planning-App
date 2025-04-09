@@ -51,18 +51,50 @@ app.get('/test/InvestmentType', async (req, res) => {
     }
 });
 
-app.post('/test/Investment', async (req, res) => {
+// Add investments when editing a scenario **EDITING NOT IMPLEMENTED**
+app.post('/test/Scenario/:scenarioId/Investment', async (req, res) => {
+    const { scenarioId } = req.params;
     const {investmentType, value, taxStatus} = req.body;
     try {
-        const newInvestment = new Investment({
+        const scenario = await Scenario.findById(scenarioId);
+        if (!scenario) {
+            return res.status(404).json({ message: "Scenario not found" });
+        }
+        scenario.investments.push({
             investmentType: investmentType,
             value: value,
             taxStatus: taxStatus,
-        })
-        const savedInvestment = await newInvestment.save();
-        res.status(201).json(savedInvestment);
+        });
+        
+        await scenario.save();
+        const newInvestment = scenario.investments[scenario.investments.length - 1];
+        res.status(201).json(newInvestment);
     } catch (error) {
-        res.status(500).json({message: "Error saving investment", error});
+        res.status(500).json({message: "Error adding investment to scenario", error});
+    }
+});
+
+app.post('/test/Scenario', async (req, res) => {
+    try {
+        const newScenario = new Scenario(req.body);
+        const savedScenario = await newScenario.save();
+        res.status(201).json(savedScenario);
+    } catch (error) {
+        res.status(500).json({message: "Error creating scenario", error});
+    }
+});
+
+app.get('/test/Scenario/:scenarioId', async (req, res) => {
+    try {
+        const scenario = await Scenario.findById(req.params.scenarioId)
+            .populate('investmentTypes')
+            .populate('eventSeries');
+        if (!scenario) {
+            return res.status(404).json({ message: "Scenario not found" });
+        }
+        res.json(scenario);
+    } catch (error) {
+        res.status(500).json({message: "Error fetching scenario", error});
     }
 });
 

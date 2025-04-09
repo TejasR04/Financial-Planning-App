@@ -11,6 +11,14 @@ const InvestmentType = require("./models/InvestmentType");
 const Investment = require("./models/Investment");
 const Scenario = require("./models/Scenario");
 const User = require("./models/User");
+const EventSeries = require('./models/EventSeries');
+
+const models = {
+    ExpenseEventSeries: require('./models/ExpenseEventSeries'),
+    IncomeEventSeries: require('./models/IncomeEventSeries'),
+    InvestEventSeries: require('./models/InvestEventSeries'),
+    RebalanceEventSeries: require('./models/RebalanceEventSeries'),
+};
 
 app.use(express.json());
 app.use(cors());
@@ -107,6 +115,60 @@ app.post('/test/User', async (req, res) => {
         res.status(201).json(savedUser);
     } catch (error) {
         res.status(500).json({message: "Error saving user", error});
+    }
+});
+
+// TO DO: validate fields for start and duration 
+app.post('/test/EventSeries', async (req, res) => {
+    const {name, description, start, duration, type, specifications} = req.body;
+    try {
+        const newEventSeries = new EventSeries({
+            name: name,
+            description: description, 
+            start: start || { type: 'EventStart', distribution: 'Uniform', event: ''},
+            duration: duration || 10, 
+            type: type,
+            specifications: specifications,
+        })
+        const savedEventSeries = await newEventSeries.save();
+        res.status(201).json(savedEventSeries)
+    } catch (error) {
+        console.error("Error saving EventSeries:", error);
+        res.status(500).json({message: "Error saving event series", error});
+    }
+});
+
+app.get('/test/:type', async (req, res) => {
+    const { type } = req.params;
+    const Model = models[type];
+  
+    if (!Model) {
+      return res.status(400).json({ message: `Invalid type: ${type}` });
+    }
+  
+    try {
+      const specs = await Model.find();
+      res.status(200).json(specs);
+    } catch (error) {
+      res.status(500).json({ message: `Failed to fetch specs for ${type}`, error });
+    }
+});
+
+app.post('/test/:type', async (req, res) => {
+    const { type } = req.params;
+    const Model = models[type];
+  
+    if (!Model) {
+        return res.status(400).json({ message: `Invalid type: ${type}` });
+    }
+  
+    try {
+        const spec = new Model(req.body);
+        const savedSpec = await spec.save();
+        res.status(201).json(savedSpec);
+    } catch (error) {
+        console.error(`Error creating ${type}:`, error);
+        res.status(500).json({ message: `Failed to create ${type}`, error });
     }
 });
 

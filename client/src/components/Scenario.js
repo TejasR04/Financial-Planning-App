@@ -20,7 +20,6 @@ export default function CreateScenario() {
         'SD', 'TN', 'TX', 'UT', 'VT', 'VA', 'WA', 'WV', 'WI', 'WY'
     ];
     
-    
     // Basic state
     const [name, setName] = useState("");
     const [birthYear, setBirthYear] = useState("");
@@ -257,7 +256,12 @@ const parseYamlFile = (file) => {
     const [spendingFloor, setSpendingFloor] = useState('');
     const [spendingCeiling, setSpendingCeiling] = useState('');
     const [withdrawalStrategy, setWithdrawalStrategy] = useState('proportional');
-
+    const [discretionaryEvents, setDiscretionaryEvents] = useState([]);
+    
+    // RMD Settings
+    const [rmdsEnabled, setRmdsEnabled] = useState(true);
+    const [rmdsStartAge, setRmdsStartAge] = useState('73');
+    
     // Roth Settings
     const [rothMaxConversion, setRothMaxConversion] = useState('');
     const [rothTaxBracket, setRothTaxBracket] = useState('22%');
@@ -426,7 +430,21 @@ const parseYamlFile = (file) => {
     const changeSection = (section) => {
         setActiveSection(section);
     };
-    
+
+    useEffect(() => {
+      const getDiscretionaryExpenses = async () => {
+        try {
+          const response = await axios.get("/test/InvestEventSeries");
+          const discretionaryEvents = response.data.filter(event => event.isDiscretionary === true);
+          console.log("Discretionary Events: ", discretionaryEvents);
+          setDiscretionaryEvents(discretionaryEvents);
+        } catch (error) {
+          console.error("Error fetching InvestEventSeries:", error);
+        }
+      };
+      getDiscretionaryExpenses();
+    }, []);
+
     // TP: Used Github Copilot to help with formatting of code below and errors we were running into
     // Prompt was "format the return statement with our css file and fix event series issues"
     return (
@@ -502,7 +520,13 @@ const parseYamlFile = (file) => {
                 required
               />
 
-              <div>
+              </div>
+              <label> Name </label>
+              <input ref={nameRef} className="input-field" required/>
+              <label> Year of Birth </label>
+              <input ref={birthYearRef} type="number" className="input-field" required/>
+
+              <div style = {{marginTop: "20px"}}>
                 <div className="form-label">Life Expectancy</div>
                 <div className="input-row">
                   <select
@@ -515,20 +539,23 @@ const parseYamlFile = (file) => {
                     <option>Normal Distribution</option>
                     <option>Fixed Value</option>
                   </select>
+
                   {userLifeExpectancy && (
-                    <input
-                      placeholder="User Life Expectancy"
-                      value={userLifeExpectancyValue}
-                      onChange={(e) =>
-                        setUserLifeExpectancyValue(e.target.value)
-                      }
-                      className="input-field"
-                    />
+                    <>
+                      <label> Age </label>
+                      <input
+                        value={userLifeExpectancyValue}
+                        onChange={(e) =>
+                          setUserLifeExpectancyValue(e.target.value)
+                        }
+                        className="input-field"
+                      />
+                    </>
                   )}
                 </div>
               </div>
 
-              <div>
+              <div style = {{marginTop: "20px"}}>
                 <div className="form-label">Marital Status</div>
                 <div className="vertical-centered">
                   <select
@@ -578,21 +605,14 @@ const parseYamlFile = (file) => {
                 </div>
               </div>
 
-              <div>
-                <div className="form-label">Financial Goal</div>
-                <div className="input-row">
-                  <input
-                    placeholder="Amount"
-                    type="number"
-                    value={financialGoal}
-                    onChange={(e) => setFinancialGoal(e.target.value)}
-                    className="input-field flex"
-                    required
-                  />
+              <div style = {{marginTop: "20px"}}>
+                <div className="form-label"> Financial Goal Amount </div>
+                <div className="input-row" style = {{display: "flex", justifyContent: "center"}}>
+                  <input type="number" ref={financialGoalRef} className="input-field" required/>
                 </div>
               </div>
 
-              <div>
+              <div style = {{marginTop: "20px"}}>
                 <div className="form-label">State of Residence</div>
                 <select
                   value={selectedState}
@@ -610,18 +630,16 @@ const parseYamlFile = (file) => {
                   ))}
                 </select>
               </div>
-              <div>
-                <label htmlFor="yaml-upload" className="form-label">
-                  Or Upload State Tax YAML File
-                </label>
-                <input
-                  type="file"
-                  id="yaml-upload"
-                  accept=".yaml,.yml"
-                  onChange={handleYamlFileUpload}
-                  className="input-field"
-                />
-              </div>
+              <div style = {{marginTop: "20px"}}>
+                    <label htmlFor="yaml-upload" className="form-label">Or Upload State Tax YAML File</label>
+                    <input
+                        type="file"
+                        id="yaml-upload"
+                        accept=".yaml,.yml"
+                        onChange={handleYamlFileUpload}
+                        className="input-field"
+                    />
+                </div>
             </div>
           )}
 
@@ -741,6 +759,34 @@ const parseYamlFile = (file) => {
 
               <div>
                 <div className="form-label">Spending Strategy</div>
+                <select>
+                  {discretionaryEvents.map(event => (
+                    <option key={event.id} value={event.id}>
+                      {event.name}
+                    </option>
+                  ))}
+                </select>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
                 <select
                   value={spendingStrategy}
                   onChange={(e) => setSpendingStrategy(e.target.value)}

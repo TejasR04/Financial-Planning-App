@@ -1,6 +1,5 @@
 const mongoose = require('mongoose')
 
-
 const InvestEventSeriesSchema = new mongoose.Schema({
     isGlidePath: {type: Boolean, required: true},
     strategy: [{type: mongoose.Schema.Types.ObjectId, ref: 'Investment', required: true}],

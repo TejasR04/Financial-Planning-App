@@ -21,17 +21,7 @@ def init_mongo():
 def data_exists(collection, year):
     return collection.find_one({"year":year}) is not None
 
-# def insert_data(collection, year, income_tax_rates, standard_deductions, capital_gains_tax_rate):
-#     federal_tax_doc = {
-#         "year": year,
-#         "income_tax_rates": income_tax_rates,
-#         "standard_deductions": standard_deductions,
-#         "capital_gains_tax_rate": capital_gains_tax_rate,
-#     }
-#     collection.insert_one(federal_tax_doc) 
-
 def scrape_single_filer_tax_brackets(chromedriver_path):
-    # Setup headless Chrome
     options = Options()
     options.add_argument("--headless")
     service = Service(chromedriver_path)
@@ -40,7 +30,7 @@ def scrape_single_filer_tax_brackets(chromedriver_path):
     # Navigate to IRS page
     url = os.getenv("IRS_INCOME_TAX_URL")
     driver.get(url)
-    time.sleep(5)  # Let JS load
+    time.sleep(5)  
     soup = BeautifulSoup(driver.page_source, "html.parser")
     driver.quit()
 

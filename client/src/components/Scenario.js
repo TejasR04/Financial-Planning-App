@@ -78,7 +78,6 @@ const findStringInYaml = async (searchString) => {
   
 
   useEffect(() => {
-    console.log("==================selectedState", selectedState);
     findStringInYaml(selectedState);
 }, [selectedState]);  // Add selectedState as a dependency
 
@@ -503,28 +502,10 @@ const parseYamlFile = (file) => {
           {activeSection === "basic" && (
             <div>
               <div className="section-header">Basic Information</div>
-
-              <input
-                placeholder="Name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="input-field"
-                required
-              />
-              <input
-                placeholder="Year of Birth"
-                value={birthYear}
-                onChange={(e) => setBirthYear(e.target.value)}
-                type="number"
-                className="input-field"
-                required
-              />
-
+              <div>
+                <input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} className="input-field" required/>
+                <input placeholder="Year of Birth" value={birthYear} onChange={(e) => setBirthYear(e.target.value)} type="number" className="input-field" required/>
               </div>
-              <label> Name </label>
-              <input ref={nameRef} className="input-field" required/>
-              <label> Year of Birth </label>
-              <input ref={birthYearRef} type="number" className="input-field" required/>
 
               <div style = {{marginTop: "20px"}}>
                 <div className="form-label">Life Expectancy</div>
@@ -608,7 +589,15 @@ const parseYamlFile = (file) => {
               <div style = {{marginTop: "20px"}}>
                 <div className="form-label"> Financial Goal Amount </div>
                 <div className="input-row" style = {{display: "flex", justifyContent: "center"}}>
-                  <input type="number" ref={financialGoalRef} className="input-field" required/>
+                  <input
+                    type="number"
+                    placeholder = "Amount"
+                    value = {financialGoal}
+                    onChange = {(e) => 
+                      setFinancialGoal(e.target.value)}
+                    className="input-field"
+                    required
+                  />
                 </div>
               </div>
 
@@ -632,14 +621,8 @@ const parseYamlFile = (file) => {
               </div>
               <div style = {{marginTop: "20px"}}>
                     <label htmlFor="yaml-upload" className="form-label">Or Upload State Tax YAML File</label>
-                    <input
-                        type="file"
-                        id="yaml-upload"
-                        accept=".yaml,.yml"
-                        onChange={handleYamlFileUpload}
-                        className="input-field"
-                    />
-                </div>
+                    <input type="file" id="yaml-upload" accept=".yaml,.yml" onChange={handleYamlFileUpload} className="input-field"/>
+              </div>
             </div>
           )}
 

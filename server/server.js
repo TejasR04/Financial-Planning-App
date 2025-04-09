@@ -75,6 +75,7 @@ app.post('/test/Scenario/:scenarioId/Investment', async (req, res) => {
 });
 
 app.post('/test/Scenario', async (req, res) => {
+    console.log("***", req.body);
     try {
         const newScenario = new Scenario(req.body);
         const savedScenario = await newScenario.save();

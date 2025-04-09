@@ -507,11 +507,6 @@ const parseYamlFile = (file) => {
                 <input placeholder="Year of Birth" value={birthYear} onChange={(e) => setBirthYear(e.target.value)} type="number" className="input-field" required/>
               </div>
 
-              <label> Name </label>
-              <input className="input-field" required/>
-              <label> Year of Birth </label>
-              <input type="number" className="input-field" required/>
-
               <div style = {{marginTop: "20px"}}>
                 <div className="form-label">Life Expectancy</div>
                 <div className="input-row">
@@ -594,7 +589,15 @@ const parseYamlFile = (file) => {
               <div style = {{marginTop: "20px"}}>
                 <div className="form-label"> Financial Goal Amount </div>
                 <div className="input-row" style = {{display: "flex", justifyContent: "center"}}>
-                  <input type="number" className="input-field" required value={financialGoal}/>
+                  <input
+                    type="number"
+                    placeholder = "Amount"
+                    value = {financialGoal}
+                    onChange = {(e) => 
+                      setFinancialGoal(e.target.value)}
+                    className="input-field"
+                    required
+                  />
                 </div>
               </div>
 

@@ -1,20 +1,27 @@
-import React, {useState, useRef} from 'react';
+import React, {useState, useRef, useEffect} from 'react';
 import axios from 'axios';
 
 import DistributionSelector, {createDistributionState} from './DistributionSelector';
 
-
 export default function CreateEventSeries({props}) {
+    const [expenseSpec, setExpenseSpec] = useState({});
+    const [investSpec, setInvestSpec] = useState({});
+    const [incomeSpec, setIncomeSpec] = useState({});
+    const [rebalanceSpec, setRebalanceSpec] = useState({});
+
     const startYearDistribution = createDistributionState();
     const durationDistribution = createDistributionState();
     const handleAddEventSeries = () => {
         // Validate required fields
-        if (!props.newEventSeries.name || !props.newEventSeries.start.type || 
-            !props.newEventSeries.duration || !props.newEventSeries.type || 
-            !props.newEventSeries.specifications) {
-        alert('Please fill in all required fields');
-        return;
-        }
+        // if (!props.newEventSeries.name || !props.newEventSeries.start.type || 
+        //     !props.newEventSeries.duration || !props.newEventSeries.type || 
+        //     !props.newEventSeries.specifications) {
+        // alert('Please fill in all required fields');
+        // return;
+        // }
+
+        // Add to database
+        addEventSeries();
 
         // Add to list of event series
         props.setEventSeries([
@@ -40,15 +47,54 @@ export default function CreateEventSeries({props}) {
         });
     };
 
+    const addEventSeries = async () => {
+        const { type, expenseDetails, investDetails, incomeDetails, rebalanceDetails} = props.newEventSeries;
+        let specData;
 
+        if (type === "ExpenseEventSeries") {
+            specData = expenseDetails;
+        } else if (type === "InvestEventSeries") {
+            specData = investDetails;
+        } else if (type === "IncomeEventSeries") {
+            specData = incomeDetails;
+        } else if (type === "RebalanceEventSeries") {
+            specData = rebalanceDetails;
+        }
+
+        try {
+            const specId = await createSpec(type, specData);
+            const response = await axios.post("http://localhost:8000/test/EventSeries", {
+                name: props.newEventSeries.name,
+                description: props.newEventSeries.description,
+                start: props.newEventSeries.start,
+                duration: props.newEventSeries.duration, 
+                type: props.newEventSeries.type, 
+                specifications: specId,
+            });
+            console.log("Event Series created:", response.data);
+        } catch (error) {
+            console.error("Error creating Event Series:", error);
+        }
+    }
+
+    const createSpec = async (type, specData) => {
+        try {
+            const response = await axios.post(`http://localhost:8000/test/${type}`, specData);
+            const responseId = response.data._id;
+            return responseId;
+        } catch (error) {
+            console.error("Failed to fetch specifications: ", error)
+        }
+    }
+    
     return (
         <div>
             <div className="section-header">Event Series Management</div>
             <div>
                 <div className="input-row" style={{marginBottom: "10px"}}>
                     {/* Name Input */}
+                    <label> Name </label>
                     <input
-                    placeholder="Event Series Name"
                     type="text"
                     value={props.newEventSeries.name}
                     onChange={(e) =>
@@ -73,7 +119,6 @@ export default function CreateEventSeries({props}) {
                     }
                     className="input-field flex"
                     />
-
                     
                     {/* Start Type Selector */}
                     <select
@@ -89,7 +134,7 @@ export default function CreateEventSeries({props}) {
                     }
                     className="input-field flex"
                     >
-                    <option value="">Select Start Type</option>
+                    <option value="">Select Start Year</option>
                     <option value="Distribution">Distribution</option>
                     <option value="EventStart">Event Start</option>
                     <option value="EventEnd">Event End</option>
@@ -349,6 +394,7 @@ export default function CreateEventSeries({props}) {
                                 }
                             })
                             }
+                            style = {{marginRight: "3px"}}
                         />
                         Inflation Adjusted
                         </label>
@@ -384,8 +430,9 @@ export default function CreateEventSeries({props}) {
                                 }
                             })
                             }
+                            style = {{marginRight: "3px"}}
                         />
-                        Is Discretionary
+                        Discretionary
                         </label>
                     </div>
                     </div>
@@ -771,14 +818,8 @@ export default function CreateEventSeries({props}) {
                     </div>
                 )}
 
-                <button
-                    type="button"
-                    onClick={handleAddEventSeries}
-                    className="button secondary"
-                >
-                    Add Event Series
-                </button>
-                </div>
+                <button type="button" onClick={handleAddEventSeries} className="button secondary"> Add Event Series </button>
+            </div>
 
                 {/* Event Series List */}
                 <div className="form-group">

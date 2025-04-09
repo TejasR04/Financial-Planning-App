@@ -1,6 +1,5 @@
 const mongoose = require('mongoose')
 
-
 const IncomeEventSeriesSchema = new mongoose.Schema({
     initialAmount: {type: Number, required: true},
     expectedChange: {type: Object, required: true}, 

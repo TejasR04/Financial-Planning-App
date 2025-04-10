@@ -375,7 +375,6 @@ const parseYamlFile = (file) => {
         }
 
         try {
-            console.log("🧪 EventSeries being submitted:", eventSeries);
             const scenarioData = {
                 name,
                 maritalStatus: isMarried ? 'married' : 'single',

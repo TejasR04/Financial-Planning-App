@@ -24,13 +24,14 @@ export default function CreateEventSeries({props}) {
         addEventSeries();
 
         // Add to list of event series
-        props.setEventSeries([
-        ...props.eventSeries, 
-        { 
-            ...props.newEventSeries, 
-            id: Date.now().toString()
-        }
-        ]);
+        // props.setEventSeries([
+        // ...props.eventSeries, 
+        // { 
+        //     ...props.newEventSeries, 
+        //     newSeries
+        //     // id: Date.now().toString()
+        // }
+        // ]);
 
         // Reset the form
         props.setNewEventSeries({
@@ -71,6 +72,8 @@ export default function CreateEventSeries({props}) {
                 type: props.newEventSeries.type, 
                 specifications: specId,
             });
+            const newSeries = response.data;
+            props.setEventSeries(prev => [...prev, newSeries]);
             console.log("Event Series created:", response.data);
         } catch (error) {
             console.error("Error creating Event Series:", error);
@@ -216,7 +219,7 @@ export default function CreateEventSeries({props}) {
 
                         {/* Expected Change Type */}
                         <select
-                        value={props.newEventSeries.incomeDetails.expectedChange.type}
+                        value={props.newEventSeries.incomeDetails.expectedChange?.type || ''}
                         onChange={(e) =>
                             props.setNewEventSeries({
                             ...props.newEventSeries,
@@ -322,7 +325,7 @@ export default function CreateEventSeries({props}) {
                         <input
                         placeholder="Initial Amount"
                         type="number"
-                        value={props.newEventSeries.expenseDetails.initialAmount}
+                        value={props.newEventSeries.expenseDetails?.initialAmount || ''}
                         onChange={(e) =>
                             props.setNewEventSeries({
                             ...props.newEventSeries,

@@ -375,6 +375,7 @@ const parseYamlFile = (file) => {
         }
 
         try {
+            console.log("🧪 EventSeries being submitted:", eventSeries);
             const scenarioData = {
                 name,
                 maritalStatus: isMarried ? 'married' : 'single',
@@ -386,7 +387,7 @@ const parseYamlFile = (file) => {
                     value: parseFloat(inv.value),
                     taxStatus: inv.taxStatus
                 })),
-                eventSeries: eventSeries.map(series => series._id || series.id),
+                eventSeries: eventSeries.map(series => series._id),
                 rothConversionOpt: rothEnabled,
                 rothMaxConversion: rothEnabled ? parseFloat(rothMaxConversion) || 0 : undefined,
                 rothTaxBracket: rothEnabled ? rothTaxBracket : undefined,

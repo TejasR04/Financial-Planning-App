@@ -1,8 +1,9 @@
 const mongoose = require('mongoose')
+const DistributionSchema = require("./Distribution");
 
 const IncomeEventSeriesSchema = new mongoose.Schema({
     initialAmount: {type: Number, required: true},
-    expectedChange: {type: Object, required: true}, 
+    expectedChange: {type: DistributionSchema, required: true}, 
     inflationAdjusted: {type: Boolean, required: true}, 
     userPercent: {type: Number, required: false},
     isSocialSecurity: {type: Boolean, required: true}

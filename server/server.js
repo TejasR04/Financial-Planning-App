@@ -23,156 +23,211 @@ const models = {
 app.use(express.json());
 app.use(cors());
 
-app.post('/test/InvestmentType', async (req, res) => {
-    const {name, description, expenseRatio, expectedAnnualIncome, expectedAnnualReturn, taxability} = req.body;
-    try {
-        const newInvestmentType = new InvestmentType({
-            name: name, 
-            description: description,
-            expenseRatio: expenseRatio,
-            expectedAnnualIncome: expectedAnnualIncome,
-            expectedAnnualReturn: expectedAnnualReturn, 
-            taxability: taxability,
-        })
-        const savedInvestmentType = await newInvestmentType.save();
-        res.status(201).json(savedInvestmentType);
-    } catch (error) {
+app.post("/test/InvestmentType", async (req, res) => {
+  const {
+    name,
+    description,
+    expenseRatio,
+    expectedAnnualIncome,
+    expectedAnnualReturn,
+    taxability,
+  } = req.body;
+  try {
+    const newInvestmentType = new InvestmentType({
+      name: name,
+      description: description,
+      expenseRatio: expenseRatio,
+      expectedAnnualIncome: expectedAnnualIncome,
+      expectedAnnualReturn: expectedAnnualReturn,
+      taxability: taxability,
+    });
+    const savedInvestmentType = await newInvestmentType.save();
+    res.status(201).json(savedInvestmentType);
+  } catch (error) {
         res.status(500).json({message: "Error saving investment type", error});
-    }
+  }
 });
 
 app.get('/test/InvestmentType', async (req, res) => {
-    try {
-      const investmentTypes = await InvestmentType.find();
-      res.json(investmentTypes);
-    } catch (err) {
-      console.error("Failed to fetch investment types:", err);
+  try {
+    const investmentTypes = await InvestmentType.find();
+    res.json(investmentTypes);
+  } catch (err) {
+    console.error("Failed to fetch investment types:", err);
       res.status(500).json({ message: "Failed to fetch investment types", error: err });
-    }
+  }
 });
 
 // Add investments when editing a scenario **EDITING NOT IMPLEMENTED**
 app.post('/test/Scenario/:scenarioId/Investment', async (req, res) => {
-    const { scenarioId } = req.params;
+  const { scenarioId } = req.params;
     const {investmentType, value, taxStatus} = req.body;
-    try {
-        const scenario = await Scenario.findById(scenarioId);
-        if (!scenario) {
-            return res.status(404).json({ message: "Scenario not found" });
-        }
-        scenario.investments.push({
-            investmentType: investmentType,
-            value: value,
-            taxStatus: taxStatus,
-        });
-        
-        await scenario.save();
-        const newInvestment = scenario.investments[scenario.investments.length - 1];
-        res.status(201).json(newInvestment);
-    } catch (error) {
-        res.status(500).json({message: "Error adding investment to scenario", error});
+  try {
+    const scenario = await Scenario.findById(scenarioId);
+    if (!scenario) {
+      return res.status(404).json({ message: "Scenario not found" });
     }
+    scenario.investments.push({
+      investmentType: investmentType,
+      value: value,
+      taxStatus: taxStatus,
+    });
+
+    await scenario.save();
+    const newInvestment = scenario.investments[scenario.investments.length - 1];
+    res.status(201).json(newInvestment);
+  } catch (error) {
+        res.status(500).json({message: "Error adding investment to scenario", error});
+  }
 });
 
-app.post('/test/Scenario', async (req, res) => {
-    console.log("📦 Incoming scenario data:", JSON.stringify(req.body, null, 2));
-    try {
-        const newScenario = new Scenario(req.body);
-        const savedScenario = await newScenario.save();
-        res.status(201).json(savedScenario);
-    } catch (error) {
-        res.status(500).json({message: "Error creating scenario", error});
+// GET all scenarios
+app.get("/test/Scenario", async (req, res) => {
+  try {
+    const scenarios = await Scenario.find().sort({ createdAt: -1 });
+    res.status(200).json(scenarios);
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching scenarios", error });
+  }
+});
+
+// GET single scenario by ID
+app.get("/test/Scenario/:id", async (req, res) => {
+  try {
+    const scenario = await Scenario.findById(req.params.id);
+    if (!scenario) {
+      return res.status(404).json({ message: "Scenario not found" });
     }
+    res.status(200).json(scenario);
+  } catch (error) {
+    res.status(500).json({ message: "Error fetching scenario", error });
+  }
+});
+
+// POST new scenario
+app.post("/test/Scenario", async (req, res) => {
+  try {
+    const newScenario = new Scenario(req.body);
+    const savedScenario = await newScenario.save();
+    res.status(201).json(savedScenario);
+  } catch (error) {
+    console.error("Error creating scenario:", error);
+    res.status(500).json({ message: "Error creating scenario", error });
+  }
 });
 
 app.get('/test/Scenario/:scenarioId', async (req, res) => {
-    try {
-        const scenario = await Scenario.findById(req.params.scenarioId)
+  try {
+    const scenario = await Scenario.findById(req.params.scenarioId)
             .populate('investmentTypes')
             .populate('eventSeries');
-        if (!scenario) {
-            return res.status(404).json({ message: "Scenario not found" });
-        }
-        res.json(scenario);
-    } catch (error) {
+    if (!scenario) {
+      return res.status(404).json({ message: "Scenario not found" });
+    }
+    res.json(scenario);
+  } catch (error) {
         res.status(500).json({message: "Error fetching scenario", error});
-    }
+  }
 });
 
-app.post('/test/User', async (req, res) => {
-    const {name, email} = req.body;
-    try {
-        const existingUser = await User.findOne({ email });
-        if (existingUser) {
-            console.log("User already exists:", existingUser.email);
-            return res.status(200).json(existingUser);
-          }
-        const newUser = new User({
-            name: name,
-            email: email,
-            scenario: [],
-        })
-        const savedUser = await newUser.save();
-        res.status(201).json(savedUser);
-    } catch (error) {
+// PUT route to update a scenario
+app.put("/test/Scenario/:id", async (req, res) => {
+  try {
+    const updatedScenario = await Scenario.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+
+    if (!updatedScenario) {
+      return res.status(404).json({ message: "Scenario not found" });
+    }
+
+    res.status(200).json(updatedScenario);
+  } catch (error) {
+    console.error("Error updating scenario:", error);
+    res.status(500).json({ message: "Error updating scenario", error });
+  }
+});
+
+app.post("/test/User", async (req, res) => {
+  const { name, email } = req.body;
+  try {
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      console.log("User already exists:", existingUser.email);
+      return res.status(200).json(existingUser);
+    }
+    const newUser = new User({
+      name: name,
+      email: email,
+      scenario: [],
+    });
+    const savedUser = await newUser.save();
+    res.status(201).json(savedUser);
+  } catch (error) {
         res.status(500).json({message: "Error saving user", error});
-    }
+  }
 });
 
-// TO DO: validate fields for start and duration 
+// TO DO: validate fields for start and duration
 app.post('/test/EventSeries', async (req, res) => {
     const {name, description, start, duration, type, specifications} = req.body;
-    try {
-        const newEventSeries = new EventSeries({
-            name: name,
-            description: description, 
-            start: start || { type: 'EventStart', distribution: 'Uniform', event: ''},
-            duration: duration || 10, 
-            type: type,
-            specifications: specifications,
-        })
-        const savedEventSeries = await newEventSeries.save();
-        res.status(201).json(savedEventSeries)
-    } catch (error) {
-        console.error("Error saving EventSeries:", error);
-        res.status(500).json({message: "Error saving event series", error});
-    }
+  try {
+    const newEventSeries = new EventSeries({
+      name: name,
+      description: description,
+      start: start || {
+        type: "EventStart",
+        distribution: "Uniform",
+        event: "",
+      },
+      duration: duration || 10,
+      type: type,
+      specifications: specifications,
+    });
+    const savedEventSeries = await newEventSeries.save();
+    res.status(201).json(savedEventSeries);
+  } catch (error) {
+    console.error("Error saving EventSeries:", error);
+    res.status(500).json({ message: "Error saving event series", error });
+  }
 });
 
 app.get('/test/:type', async (req, res) => {
-    const { type } = req.params;
-    const Model = models[type];
-  
-    if (!Model) {
-      return res.status(400).json({ message: `Invalid type: ${type}` });
-    }
-  
-    try {
-      const specs = await Model.find();
-      res.status(200).json(specs);
-    } catch (error) {
+  const { type } = req.params;
+  const Model = models[type];
+
+  if (!Model) {
+    return res.status(400).json({ message: `Invalid type: ${type}` });
+  }
+
+  try {
+    const specs = await Model.find();
+    res.status(200).json(specs);
+  } catch (error) {
       res.status(500).json({ message: `Failed to fetch specs for ${type}`, error });
-    }
+  }
 });
 
 app.post('/test/:type', async (req, res) => {
-    const { type } = req.params;
-    const Model = models[type];
-  
-    if (!Model) {
-        return res.status(400).json({ message: `Invalid type: ${type}` });
-    }
-  
-    try {
-        const spec = new Model(req.body);
-        const savedSpec = await spec.save();
-        res.status(201).json(savedSpec);
-    } catch (error) {
-        console.error(`Error creating ${type}:`, error);
-        res.status(500).json({ message: `Failed to create ${type}`, error });
-    }
+  const { type } = req.params;
+  const Model = models[type];
+
+  if (!Model) {
+    return res.status(400).json({ message: `Invalid type: ${type}` });
+  }
+
+  try {
+    const spec = new Model(req.body);
+    const savedSpec = await spec.save();
+    res.status(201).json(savedSpec);
+  } catch (error) {
+    console.error(`Error creating ${type}:`, error);
+    res.status(500).json({ message: `Failed to create ${type}`, error });
+  }
 });
 
 app.listen(PORT, () => {
-    console.log(`Server running at http://localhost:${PORT}`);
+  console.log(`Server running at http://localhost:${PORT}`);
 });

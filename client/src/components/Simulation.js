@@ -1,28 +1,56 @@
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 
-
 export default function Simulation() {
+  const [cashInvestment, setCashInvestment] = useState(0);
 
-    // 2. Run income events, adding the income to the cash investment
+  useEffect(() => {
 
-    incomeEventsArray = getIncomeEvents();
-    for (incomeEvent in incomeEventsArray) {
-        cashInvestment += incomeEvent.initialAmount;
-    }
-
-    const getIncomeEvents = async() => {
+    const getIncomeEvents = async () => {
         try {
-            response = await axios.get("http://localhost:8000/test/EventSeries");
+            const response = await axios.get("http://localhost:8000/test/EventSeries");
             const incomeEvents = response.data.filter(event => event.type === "IncomeEventSeries");
-            return incomeEvents
+            return incomeEvents;
         } catch (error) {
-            console.error("Error fetching income events", error);
+            console.error("Error fetching income events:", error);
+            return [];
         }
-    }
+    };
 
-    return(
-        <>
-        </>
-    );
+    const getInitialAmount = async (spec) => {
+        try {
+            console.log("📤 Sending spec:", spec); 
+            const response = await axios.get("http://localhost:8000/IncomeEventSeries", {
+                params: { spec }
+            });
+            return response.data.initialAmount;
+        } catch (error) {
+            console.error("Error fetching initial amount:", error);
+            return 0;
+        }
+    };
+
+    const runSimulation = async () => {
+        const incomeEventsArray = await getIncomeEvents();
+        let total = 0;
+
+        for (let i = 0; i < incomeEventsArray.length; i++) {
+            const spec = incomeEventsArray[i].specifications;
+            console.log(spec);
+            const amount = await getInitialAmount(spec);
+            total += amount;
+        }
+
+        setCashInvestment(total);
+    };
+
+    runSimulation();
+  }, []);
+
+  return (
+    <div>
+      <h2>Simulation Result</h2>
+      <p>Total Cash Investment: ${cashInvestment}</p>
+    </div>
+  );
 }
-

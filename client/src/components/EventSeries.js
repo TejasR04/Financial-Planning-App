@@ -234,8 +234,9 @@ export default function CreateEventSeries({props}) {
                         }
                         className="input-field flex"
                         >
-                        <option value="percentage">Percentage Change</option>
-                        <option value="fixed">Fixed Amount Change</option>
+                        <option value="fixed">Fixed Change</option>
+                        <option value="uniform">Uniform Distribution Change</option>
+                        <option value="normal">Normal Distribution Change</option>
                         </select>
 
                         {/* Expected Change Value */}
@@ -275,6 +276,7 @@ export default function CreateEventSeries({props}) {
                                 }
                             })
                             }
+                            style = {{marginRight: "3px"}}
                         />
                         Inflation Adjusted
                         </label>
@@ -310,6 +312,7 @@ export default function CreateEventSeries({props}) {
                                 }
                             })
                             }
+                            style = {{marginRight: "3px"}}
                         />
                         Is Social Security
                         </label>
@@ -356,8 +359,9 @@ export default function CreateEventSeries({props}) {
                         }
                         className="input-field flex"
                         >
-                        <option value="percentage">Percentage Change</option>
-                        <option value="fixed">Fixed Amount Change</option>
+                        <option value="fixed">Fixed Change</option>
+                        <option value="uniform">Uniform Distribution Change</option>
+                        <option value="normal">Normal Distribution Change</option>
                         </select>
 
                         {/* Expected Change Value */}
@@ -465,6 +469,7 @@ export default function CreateEventSeries({props}) {
                                 }
                                 })
                             }
+                            style = {{marginRight: "3px"}}
                             />
                             Use Glide Path
                         </label>
@@ -664,6 +669,7 @@ export default function CreateEventSeries({props}) {
                                 }
                                 })
                             }
+                            style = {{marginRight: "3px"}}
                             />
                             Use Glide Path
                         </label>

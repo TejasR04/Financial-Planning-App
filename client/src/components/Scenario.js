@@ -179,13 +179,9 @@ const parseYamlFile = (file) => {
         setYamlError("Invalid YAML file format. Please upload a valid YAML file.");
     }
     
-    
-    
-    
     };
     reader.readAsText(file);
 };
-
 
     // Investment related state
     const [investmentTypes, setInvestmentTypes] = useState([]);
@@ -213,7 +209,7 @@ const parseYamlFile = (file) => {
       incomeDetails: {
         initialAmount: '',
         expectedChange: {
-          type: 'percentage', // or 'fixed'
+          type: 'fixed', // or 'fixed'
           value: ''
         },
         inflationAdjusted: false,
@@ -223,7 +219,7 @@ const parseYamlFile = (file) => {
       expenseDetails: {
         initialAmount: '',
         expectedChange: {
-          type: 'percentage', // or 'fixed'
+          type: 'fixed', // or 'fixed'
           value: ''
         },
         inflationAdjusted: false,
@@ -291,7 +287,7 @@ const parseYamlFile = (file) => {
             return;
         }
         
-                setInvestments([...investments, {...newInvestment, id: Date.now()}]);
+        setInvestments([...investments, {...newInvestment, id: Date.now()}]);
         setNewInvestment({
             investmentType: investmentTypes.length > 0 ? investmentTypes[0]._id : '',
             value: '',
@@ -325,16 +321,16 @@ const parseYamlFile = (file) => {
         }
 
         if (userLifeExpectancy) {
-            const age = parseInt(userLifeExpectancyValue);
-            if (isNaN(age) || age < 0 || age > 120) {
-                alert("Please enter a valid life expectancy age");
-                return;
-            }
+          const age = parseInt(userLifeExpectancyValue);
+          if (isNaN(age) || age < 0 || age > 120) {
+              alert("Please enter a valid life expectancy age");
+              return;
+          }
 
-            if (parseInt(userLifeExpectancyValue) < currentYear - parseInt(birthYear)) {
-                alert("Life expectancy cannot be less than current age");
-                return;
-            }
+          if (parseInt(userLifeExpectancyValue) < currentYear - parseInt(birthYear)) {
+              alert("Life expectancy cannot be less than current age");
+              return;
+          }
         }
 
         if (isMarried) {
@@ -502,14 +498,32 @@ const parseYamlFile = (file) => {
           {activeSection === "basic" && (
             <div>
               <div className="section-header">Basic Information</div>
-              <div>
-                <input placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} className="input-field" required/>
-                <input placeholder="Year of Birth" value={birthYear} onChange={(e) => setBirthYear(e.target.value)} type="number" className="input-field" required/>
+
+              <div className="form-group">
+                <label htmlFor="scenario-name" className="form-label">Scenario Name</label>
+                <input
+                  placeholder="Name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="input-field"
+                  required
+                />
+              </div>
+              <div className="form-group">
+                <label htmlFor="birth-year" className="form-label">Year of Birth</label>
+                <input
+                  placeholder="Year of Birth"
+                  value={birthYear}
+                  onChange={(e) => setBirthYear(e.target.value)}
+                  type="number"
+                  className="input-field"
+                  required
+                />
               </div>
 
               <div style = {{marginTop: "20px"}}>
                 <div className="form-label">Life Expectancy</div>
-                <div className="input-row">
+                <div className="form-group">
                   <select
                     onChange={(e) =>
                       setUserLifeExpectancy(e.target.value === "Fixed Value")
@@ -529,6 +543,7 @@ const parseYamlFile = (file) => {
                         onChange={(e) =>
                           setUserLifeExpectancyValue(e.target.value)
                         }
+                        placeholder="Age"
                         className="input-field"
                       />
                     </>
@@ -538,7 +553,7 @@ const parseYamlFile = (file) => {
 
               <div style = {{marginTop: "20px"}}>
                 <div className="form-label">Marital Status</div>
-                <div className="vertical-centered">
+                <div className="form-group">
                   <select
                     onChange={(e) => {
                       setIsMarried(e.target.value === "Married");
@@ -553,6 +568,7 @@ const parseYamlFile = (file) => {
                       className="input-row"
                       style={{ marginTop: "8px", flex: 1 }}
                     >
+                      <label>Spouse's Year of Birth</label>
                       <input
                         placeholder="Spouse's Year of Birth"
                         value={spouseBirthYear}
@@ -572,14 +588,17 @@ const parseYamlFile = (file) => {
                         <option>Fixed Value</option>
                       </select>
                       {spouseLifeExpectancy && (
-                        <input
-                          placeholder="Spouse Life Expectancy"
-                          value={spouseLifeExpectancyValue}
-                          onChange={(e) =>
-                            setSpouseLifeExpectancyValue(e.target.value)
-                          }
-                          className="input-field flex"
-                        />
+                        <>
+                          <label>Spouse Life Expectancy</label>
+                          <input
+                            placeholder="Spouse Life Expectancy"
+                            value={spouseLifeExpectancyValue}
+                            onChange={(e) =>
+                              setSpouseLifeExpectancyValue(e.target.value)
+                            }
+                            className="input-field flex"
+                          />
+                        </>
                       )}
                     </div>
                   )}

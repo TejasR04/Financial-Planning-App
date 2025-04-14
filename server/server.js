@@ -194,6 +194,32 @@ app.post('/test/EventSeries', async (req, res) => {
   }
 });
 
+app.get("/test/EventSeries", async (req, res) => {
+    try {
+        const eventSeries = await EventSeries.find();
+        res.json(eventSeries);
+    } catch (error) {
+        console.error("Error fetching event series:", error);
+        res.status(500).json({ message: "Server error" });
+    }
+});
+
+app.get("/IncomeEventSeries", async (req, res) => {
+    const { spec } = req.query;
+
+    try {
+        const incomeEvent = await models.IncomeEventSeries.findById(spec); 
+        if (!incomeEvent) {
+            return res.status(404).json({ message: "Income event not found" });
+        }
+        res.json({ initialAmount: incomeEvent.initialAmount });
+    } catch (error) {
+        console.error("Error fetching income event:", error);
+        res.status(500).json({ message: "Server error" }); 
+    }
+});
+
+
 app.get('/test/:type', async (req, res) => {
   const { type } = req.params;
   const Model = models[type];

@@ -26,18 +26,36 @@ function getDistributionValue(distribution) {
         throw new Error(`Unknown distribution type: ${distribution.type}`);
 }
 
+// TODO: tax data
 // TODO: set current year
 // TODO: load eventseries specifications
 // TODO: allow for changes to values according to the explorers
 async function initiateSimulation() {
-    const scenario = await Scenario.findById(scenarioId).populate('eventSeries').populate('investments').populate('investmentTypes');
+    const scenario = await Scenario.findById(scenarioId)
+    .populate({
+        path: 'eventSeries',
+        populate: {
+            path: 'specifications'
+        }
+    })
+    .populate('investments')
+    .populate('investmentTypes');
+
     scenario.cache = {
         eventSeries: {},
         investments: {},
         investmentTypes: {}
     };
     for (eventseries of scenario.eventSeries) {
-        scenario.cache.eventSeries[eventseries._id] = {start: getDistributionValue(eventseries.start), duration: getDistributionValue(eventseries.duration)};
+        scenario.cache.eventSeries[eventseries._id] = {
+            start: getDistributionValue(eventseries.start), 
+            duration: getDistributionValue(eventseries.duration)
+        };
+
+        if (eventseries.type === 'IncomeEventSeries' || eventseries.type === 'ExpenseEventSeries') {
+            scenario.cache.eventSeries[eventseries._id].currentAmount = eventseries.specifications.initialAmount;
+        }
+        // figure out initialization of invest/rebalance event series
     }
     for (investment of scenario.investments) {
         scenario.cache.investments[investment._id] = {};
@@ -46,39 +64,88 @@ async function initiateSimulation() {
         scenario.cache.investmentTypes[investmentType._id] = {};
     }
 
+    scenario.cache.startYear = new Date().getFullYear();
+    scenario.cache.year = scenario.cache.startYear;
 
-    // populate distribution values
     scenario.cache.lifeExpectancy = getDistributionValue(scenario.lifeExpectancy);
+    scenario.cache.deathYear = scenario.birthYear + scenario.cache.lifeExpectancy; 
     if (scenario.maritalStatus === 'married') {
         scenario.cache.spouseLifeExpectancy = getDistributionValue(scenario.spouseLifeExpectancy);
+        scenario.cache.spouseDeathYear = scenario.spouseBirthYear + scenario.cache.spouseLifeExpectancy; 
     }
-    scenario.cache.inflationAssumption = getDistributionValue(scenario.inflationAssumption);
-
 
     return scenario;
 }
 
-function eventSeriesInRange(scenario, eventseries, year) {
+function eventSeriesInRange(scenario, eventseries) {
     const start = scenario.cache.eventSeries[eventseries._id].start;
     const duration = scenario.cache.eventSeries[eventseries._id].duration;
     const year = scenario.cache.year;
     return year >= start && year < start + duration;
 }
 
-async function simulateYear(scenario) {
+function step1_preliminaries(scenario) {
+    // TODO: inflation adjusted tax brackets
+    scenario.cache.inflationRate = getDistributionValue(scenario.inflationAssumption);
     // initiate values that are sampled yearly
     for (eventseries of scenario.eventSeries) {
         if (eventseries.type === 'IncomeEventSeries' || eventseries.type === 'ExpenseEventSeries') {
             scenario.cache.eventSeries[eventseries._id].expectedChange = getDistributionValue(eventseries.specifications.expectedChange);
         }
     }
+}
 
-    output = {}
-
+function step2_income(scenario, output) {
     for (eventseries of scenario.eventSeries) {
-        if (eventseries.type !== 'IncomeEventSeries' || !eventSeriesInRange(scenario, eventseries)) {
+        if (eventseries.type !== 'IncomeEventSeries') {
             continue;
         }
+        // a update the amount with the annual change
+        if (eventSeriesInRange(scenario, eventseries)) {
+            if (scenario.cache.year !== scenario.cache.startYear) {
+                if (scenario.cache.eventSeries[eventseries._id].expectedChange.type === 'fixed') {
+                    scenario.cache.eventSeries[eventseries._id].currentAmount += scenario.cache.eventSeries[eventseries._id].expectedChange.value;
+                }
+                else {
+                    scenario.cache.eventSeries[eventseries._id].currentAmount *= scenario.cache.eventSeries[eventseries._id].expectedChange.value;
+                }
+            } 
+        }
+        // b adjust for inflation
+        if (eventseries.specifications.inflationAdjusted) {
+            scenario.cache.eventSeries[eventseries._id].currentAmount *= (1 + scenario.cache.inflationRate);
+        }
 
+        currentAmount = scenario.cache.eventSeries[eventseries._id].currentAmount;
+        // c remove portion if user or spouse is dead
+        if (scenario.maritalStatus === 'married') {
+            if (scenario.cache.year > scenario.cache.deathYear) {
+                currentAmount *= (1 - eventseries.specifications.userPercent);
+            }
+            if (scenario.cache.year > scenario.cache.spouseDeathYear) {
+                currentAmount *= eventseries.specifications.userPercent;
+            }
+        }
+
+        // d add to to cash investment
+        // TODO: figure out what this means??????
+
+        output.currYearIncome += currentAmount;
+
+        if (eventseries.specifications.isSocialSecurity) {
+            output.currYearSS += currentAmount;
+        }
     }
+}
+
+async function simulateYear(scenario) {
+    step1_preliminaries(scenario);  
+
+    output = {
+        year: scenario.cache.year,
+        currYearSS: 0,
+        currYearIncome: 0, 
+    }
+
+    step2_income(scenario, output);
 }

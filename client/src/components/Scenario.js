@@ -179,13 +179,9 @@ const parseYamlFile = (file) => {
         setYamlError("Invalid YAML file format. Please upload a valid YAML file.");
     }
     
-    
-    
-    
     };
     reader.readAsText(file);
 };
-
 
     // Investment related state
     const [investmentTypes, setInvestmentTypes] = useState([]);
@@ -213,7 +209,7 @@ const parseYamlFile = (file) => {
       incomeDetails: {
         initialAmount: '',
         expectedChange: {
-          type: 'percentage', // or 'fixed'
+          type: 'fixed', // or 'fixed'
           value: ''
         },
         inflationAdjusted: false,
@@ -223,7 +219,7 @@ const parseYamlFile = (file) => {
       expenseDetails: {
         initialAmount: '',
         expectedChange: {
-          type: 'percentage', // or 'fixed'
+          type: 'fixed', // or 'fixed'
           value: ''
         },
         inflationAdjusted: false,
@@ -291,7 +287,7 @@ const parseYamlFile = (file) => {
             return;
         }
         
-                setInvestments([...investments, {...newInvestment, id: Date.now()}]);
+        setInvestments([...investments, {...newInvestment, id: Date.now()}]);
         setNewInvestment({
             investmentType: investmentTypes.length > 0 ? investmentTypes[0]._id : '',
             value: '',
@@ -325,16 +321,16 @@ const parseYamlFile = (file) => {
         }
 
         if (userLifeExpectancy) {
-            const age = parseInt(userLifeExpectancyValue);
-            if (isNaN(age) || age < 0 || age > 120) {
-                alert("Please enter a valid life expectancy age");
-                return;
-            }
+          const age = parseInt(userLifeExpectancyValue);
+          if (isNaN(age) || age < 0 || age > 120) {
+              alert("Please enter a valid life expectancy age");
+              return;
+          }
 
-            if (parseInt(userLifeExpectancyValue) < currentYear - parseInt(birthYear)) {
-                alert("Life expectancy cannot be less than current age");
-                return;
-            }
+          if (parseInt(userLifeExpectancyValue) < currentYear - parseInt(birthYear)) {
+              alert("Life expectancy cannot be less than current age");
+              return;
+          }
         }
 
         if (isMarried) {

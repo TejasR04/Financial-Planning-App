@@ -1,6 +1,5 @@
 const Scenario = require("./models/Scenario");
 
-
 // SOURCE: https://stackoverflow.com/questions/25582882/javascript-math-random-normal-distribution-gaussian-bell-curve
 // using Box-Muller transform
 function getNormalDistributionValue(mean, stdDev) {
@@ -46,7 +45,6 @@ async function initiateSimulation() {
         scenario.cache.investmentTypes[investmentType._id] = {};
     }
 
-
     // populate distribution values
     scenario.cache.lifeExpectancy = getDistributionValue(scenario.lifeExpectancy);
     if (scenario.maritalStatus === 'married') {
@@ -54,9 +52,17 @@ async function initiateSimulation() {
     }
     scenario.cache.inflationAssumption = getDistributionValue(scenario.inflationAssumption);
 
-
     return scenario;
 }
+
+// returns a new array that contains the pre-tax investments from the previous year
+const previousYearPreTax = scenario.investments.filter(investment => {
+    const cached = scenario.cache.investments[investment._id];
+    return (
+        investment.taxStatus === "pre-tax" &&
+        cached
+    );
+});
 
 function eventSeriesInRange(scenario, eventseries, year) {
     const start = scenario.cache.eventSeries[eventseries._id].start;
@@ -74,11 +80,60 @@ async function simulateYear(scenario) {
     }
 
     output = {}
+    let cashInvestment = 0;
+    let currYearIncome = 0;
 
+    // 2. Run income events, adding the income to the cash investment 
     for (eventseries of scenario.eventSeries) {
         if (eventseries.type !== 'IncomeEventSeries' || !eventSeriesInRange(scenario, eventseries)) {
             continue;
         }
 
+        cashInvestment += eventseries.specifications.initialAmount;
+        currYearIncome += eventseries.specifications.initialAmount;
     }
+
+    // 3. Perform RMD if user is at least 74 & there's one pre-tax/positive investment
+    currentYear = new Date.getFullYear();
+    hasPositiveInvestment = previousYearPreTax.some(i => i > 0);
+    if ((currentYear - scenario.birthYear >= 74) && (hasPositiveInvestment)) {
+        
+        // TO DO: scrape divisor from RMD table based on the user's age
+        d = 26.5;
+        s = 0;
+
+        for (investment of PreviousYearPreTax) {
+            s += investment.initialAmount;
+        }
+
+        rmd = s/d;
+        currYearIncome += rmd;
+
+        // TO DO: in-kind transferring of investments 
+
+    }
+    
+    // 4. Update value of investments
+    for (investment of scenario.investments) {
+        let generatedIncome = investment.value * investment.investmentType.expectedAnnualReturn; // idk if this is event correct
+        if ((investment.taxStatus == "non-retirement") && (investment.investmentType == "taxable")) {
+            currYearIncome += generatedIncome;
+        }
+        returnRate = getDistributionValue(investment.investmentType.expectedAnnualReturn);
+        currentValue *= (1+returnRate);
+        currentValue += generatedIncome;
+
+        // TO DO: find average value
+        expenses = investment.investmentType.expenseRatio * investment.value;
+        currentValue -= expenses
+
+    }
+
+    // 5. Run Roth conversion optimizer 
+    if (scenario.rothConversionOpt) {
+
+    }
+
+    // TO DO: update the cache
+
 }

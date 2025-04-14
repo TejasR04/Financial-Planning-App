@@ -323,8 +323,137 @@ export default function UpdateScenario() {
         const yamlContent = yaml.load(e.target.result);
         console.log("Parsed YAML:", yamlContent);
 
-        // YAML validation code (same as in Scenario.js)
-        // ...
+        // Check if the YAML is an array
+        if (!Array.isArray(yamlContent)) {
+          alert("Invalid YAML file format. Please upload a valid YAML file.");
+          console.log(
+            "Invalid YAML file format. Please upload a valid YAML file."
+          );
+          setYamlError(
+            "Invalid YAML file format. Please upload a valid YAML file."
+          );
+          return; 
+        }
+
+        let stateFound = false; // To track if selectedState is found
+
+        // Loop through each state entry to check if it has the required fields
+        for (let i = 0; i < yamlContent.length; i++) {
+          const state = yamlContent[i];
+
+          // Check if the state has a 'state' field
+          if (!state.state) {
+            alert(`Invalid YAML file format. Please upload a valid YAML file.`);
+            console.log(
+              `Invalid YAML file format. Please upload a valid YAML file.`
+            );
+            setYamlError(
+              `Invalid YAML file format. Please upload a valid YAML file.`
+            );
+            return;
+          }
+
+          // Check if this state matches the selectedState
+          if (state.state === selectedState) {
+            stateFound = true; // Mark as found
+          }
+
+          // Check if singleIncomeTaxBrackets and marriedIncomeTaxBrackets exist and are arrays
+          if (
+            !Array.isArray(state.singleIncomeTaxBrackets) ||
+            !Array.isArray(state.marriedIncomeTaxBrackets)
+          ) {
+            alert(`Invalid YAML file format. Please upload a valid YAML file.`);
+            console.log(
+              `Invalid YAML file format. Please upload a valid YAML file.`
+            );
+            setYamlError(
+              `Invalid YAML file format. Please upload a valid YAML file.`
+            );
+            return;
+          }
+
+          // Function to check if each bracket has the required fields
+          const checkBrackets = (brackets, bracketType) => {
+            for (let j = 0; j < brackets.length; j++) {
+              const bracket = brackets[j];
+
+              // Check if 'rate', 'lower', 'upper' fields exist and are valid numbers
+              console.log(
+                `Checking bracket ${bracketType} at index ${j}:`,
+                bracket
+              );
+              if (
+                typeof bracket.rate !== "number" ||
+                typeof bracket.lower !== "number" ||
+                (typeof bracket.upper !== "number" &&
+                  bracket.upper !== "infinity")
+              ) {
+                alert(
+                  `Invalid YAML file format. Please upload a valid YAML file.`
+                );
+                console.log(
+                  `Invalid YAML file format. Please upload a valid YAML file.`
+                );
+                setYamlError(
+                  `Invalid YAML file format. Please upload a valid YAML file.`
+                );
+                return false; // Stop further checking
+              }
+
+              // Check if 'fixedAmount' is present and is a number (it should be optional)
+              if (
+                bracket.fixedAmount &&
+                typeof bracket.fixedAmount !== "number"
+              ) {
+                alert(
+                  `Invalid YAML file format. Please upload a valid YAML file.`
+                );
+                console.log(
+                  `Invalid YAML file format. Please upload a valid YAML file.`
+                );
+                setYamlError(
+                  `Invalid YAML file format. Please upload a valid YAML file.`
+                );
+                return false; // Stop further checking
+              }
+
+              // Special check for 'upper' being 'infinity'
+              if (bracket.upper === "infinity") {
+                // Allow 'infinity' as a valid value
+                continue;
+              }
+            }
+            return true;
+          };
+
+          // Check if the single and married tax brackets are correct
+          if (
+            !checkBrackets(
+              state.singleIncomeTaxBrackets,
+              "singleIncomeTaxBrackets"
+            ) ||
+            !checkBrackets(
+              state.marriedIncomeTaxBrackets,
+              "marriedIncomeTaxBrackets"
+            )
+          ) {
+            return; // If there's an error in the brackets, stop processing
+          }
+        }
+
+        // If selectedState was found, set tax brackets accordingly
+        if (stateFound) {
+          console.log(`State ${selectedState} is found in the YAML file.`);
+        } else {
+          alert(`State ${selectedState} is not found in the YAML file.`);
+          console.log(`State ${selectedState} is not found in the YAML file.`);
+          setYamlError(`State ${selectedState} is not found in the YAML file.`);
+          return;
+        }
+
+        // If everything is fine, clear any error message
+        setYamlError("");
       } catch (error) {
         console.error("Error parsing YAML:", error);
         setYamlError(
@@ -368,6 +497,80 @@ export default function UpdateScenario() {
       return;
     }
 
+    // Financial goal validation
+    if (parseInt(financialGoal) < 0) {
+      alert("Financial goal cannot be less than 0");
+      return;
+    }
+
+    // Birth year validation
+    if (parseInt(birthYear) < 1900 || parseInt(birthYear) > currentYear) {
+      alert("Invalid birth year");
+      return;
+    }
+
+    // Life expectancy validation
+    if (userLifeExpectancy) {
+      const age = parseInt(userLifeExpectancyValue);
+      if (isNaN(age) || age < 0 || age > 120) {
+        alert("Please enter a valid life expectancy age");
+        return;
+      }
+
+      if (
+        parseInt(userLifeExpectancyValue) <
+        currentYear - parseInt(birthYear)
+      ) {
+        alert("Life expectancy cannot be less than current age");
+        return;
+      }
+    }
+
+    // Spouse validation (if married)
+    if (isMarried) {
+      if (!spouseBirthYear) {
+        alert("Please enter spouse's year of birth");
+        return;
+      }
+      if (
+        parseInt(spouseBirthYear) < 1900 ||
+        parseInt(spouseBirthYear) > currentYear
+      ) {
+        alert("Invalid spouse birth year");
+        return;
+      }
+
+      if (spouseLifeExpectancy) {
+        const age = parseInt(spouseLifeExpectancyValue);
+        if (isNaN(age) || age < 0 || age > 120) {
+          alert("Please enter a valid spouse life expectancy age");
+          return;
+        }
+
+        if (
+          parseInt(spouseLifeExpectancyValue) <
+          currentYear - parseInt(spouseBirthYear)
+        ) {
+          alert("Spouse life expectancy cannot be less than current age");
+          return;
+        }
+      }
+    }
+
+    // YAML validation
+    if (yamlError) {
+      alert(
+        "Please select a state or upload a correctly formatted state tax YAML file; otherwise the financial projections will ignore state income tax."
+      );
+      setYamlError("");
+      return;
+    } else if (!selectedState && !yamlFile) {
+      alert("Please select a state or upload a formatted state tax YAML file.");
+      return;
+    } else if (taxBrackets == null && !yamlFile) {
+      alert("Please upload a state tax YAML file.");
+      return;
+    }
 
     try {
       const scenarioData = {
@@ -505,7 +708,6 @@ export default function UpdateScenario() {
       </div>
 
       <form onSubmit={handleSubmit}>
-
         {/* BASIC INFORMATION SECTION */}
         {activeSection === "basic" && (
           <div>

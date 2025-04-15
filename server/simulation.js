@@ -30,7 +30,7 @@ function getDistributionValue(distribution) {
 // TODO: set current year
 // TODO: load eventseries specifications
 // TODO: allow for changes to values according to the explorers
-async function initiateSimulation() {
+async function initiateSimulation(scenarioId) {
     const scenario = await Scenario.findById(scenarioId)
     .populate({
         path: 'eventSeries',
@@ -204,4 +204,17 @@ async function simulateYear(scenario) {
     }
 
     step2_income(scenario, output);
+
+    return output;
+}
+
+async function runSimulation(scenarioId) {
+    let outputs = [];
+    scenario = await initiateSimulation(scenarioId);
+    while (scenario.cache.year < scenario.cache.deathYear) {
+        output = await simulateYear(scenario);
+        outputs.push(output);
+        scenario.cache.year++;
+    }
+    return scenario, output;
 }

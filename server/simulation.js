@@ -58,7 +58,10 @@ async function initiateSimulation() {
         // figure out initialization of invest/rebalance event series
     }
     for (investment of scenario.investments) {
-        scenario.cache.investments[investment._id] = {value: investment.value};
+        scenario.cache.investments[investment._id] = {
+            value: investment.value,
+            previousValue: investment.value,
+        };
     }
     for (investmentType of scenario.investmentTypes) {
         scenario.cache.investmentTypes[investmentType._id] = {};
@@ -93,6 +96,10 @@ function step1_preliminaries(scenario) {
             scenario.cache.eventSeries[eventseries._id].expectedChange = getDistributionValue(eventseries.specifications.expectedChange);
         }
     }
+    for (investmentType of scenario.investmentTypes) {
+        scenario.cache.investmentTypes[investmentType._id].expectedAnnualIncome = getDistributionValue(investmentType.expectedAnnualIncome);
+        scenario.cache.investmentTypes[investmentType._id].expectedAnnualReturn = getDistributionValue(investmentType.expectedAnnualReturn);
+    }
 }
 
 function getCashInvestment(scenario) {
@@ -119,7 +126,7 @@ function step2_income(scenario, output) {
                     scenario.cache.eventSeries[eventseries._id].currentAmount += scenario.cache.eventSeries[eventseries._id].expectedChange.value;
                 }
                 else {
-                    scenario.cache.eventSeries[eventseries._id].currentAmount *= scenario.cache.eventSeries[eventseries._id].expectedChange.value;
+                    scenario.cache.eventSeries[eventseries._id].currentAmount *= scenario.cache.eventSeries[eventseries._id].expectedChange.value / 100;
                 }
             } 
         }
@@ -148,13 +155,43 @@ function step2_income(scenario, output) {
         
         // update current year ss if applicable
         if (eventseries.specifications.isSocialSecurity) {
-            output.currYearSS += currentAmount;
+            scenario.cache.currYearSS += currentAmount;
         }
     }
 }
 
-function step3_rmd(scenario, output) {
+// TODO: figure out tax
+function step4_updateInvestments(scenario, output) {
+    for (investment of scenario.investments) {
+        let investmentType = scenario.investmentTypes[investment.investmentType];
+        let investmentTypeCache = scenario.cache.investmentTypes[investment.investmentType];
+        let investmentCache = scenario.cache.investments[investment._id];
+        let generatedIncome;
+        // a calculate generated income
+        if (investmentType.expectedAnnualIncome.type === 'fixed') {
+            generatedIncome = investmentTypeCache.expectedAnnualIncome.value;
+        } else {
+            generatedIncome = investmentTypeCache.expectedAnnualIncome.value * investmentCache.value / 100;
+        }
 
+        // b update current year income
+        output.currYearIncome += generatedIncome;
+        scenario.cache.currYearIncome = output.currYearIncome;
+
+        // d calculate return
+        if (investmentType.expectedAnnualReturn.type === 'fixed') {
+            investmentCache.value += investmentTypeCache.expectedAnnualReturn.value;
+        } else {
+            investmentCache.value *= investmentTypeCache.expectedAnnualReturn.value / 100;
+        }
+
+        // c add income to value
+        investmentCache.value += generatedIncome;
+
+        // e calculate expenses
+        let expense = investmentType.expenseRatio/100 * (investmentCache.value - investmentCache.previousValue)/2;
+        investmentCache.value -= expense;
+    }
 }
 
 async function simulateYear(scenario) {

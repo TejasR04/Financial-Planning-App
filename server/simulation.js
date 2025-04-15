@@ -158,10 +158,10 @@ async function step3_roth_optimizer(scenario) {
     curYearFedTaxableIncome
   );
   const year = scenario.cache.year;
-
-  const fedTaxDoc = await FederalTax.findOne({ year });
+  console.log("[RothOptimizer] year:", year);
+  const fedTaxDoc = await FederalTax.findOne({ year:year-1 });
   console.log("[RothOptimizer] Fetched federal tax doc:", fedTaxDoc);
-  if (!fedTaxDoc || !fedTaxDoc.income_tax_rate) {
+  if (!fedTaxDoc || !fedTaxDoc.income_tax_rates) {
     console.log(
       "[RothOptimizer] No federal tax doc or income_tax_rate found for year",
       year

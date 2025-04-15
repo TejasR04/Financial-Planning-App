@@ -165,7 +165,7 @@ function step2_income(scenario, output) {
 }
 
 
-async function step3_roth_optimizer(scenario) {
+async function step5_roth_optimizer(scenario) {
   if (!scenario.rothConversionOpt) return;
   console.log("[RothOptimizer] --- step3_roth_optimizer START ---");
   console.log("[RothOptimizer] scenario.cache:", {
@@ -266,6 +266,76 @@ async function step3_roth_optimizer(scenario) {
   console.log("[RothOptimizer] --- step3_roth_optimizer END ---");
 }
 
+function step9_rebalance(scenario, output) {
+    for (const eventseries of scenario.eventSeries) {
+        if (eventseries.type !== 'RebalanceEventSeries') continue;
+        if (!eventSeriesInRange(scenario, eventseries)) continue;
+        const spec = eventseries.specifications;
+        const isGlidePath = spec.isGlidePath;
+        const strategy = spec.strategy; // array of investment _ids
+        let allocations = [];
+        if (!isGlidePath) {
+            allocations = spec.fixedPercentages;
+        } else {
+            const startYear = scenario.cache.eventSeries[eventseries._id].start;
+            const duration = scenario.cache.eventSeries[eventseries._id].duration;
+            const t = (scenario.cache.year - startYear) / duration;
+            allocations = spec.glidePathStart.map((startPct, i) => {
+                const endPct = spec.glidePathEnd[i] || 0;
+                return startPct + (endPct - startPct) * t;
+            });
+        }
+        let totalValue = 0;
+        let currentValues = [];
+        for (let i = 0; i < strategy.length; i++) {
+          const invId = strategy[i];
+          if (!scenario.cache.investments[invId]) {
+            console.warn(
+              `[Rebalance] Investment ${invId} not found in cache for strategy.`
+            );
+            currentValues[i] = 0;
+            continue;
+          }
+          const invCache = scenario.cache.investments[invId];
+          currentValues[i] = invCache.value;
+          totalValue += invCache.value;
+        }
+        if (totalValue <= 0) {
+            continue;
+        }
+
+        let targetValues = allocations.map(pct => totalValue * (pct / 100));
+        // process the sales
+        for (let i = 0; i < strategy.length; i++) {
+            const invId = strategy[i];
+            const inv = scenario.investments.find(x => x._id.equals(invId));
+            if (!inv || !scenario.cache.investments[invId]) {
+                continue;
+            }
+            const invCache = scenario.cache.investments[invId];
+            if (currentValues[i] > targetValues[i]) {
+                const sellAmount = currentValues[i] - targetValues[i];
+                invCache.value -= sellAmount;
+                if (inv.taxStatus === 'Non Tax Retirement') {
+                    output.curYearGains = (output.curYearGains || 0) + sellAmount;
+                }
+            }
+        }
+        // process the purchases
+        for (let i = 0; i < strategy.length; i++) {
+            const invId = strategy[i];
+            if (!scenario.cache.investments[invId]) {
+                 continue; 
+            }
+            const invCache = scenario.cache.investments[invId];
+            if (currentValues[i] < targetValues[i]) {
+                const buyAmount = targetValues[i] - currentValues[i];
+                invCache.value += buyAmount;
+            }
+        }
+    }
+}
+
 // TODO: figure out tax
 function step4_updateInvestments(scenario, output) {
     for (investment of scenario.investments) {
@@ -307,11 +377,13 @@ async function simulateYear(scenario) {
         year: scenario.cache.year,
         currYearSS: 0,
         currYearIncome: 0, 
+        currYearGains: 0,
     }
 
     step2_income(scenario, output);
     // function must be await because of tax data from DB
-    await step3_roth_optimizer(scenario);
+    await step5_roth_optimizer(scenario);
+    step9_rebalance(scenario, output);
 
     return output;
 }

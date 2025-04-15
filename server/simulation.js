@@ -58,7 +58,7 @@ async function initiateSimulation() {
         // figure out initialization of invest/rebalance event series
     }
     for (investment of scenario.investments) {
-        scenario.cache.investments[investment._id] = {};
+        scenario.cache.investments[investment._id] = {value: investment.value};
     }
     for (investmentType of scenario.investmentTypes) {
         scenario.cache.investmentTypes[investmentType._id] = {};
@@ -95,6 +95,18 @@ function step1_preliminaries(scenario) {
     }
 }
 
+function getCashInvestment(scenario) {
+    const cashType = scenario.investmentTypes.find(type => 
+        type.name === 'cash'
+    );
+    
+    const cashInvestment = scenario.investments.find(inv => 
+        inv.investmentType.toString() === cashType._id.toString()
+    );
+
+    return cashInvestment;
+}
+
 function step2_income(scenario, output) {
     for (eventseries of scenario.eventSeries) {
         if (eventseries.type !== 'IncomeEventSeries') {
@@ -128,14 +140,21 @@ function step2_income(scenario, output) {
         }
 
         // d add to to cash investment
-        // TODO: figure out what this means??????
+        let cashid = getCashInvestment(scenario)._id;
+        scenario.cache.investments[cashid].value += currentAmount;
 
+        // e update current year income
         output.currYearIncome += currentAmount;
-
+        
+        // update current year ss if applicable
         if (eventseries.specifications.isSocialSecurity) {
             output.currYearSS += currentAmount;
         }
     }
+}
+
+function step3_rmd(scenario, output) {
+
 }
 
 async function simulateYear(scenario) {

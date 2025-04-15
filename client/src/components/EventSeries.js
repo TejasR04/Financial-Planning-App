@@ -44,7 +44,43 @@ export default function CreateEventSeries({props}) {
             },
             duration: null,
             type: '',
-            specifications: null
+            specifications: null,
+            // Income-specific fields
+            incomeDetails: {
+                initialAmount: '',
+                expectedChange: {
+                type: 'fixed',
+                value: ''
+                },
+                inflationAdjusted: false,
+                userPercent: '',
+                isSocialSecurity: false
+            },
+            expenseDetails: {
+                initialAmount: '',
+                expectedChange: {
+                type: 'fixed',
+                value: ''
+                },
+                inflationAdjusted: false,
+                userPercent: '',
+                isDiscretionary: false
+            },
+            investDetails: {
+                isGlidePath: false,
+                strategy: [],
+                fixedPercentages: [], 
+                glidePathStart: [],
+                glidePathEnd: [],
+                maximumCash: ''
+            },
+            rebalanceDetails: {
+                isGlidePath: false,
+                strategy: [],
+                fixedPercentages: [],
+                glidePathStart: [],
+                glidePathEnd: [],
+            }
         });
     };
 
@@ -63,6 +99,7 @@ export default function CreateEventSeries({props}) {
         }
 
         try {
+            console.log("📦 Sending specData:", specData);
             const specId = await createSpec(type, specData);
             const response = await axios.post("http://localhost:8000/test/EventSeries", {
                 name: props.newEventSeries.name,

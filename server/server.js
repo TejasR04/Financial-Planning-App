@@ -24,6 +24,7 @@ app.use(express.json());
 app.use(cors());
 
 app.post('/test/InvestmentType', async (req, res) => {
+    console.log("Test Investment Type: ", req.body);
     const {name, description, expenseRatio, expectedAnnualIncome, expectedAnnualReturn, taxability} = req.body;
     try {
         const newInvestmentType = new InvestmentType({
@@ -35,8 +36,10 @@ app.post('/test/InvestmentType', async (req, res) => {
             taxability: taxability,
         })
         const savedInvestmentType = await newInvestmentType.save();
+        console.log("✅ InvestmentType saved:", savedInvestmentType);
         res.status(201).json(savedInvestmentType);
     } catch (error) {
+        console.error("❌ Error saving investment type:", error);
         res.status(500).json({message: "Error saving investment type", error});
     }
 });
@@ -75,7 +78,6 @@ app.post('/test/Scenario/:scenarioId/Investment', async (req, res) => {
 });
 
 app.post('/test/Scenario', async (req, res) => {
-    console.log("📦 Incoming scenario data:", JSON.stringify(req.body, null, 2));
     try {
         const newScenario = new Scenario(req.body);
         const savedScenario = await newScenario.save();
@@ -122,6 +124,7 @@ app.post('/test/User', async (req, res) => {
 // TO DO: validate fields for start and duration 
 app.post('/test/EventSeries', async (req, res) => {
     const {name, description, start, duration, type, specifications} = req.body;
+    console.log("Request Body: ", req.body);
     try {
         const newEventSeries = new EventSeries({
             name: name,
@@ -149,6 +152,16 @@ app.get("/test/EventSeries", async (req, res) => {
     }
 });
 
+app.get("/test/Investment", async (req, res) => {
+    try {
+        const investments = await Investment.find().populate("investmentType");
+        res.json(investments);
+    } catch (error) {
+        console.error("Error fetching investments:", error);
+        res.status(500).json({ message: "Server error" });
+    }
+});
+
 app.get("/IncomeEventSeries", async (req, res) => {
     const { spec } = req.query;
 
@@ -160,6 +173,22 @@ app.get("/IncomeEventSeries", async (req, res) => {
         res.json({ initialAmount: incomeEvent.initialAmount });
     } catch (error) {
         console.error("Error fetching income event:", error);
+        res.status(500).json({ message: "Server error" }); 
+    }
+});
+
+
+app.get("/ExpenseEventSeries", async (req, res) => {
+    const { spec } = req.query;
+
+    try {
+        const expenseEvent = await models.ExpenseEventSeries.findById(spec); 
+        if (!expenseEvent) {
+            return res.status(404).json({ message: "Expense event not found" });
+        }
+        res.json(expenseEvent);
+    } catch (error) {
+        console.error("Error fetching expense event:", error);
         res.status(500).json({ message: "Server error" }); 
     }
 });

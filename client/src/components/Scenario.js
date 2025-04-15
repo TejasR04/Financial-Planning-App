@@ -209,7 +209,7 @@ const parseYamlFile = (file) => {
       incomeDetails: {
         initialAmount: '',
         expectedChange: {
-          type: 'fixed', // or 'fixed'
+          type: 'fixed',
           value: ''
         },
         inflationAdjusted: false,
@@ -219,7 +219,7 @@ const parseYamlFile = (file) => {
       expenseDetails: {
         initialAmount: '',
         expectedChange: {
-          type: 'fixed', // or 'fixed'
+          type: 'fixed',
           value: ''
         },
         inflationAdjusted: false,
@@ -429,15 +429,45 @@ const parseYamlFile = (file) => {
     useEffect(() => {
       const getDiscretionaryExpenses = async () => {
         try {
-          const response = await axios.get("/test/InvestEventSeries");
-          const discretionaryEvents = response.data.filter(event => event.isDiscretionary === true);
+          const expenseResponse = await axios.get("/test/ExpenseEventSeries");
+          const discretionaryEvents = expenseResponse.data.filter(event => event.isDiscretionary === true);
           console.log("Discretionary Events: ", discretionaryEvents);
-          setDiscretionaryEvents(discretionaryEvents);
+
+          const eventResponse = await axios.get("/test/EventSeries");
+          const eventSeries = eventResponse.data;
+
+          const enrichedEvents = discretionaryEvents.map(discretionary => {
+            const matchingSeries = eventSeries.find(
+              series => series.specifications === discretionary._id
+            );
+
+            return {
+              ...discretionary,
+              eventSeriesName: matchingSeries?.name || "(Unnamed Event Series)",
+              eventSeriesId: matchingSeries?._id
+            };
+          });
+
+          setDiscretionaryEvents(enrichedEvents); 
         } catch (error) {
           console.error("Error fetching InvestEventSeries:", error);
         }
       };
       getDiscretionaryExpenses();
+    }, []);
+
+    useEffect(() => {
+      const getInvestments = async () => {
+        try {
+          console.log("Fetching investments...")
+          const investmentResponse = await axios.get("/test/Investment");
+          console.log("Investment Response: ", investmentResponse.data);
+          setInvestments(investmentResponse.data);
+        } catch (error) {
+          console.error("Error fetching investments:", error);
+        }
+      };
+      getInvestments();
     }, []);
 
     // TP: Used Github Copilot to help with formatting of code below and errors we were running into
@@ -726,13 +756,7 @@ const parseYamlFile = (file) => {
                             ${investment.value} - {investment.taxStatus}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveInvestment(investment.id)}
-                          className="button secondary danger no-margin"
-                        >
-                          Remove
-                        </button>
+                        <button type="button" onClick={() => handleRemoveInvestment(investment.id)} className="button secondary danger no-margin"> Remove </button>
                       </div>
                     ))}
                   </div>
@@ -761,99 +785,55 @@ const parseYamlFile = (file) => {
 
               <div>
                 <div className="form-label">Spending Strategy</div>
-                <select>
-                  {discretionaryEvents.map(event => (
-                    <option key={event.id} value={event.id}>
-                      {event.name}
-                    </option>
-                  ))}
-                </select>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-                <select
-                  value={spendingStrategy}
-                  onChange={(e) => setSpendingStrategy(e.target.value)}
-                  className="input-field"
-                >
-                  <option value="fixed">Fixed Amount</option>
-                  <option value="percentage">Percentage of Portfolio</option>
-                  <option value="dynamic">Dynamic (Floor & Ceiling)</option>
-                </select>
-
-                {spendingStrategy === "fixed" && (
-                  <div className="input-row margin-top">
-                    <input
-                      placeholder="Annual Spending Amount"
-                      type="number"
-                      value={spendingAmount}
-                      onChange={(e) => setSpendingAmount(e.target.value)}
+                {discretionaryEvents.map((event, rowIndex) => (
+                  <div key={event._id} style={{ marginBottom: "10px" }}>
+                    <select
+                      value={spendingStrategy[rowIndex] || ''}
+                      onChange={(e) => {
+                        const updated = [...spendingStrategy];
+                        updated[rowIndex] = e.target.value;
+                        setSpendingStrategy(updated);
+                      }}
                       className="input-field"
-                    />
+                    >
+                      <option value="">Select an option</option>
+                      {discretionaryEvents.map((optionEvent) => (
+                        <option key={optionEvent._id} value={optionEvent._id}>
+                          {optionEvent.eventSeriesName}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                )}
+                ))}
 
-                {spendingStrategy === "percentage" && (
-                  <div className="input-row margin-top">
-                    <input
-                      placeholder="Portfolio Percentage (%)"
-                      type="number"
-                      value={spendingPercentage}
-                      onChange={(e) => setSpendingPercentage(e.target.value)}
-                      className="input-field"
-                    />
-                  </div>
-                )}
-
-                {spendingStrategy === "dynamic" && (
-                  <div className="input-row margin-top">
-                    <input
-                      placeholder="Minimum Annual Spending"
-                      type="number"
-                      value={spendingFloor}
-                      onChange={(e) => setSpendingFloor(e.target.value)}
-                      className="input-field flex"
-                    />
-                    <input
-                      placeholder="Maximum Annual Spending"
-                      type="number"
-                      value={spendingCeiling}
-                      onChange={(e) => setSpendingCeiling(e.target.value)}
-                      className="input-field flex"
-                    />
-                  </div>
-                )}
+                <div className="input-row margin-top">
+                  <input type="number" value={spendingAmount} onChange={(e) => setSpendingAmount(e.target.value)} className="input-field" placeholder = "Initial Limit" />
+                </div>
+                
               </div>
 
               <div className="form-group">
                 <div className="form-label">Withdrawal Strategy</div>
-                <select
-                  value={withdrawalStrategy}
-                  onChange={(e) => setWithdrawalStrategy(e.target.value)}
-                  className="input-field"
-                >
-                  <option value="proportional">Proportional</option>
-                  <option value="taxable-first">Taxable Accounts First</option>
-                  <option value="tax-efficient">Tax-Efficient (Smart)</option>
-                </select>
+                {investments.map((investment, index) => (
+                  <div key={investment._id} style={{ marginBottom: "10px" }}>
+                    <select
+                      value={investments[index] || ''}
+                      onChange={(e) => {
+                        const updated = [...investments];
+                        updated[index] = e.target.value;
+                        setInvestments(updated);
+                      }}
+                      className="input-field"
+                    >
+                      <option value="">Select an investment</option>
+                      {investments.map(option => (
+                        <option key={option._id} value={option._id}>
+                          {option.investmentType?.name || "Unamed Investment Type" }
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
               </div>
             </div>
           )}

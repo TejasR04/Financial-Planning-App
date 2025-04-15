@@ -6,4 +6,4 @@ const InvestmentSchema = new mongoose.Schema({
   taxStatus: { type: String, required: true }
 });
 
-module.exports = InvestmentSchema;
+module.exports = mongoose.model('Investment', InvestmentSchema);

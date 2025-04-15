@@ -34,7 +34,7 @@ const ScenarioSchema = new mongoose.Schema({
   rothTaxBracket: { type: String },
   rothStartAge: { type: Number },
   rothEndAge: { type: Number },
-  rothConversionStrategy: [{ type: Number }],
+  rothConversionStrategy: [{ type: mongoose.Schema.Types.ObjectId, ref: "Investment" }],
 
   afterTaxContributionLimit: { type: Number },
   createdAt: { type: Date, default: Date.now },

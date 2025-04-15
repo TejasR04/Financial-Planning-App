@@ -7,7 +7,10 @@ const InvestmentTypeSchema = new mongoose.Schema({
     description: {type: String, required: true}, 
     expenseRatio: {type: Number, required: true}, 
     expectedAnnualIncome: {type: DistributionSchema, required: true}, 
-    expectedAnnualReturn: {type: DistributionSchema, required: true}, 
+    expectedAnnualReturn: {
+        value: {type: DistributionSchema, required: true},
+        type: {type: String, enum: ["fixed", "percent"], required: true}
+    }, 
     taxability: {type: Boolean, required: true},
 });
 

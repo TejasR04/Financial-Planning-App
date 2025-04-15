@@ -1,5 +1,9 @@
 const Scenario = require("./models/Scenario");
+const mongoose = require('mongoose');
 
+// Define a simple model for the federal_taxes collection
+const FederalTaxSchema = new mongoose.Schema({}, { strict: false });
+const FederalTax = mongoose.model('federal_taxes', FederalTaxSchema);
 
 // SOURCE: https://stackoverflow.com/questions/25582882/javascript-math-random-normal-distribution-gaussian-bell-curve
 // using Box-Muller transform
@@ -138,6 +142,107 @@ function step2_income(scenario, output) {
     }
 }
 
+async function step3_roth_optimizer(scenario) {
+  if (!scenario.rothConversionOpt) return;
+  console.log("[RothOptimizer] --- step3_roth_optimizer START ---");
+  console.log("[RothOptimizer] scenario.cache:", {
+    currYearIncome: scenario.cache.currYearIncome,
+    currYearSS: scenario.cache.currYearSS,
+    year: scenario.cache.year,
+    maritalStatus: scenario.maritalStatus,
+  });
+  const curYearFedTaxableIncome =
+    scenario.cache.currYearIncome - 0.15 * scenario.cache.currYearSS;
+  console.log(
+    "[RothOptimizer] curYearFedTaxableIncome:",
+    curYearFedTaxableIncome
+  );
+  const year = scenario.cache.year;
+
+  const fedTaxDoc = await FederalTax.findOne({ year });
+  console.log("[RothOptimizer] Fetched federal tax doc:", fedTaxDoc);
+  if (!fedTaxDoc || !fedTaxDoc.income_tax_rate) {
+    console.log(
+      "[RothOptimizer] No federal tax doc or income_tax_rate found for year",
+      year
+    );
+    return;
+  }
+  const brackets =
+    fedTaxDoc.income_tax_rate.single || fedTaxDoc.income_tax_rate;
+  console.log((ket = null));
+  for (let b of brackets) {
+    if (
+      curYearFedTaxableIncome >= b.lower &&
+      curYearFedTaxableIncome < b.upper
+    ) {
+      bracket = b;
+      break;
+    }
+  }
+  console.log("[RothOptimizer] Found bracket:", bracket);
+  if (!bracket) return;
+  const u = bracket.upper;
+  const standardDeduction =
+    scenario.maritalStatus === "married"
+      ? fedTaxDoc.standard_deductions?.married_filing_jointly || 0
+      : fedTaxDoc.standard_deductions?.single || 0;
+  console.log("[RothOptimizer] standardDeduction:", standardDeduction);
+  let rc = u - (curYearFedTaxableIncome - standardDeduction);
+  if (scenario.rothMaxConversion) {
+    rc = Math.min(rc, scenario.rothMaxConversion);
+  }
+  if (rc <= 0) {
+    console.log("[RothOptimizer] rc <= 0, skipping conversion. rc:", rc);
+    return;
+  }
+  console.log("[RothOptimizer] Roth conversion amount rc:", rc);
+
+  let remaining = rc;
+  for (let invId of scenario.rothConversionStrategy || []) {
+    let inv = scenario.investments.find((i) => i._id.equals(invId));
+    let invCache = scenario.cache.investments[inv._id];
+    if (!inv || inv.taxStatus === "After Tax Retirement") continue;
+    let transferAmount = Math.min(invCache.value, remaining);
+    console.log(
+      "[RothOptimizer] Transferring",
+      transferAmount,
+      "from investment",
+      inv._id.toString(),
+      "to After Tax Retirement"
+    );
+    invCache.value -= transferAmount;
+    let afterTaxInv = scenario.investments.find(
+      (i) =>
+        i.investmentType.equals(inv.investmentType) &&
+        i.taxStatus === "After Tax Retirement"
+    );
+    if (!afterTaxInv) {
+      afterTaxInv = {
+        _id: new mongoose.Types.ObjectId(),
+        investmentType: inv.investmentType,
+        value: 0,
+        taxStatus: "After Tax Retirement",
+      };
+      scenario.investments.push(afterTaxInv);
+      console.log(
+        "[RothOptimizer] Created new after-tax investment:",
+        afterTaxInv._id.toString()
+      );
+    }
+    afterTaxInv.value += transferAmount;
+    remaining -= transferAmount;
+    if (remaining <= 0) break;
+  }
+
+  scenario.cache.currYearIncome += rc;
+  console.log(
+    "[RothOptimizer] Updated scenario.cache.currYearIncome:",
+    scenario.cache.currYearIncome
+  );
+  console.log("[RothOptimizer] --- step3_roth_optimizer END ---");
+}
+
 async function simulateYear(scenario) {
     step1_preliminaries(scenario);  
 
@@ -148,4 +253,6 @@ async function simulateYear(scenario) {
     }
 
     step2_income(scenario, output);
+    // function must be await because of tax data from DB
+    await step3_roth_optimizer(scenario);
 }

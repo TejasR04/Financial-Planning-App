@@ -479,17 +479,24 @@ export default function CreateScenario() {
     }
 
     try {
+      const investmentPromises = investments.map(async (inv) => {
+        const response = await axios.post("http://localhost:8000/test/Investment", {
+          investmentType: inv.investmentType,
+          value: parseFloat(inv.value),
+          taxStatus: inv.taxStatus,
+        });
+        return response.data._id;
+      });
+
+      const investmentIds = await Promise.all(investmentPromises);
+
       const scenarioData = {
         name,
         maritalStatus: isMarried ? "married" : "single",
         birthYear: parseInt(birthYear),
         financialGoal: parseInt(financialGoal),
         residenceState: selectedState,
-        investments: investments.map((inv) => ({
-          investmentType: inv.investmentType,
-          value: parseFloat(inv.value),
-          taxStatus: inv.taxStatus,
-        })),
+        investments: investmentIds,
         eventSeries: eventSeries.map((series) => series._id),
         rothConversionOpt: rothEnabled,
         rothMaxConversion: rothEnabled

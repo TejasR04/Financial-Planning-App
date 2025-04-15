@@ -232,15 +232,29 @@ export default function UpdateScenario() {
 
         // Handle investments
         if (scenarioData.investments && scenarioData.investments.length > 0) {
-          const formattedInvestments = scenarioData.investments.map(
-            (inv, index) => ({
+          try {
+            // Fetch all investments
+            const investmentsResponse = await axios.get("http://localhost:8000/test/Investment");
+            const allInvestments = investmentsResponse.data;
+            
+            // Filter only those that match the IDs in scenario
+            const scenarioInvestments = allInvestments.filter(inv => 
+              scenarioData.investments.includes(inv._id)
+            );
+            
+            // Format them for the UI
+            const formattedInvestments = scenarioInvestments.map((inv, index) => ({
               id: Date.now() + index, // Generate unique ids
               investmentType: inv.investmentType,
-              value: inv.value.toString(),
+              value: inv.value ? inv.value.toString() : "0",
               taxStatus: inv.taxStatus,
-            })
-          );
-          setInvestments(formattedInvestments);
+            }));
+            
+            console.log("Loaded investments:", formattedInvestments);
+            setInvestments(formattedInvestments);
+          } catch (error) {
+            console.error("Error fetching investments:", error);
+          }
         }
 
         // Fetch the complete event series data if IDs exist

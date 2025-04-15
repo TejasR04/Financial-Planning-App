@@ -468,7 +468,7 @@ export default function CreateEventSeries({ props }) {
               <input
                 placeholder="Change Amount/Percentage"
                 type="number"
-                value={props.newEventSeries.expenseDetails.expectedChange.value}
+                value={props.newEventSeries.expenseDetails.expectedChange.value?.value || ""}
                 onChange={(e) =>
                   props.setNewEventSeries({
                     ...props.newEventSeries,
@@ -476,14 +476,17 @@ export default function CreateEventSeries({ props }) {
                       ...props.newEventSeries.expenseDetails,
                       expectedChange: {
                         ...props.newEventSeries.expenseDetails.expectedChange,
-                        value: e.target.value,
+                        value: {
+                          ...(props.newEventSeries.expenseDetails.expectedChange.value || { type: "fixed" }),
+                          value: parseFloat(e.target.value),
+                        },
                       },
                     },
                   })
                 }
                 className="input-field flex"
                 required
-              />
+            />
             </div>
 
             <div className="input-row" style={{ marginBottom: "10px" }}>

@@ -106,6 +106,7 @@ app.get("/test/Scenario/:id", async (req, res) => {
 
 // POST new scenario
 app.post("/test/Scenario", async (req, res) => {
+  console.log("Received request to create scenario:", req.body);
   try {
     const newScenario = new Scenario(req.body);
     const savedScenario = await newScenario.save();
@@ -113,6 +114,30 @@ app.post("/test/Scenario", async (req, res) => {
   } catch (error) {
     console.error("Error creating scenario:", error);
     res.status(500).json({ message: "Error creating scenario", error });
+  }
+});
+
+app.post('/test/Investment', async (req, res) => {
+  try {
+    const { investmentType, value, taxStatus } = req.body;
+    
+    // Validate the input data
+    if (!investmentType || value === undefined || !taxStatus) {
+      return res.status(400).json({ message: "Missing required fields for investment" });
+    }
+    
+    const newInvestment = new Investment({
+      investmentType,
+      value: parseFloat(value),
+      taxStatus
+    });
+    
+    const savedInvestment = await newInvestment.save();
+    console.log(`Created investment with ID: ${savedInvestment._id}`);
+    res.status(201).json(savedInvestment);
+  } catch (error) {
+    console.error("Error creating investment:", error);
+    res.status(500).json({ message: "Error creating investment", error: error.message });
   }
 });
 

@@ -116,7 +116,7 @@ export default function UpdateScenario() {
     incomeDetails: {
       initialAmount: "",
       expectedChange: {
-        type: "percentage", // or 'fixed'
+        type: "fixed",
         value: "",
       },
       inflationAdjusted: false,
@@ -126,7 +126,7 @@ export default function UpdateScenario() {
     expenseDetails: {
       initialAmount: "",
       expectedChange: {
-        type: "percentage", // or 'fixed'
+        type: "fixed",
         value: "",
       },
       inflationAdjusted: false,
@@ -243,9 +243,20 @@ export default function UpdateScenario() {
           setInvestments(formattedInvestments);
         }
 
-        // Handle event series
+        // Fetch the complete event series data if IDs exist
         if (scenarioData.eventSeries && scenarioData.eventSeries.length > 0) {
-          setEventSeries(scenarioData.eventSeries);
+          const eventSeriesResponse = await axios.get(
+            "http://localhost:8000/test/EventSeries"
+          );
+          const allEventSeries = eventSeriesResponse.data;
+
+          // Filter to only include the event series belonging to this scenario
+          const scenarioEventSeries = allEventSeries.filter((series) =>
+            scenarioData.eventSeries.includes(series._id)
+          );
+
+          console.log("Loaded event series:", scenarioEventSeries);
+          setEventSeries(scenarioEventSeries);
         }
       } catch (error) {
         console.error("Error fetching scenario:", error);
@@ -332,7 +343,7 @@ export default function UpdateScenario() {
           setYamlError(
             "Invalid YAML file format. Please upload a valid YAML file."
           );
-          return; 
+          return;
         }
 
         let stateFound = false; // To track if selectedState is found

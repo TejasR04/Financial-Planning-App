@@ -195,28 +195,53 @@ app.post('/test/EventSeries', async (req, res) => {
 });
 
 app.get("/test/EventSeries", async (req, res) => {
-    try {
-        const eventSeries = await EventSeries.find();
-        res.json(eventSeries);
-    } catch (error) {
-        console.error("Error fetching event series:", error);
-        res.status(500).json({ message: "Server error" });
+  try {
+    const eventSeries = await EventSeries.find();
+    res.json(eventSeries);
+  } catch (error) {
+    console.error("Error fetching event series:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+app.delete("/test/EventSeries/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    console.log("Deleting event series with ID:", id);
+    const deletedEventSeries = await EventSeries.findByIdAndDelete(id);
+
+    if (!deletedEventSeries) {
+      return res.status(404).json({ message: "Event series not found" });
     }
+
+    // // Also delete the specifications document
+    // if (deletedEventSeries.specifications && deletedEventSeries.type) {
+    //   const Model = models[deletedEventSeries.type];
+    //   if (Model) {
+    //     await Model.findByIdAndDelete(deletedEventSeries.specifications);
+    //   }
+    // }
+
+    res.status(200).json({ message: "Event series deleted successfully" });
+  } catch (error) {
+    console.error("Error deleting event series:", error);
+    res.status(500).json({ message: "Error deleting event series", error });
+  }
 });
 
 app.get("/IncomeEventSeries", async (req, res) => {
-    const { spec } = req.query;
+  const { spec } = req.query;
 
-    try {
-        const incomeEvent = await models.IncomeEventSeries.findById(spec); 
-        if (!incomeEvent) {
-            return res.status(404).json({ message: "Income event not found" });
-        }
-        res.json({ initialAmount: incomeEvent.initialAmount });
-    } catch (error) {
-        console.error("Error fetching income event:", error);
-        res.status(500).json({ message: "Server error" }); 
+  try {
+    const incomeEvent = await models.IncomeEventSeries.findById(spec);
+    if (!incomeEvent) {
+      return res.status(404).json({ message: "Income event not found" });
     }
+    res.json({ initialAmount: incomeEvent.initialAmount });
+  } catch (error) {
+    console.error("Error fetching income event:", error);
+    res.status(500).json({ message: "Server error" });
+  }
 });
 
 

@@ -264,6 +264,7 @@ async function step3_roth_optimizer(scenario) {
     scenario.cache.currYearIncome
   );
   console.log("[RothOptimizer] --- step3_roth_optimizer END ---");
+}
 
 // TODO: figure out tax
 function step4_updateInvestments(scenario, output) {

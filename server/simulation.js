@@ -58,7 +58,10 @@ async function initiateSimulation() {
         // figure out initialization of invest/rebalance event series
     }
     for (investment of scenario.investments) {
-        scenario.cache.investments[investment._id] = {};
+        scenario.cache.investments[investment._id] = {
+            value: investment.value,
+            previousValue: investment.value
+        };
     }
     for (investmentType of scenario.investmentTypes) {
         scenario.cache.investmentTypes[investmentType._id] = {};
@@ -138,6 +141,75 @@ function step2_income(scenario, output) {
     }
 }
 
+function step3_rmd(scenario) {
+    let currentYear = scenario.cache.year;
+
+
+    //checking that this step should be run
+    // returns a new array that contains the pre-tax investments from the previous year
+    const previousYearPreTax = scenario.investments.filter(investment => {
+        return (investment.taxStatus === "pre-tax");
+    });
+
+    hasPositiveInvestment = previousYearPreTax.some(i => i > 0);
+    if (!(currentYear - scenario.birthYear >= 74) && (hasPositiveInvestment)) {
+        return;
+    }
+        
+    // b and c
+    // TO DO: scrape divisor from RMD table based on the user's age
+    let d = 26.5;
+    let s = 0;
+
+    for (investment of PreviousYearPreTax) {
+        s += scenario.cache.investments[investment._id].value;
+    }
+
+    // d
+    rmd = s/d;
+    // e
+    scenario.cache.currYearIncome += rmd;
+    
+    // TODO: populate rmd strategy in initiate simulation
+    for (source of scenario.RMDStrategy) {
+        const sourceCache = scenario.cache.investments[source._id];
+        if (!sourceCache || sourceCache.currentValue <= 0) {
+            continue;
+        }
+
+        const transferAmount = Math.min(sourceCache.value, rmd);
+        sourceCache.currentValue -= transferAmount;
+        rmd -= transferAmount;
+
+        let target = scenario.investments.find(
+            (inv) =>
+                inv.investmentType.toString() === source.investmentType.toString() &&
+                inv.taxStatus === "non-retirement"
+        );
+
+        if (!target) {
+            target = {
+                _id: `generated-${Date.now()}-${Math.random()}`, // fake ID for new object
+                investmentType: source.investmentType,
+                taxStatus: "non-retirement",
+                value: 0
+            };
+            scenario.investments.push(target);
+            scenario.cache.investments[target._id] = {
+                value: 0,
+                previousValue: 0
+            };
+        }
+        
+        scenario.cache.investments[target._id].currentValue += transferAmount;
+        
+        if (rmd <= 0) {
+            break;
+        }
+
+    }
+}
+
 async function simulateYear(scenario) {
     step1_preliminaries(scenario);  
 
@@ -148,4 +220,5 @@ async function simulateYear(scenario) {
     }
 
     step2_income(scenario, output);
+    step3_rmd(scenario);
 }

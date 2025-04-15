@@ -721,7 +721,7 @@ const parseYamlFile = (file) => {
                     }
                     className="input-field flex"
                   >
-                    <option>Non Tax Retirement</option>
+                    <option>Non Retirement</option>
                     <option>Pre Tax Retirement</option>
                     <option>After Tax Retirement</option>
                   </select>

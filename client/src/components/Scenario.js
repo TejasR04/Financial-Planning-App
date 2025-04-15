@@ -284,75 +284,76 @@ export default function CreateScenario() {
     taxStatus: "Non Tax Retirement",
   });
 
-  // eventseries state
-  const [eventSeries, setEventSeries] = useState([]);
-  const [newEventSeries, setNewEventSeries] = useState({
-    name: "",
-    description: "",
-    start: {
-      type: "",
-      distribution: null,
-      event: null,
-    },
-    duration: null,
-    type: "",
-    specifications: null,
-    // Income-specific fields
-    incomeDetails: {
-      initialAmount: "",
-      expectedChange: {
-        type: "fixed",
-        value: "",
+    // eventseries state
+    const [eventSeries, setEventSeries] = useState([]);
+    const [newEventSeries, setNewEventSeries] = useState({
+      name: '',
+      description: '',
+      start: {
+        type: '',
+        distribution: null,
+        event: null
       },
-      inflationAdjusted: false,
-      userPercent: "",
-      isSocialSecurity: false,
-    },
-    expenseDetails: {
-      initialAmount: "",
-      expectedChange: {
-        type: "fixed",
-        value: "",
+      duration: null,
+      type: '',
+      specifications: null,
+      // Income-specific fields
+      incomeDetails: {
+        initialAmount: '',
+        expectedChange: {
+          type: 'fixed',
+          value: ''
+        },
+        inflationAdjusted: false,
+        userPercent: '',
+        isSocialSecurity: false
       },
-      inflationAdjusted: false,
-      userPercent: "",
-      isDiscretionary: false,
-    },
-    investDetails: {
-      isGlidePath: false,
-      strategy: [],
-      fixedPercentages: [],
-      glidePathStart: [],
-      glidePathEnd: [],
-      maximumCash: "",
-    },
-    rebalanceDetails: {
-      isGlidePath: false,
-      strategy: [],
-      fixedPercentages: [],
-      glidePathStart: [],
-      glidePathEnd: [],
-    },
-  });
-
-  // Strategies state
-  const [spendingStrategy, setSpendingStrategy] = useState("fixed");
-  const [spendingAmount, setSpendingAmount] = useState("");
-  const [spendingPercentage, setSpendingPercentage] = useState("");
-  const [spendingFloor, setSpendingFloor] = useState("");
-  const [spendingCeiling, setSpendingCeiling] = useState("");
-  const [withdrawalStrategy, setWithdrawalStrategy] = useState("proportional");
-  const [discretionaryEvents, setDiscretionaryEvents] = useState([]);
-
-  // RMD Settings
-  const [rmdsEnabled, setRmdsEnabled] = useState(true);
-  const [rmdsStartAge, setRmdsStartAge] = useState("73");
-
-  // Roth Settings
-  const [rothMaxConversion, setRothMaxConversion] = useState("");
-  const [rothTaxBracket, setRothTaxBracket] = useState("22%");
-  const [rothStartAge, setRothStartAge] = useState("");
-  const [rothEndAge, setRothEndAge] = useState("");
+      expenseDetails: {
+        initialAmount: '',
+        expectedChange: {
+          type: 'fixed',
+          value: ''
+        },
+        inflationAdjusted: false,
+        userPercent: '',
+        isDiscretionary: false
+      },
+      investDetails: {
+        isGlidePath: false,
+        strategy: [],
+        fixedPercentages: [], 
+        glidePathStart: [],
+        glidePathEnd: [],
+        maximumCash: ''
+      },
+      rebalanceDetails: {
+        isGlidePath: false,
+        strategy: [],
+        fixedPercentages: [],
+        glidePathStart: [],
+        glidePathEnd: [],
+      }
+    });
+    
+    
+    // Strategies state
+    const [spendingStrategy, setSpendingStrategy] = useState('fixed');
+    const [spendingAmount, setSpendingAmount] = useState('');
+    const [spendingPercentage, setSpendingPercentage] = useState('');
+    const [spendingFloor, setSpendingFloor] = useState('');
+    const [spendingCeiling, setSpendingCeiling] = useState('');
+    const [withdrawalStrategy, setWithdrawalStrategy] = useState('proportional');
+    const [discretionaryEvents, setDiscretionaryEvents] = useState([]);
+    
+    // RMD Settings
+    const [rmdsEnabled, setRmdsEnabled] = useState(true);
+    const [rmdsStartAge, setRmdsStartAge] = useState('73');
+    
+    // Roth Settings
+    const [rothMaxConversion, setRothMaxConversion] = useState('');
+    const [rothTaxBracket, setRothTaxBracket] = useState('22%');
+    const [rothStartAge, setRothStartAge] = useState('');
+    const [rothEndAge, setRothEndAge] = useState('');
 
   // Get investment types **NOT IMPLEMENTED IN SERVER**
   useEffect(() => {
@@ -538,21 +539,49 @@ export default function CreateScenario() {
     setActiveSection(section);
   };
 
-  useEffect(() => {
-    const getDiscretionaryExpenses = async () => {
-      try {
-        const response = await axios.get("/test/InvestEventSeries");
-        const discretionaryEvents = response.data.filter(
-          (event) => event.isDiscretionary === true
-        );
-        console.log("Discretionary Events: ", discretionaryEvents);
-        setDiscretionaryEvents(discretionaryEvents);
-      } catch (error) {
-        console.error("Error fetching InvestEventSeries:", error);
-      }
-    };
-    getDiscretionaryExpenses();
-  }, []);
+    useEffect(() => {
+      const getDiscretionaryExpenses = async () => {
+        try {
+          const expenseResponse = await axios.get("/test/ExpenseEventSeries");
+          const discretionaryEvents = expenseResponse.data.filter(event => event.isDiscretionary === true);
+          console.log("Discretionary Events: ", discretionaryEvents);
+
+          const eventResponse = await axios.get("/test/EventSeries");
+          const eventSeries = eventResponse.data;
+
+          const enrichedEvents = discretionaryEvents.map(discretionary => {
+            const matchingSeries = eventSeries.find(
+              series => series.specifications === discretionary._id
+            );
+
+            return {
+              ...discretionary,
+              eventSeriesName: matchingSeries?.name || "(Unnamed Event Series)",
+              eventSeriesId: matchingSeries?._id
+            };
+          });
+
+          setDiscretionaryEvents(enrichedEvents); 
+        } catch (error) {
+          console.error("Error fetching InvestEventSeries:", error);
+        }
+      };
+      getDiscretionaryExpenses();
+    }, []);
+
+    useEffect(() => {
+      const getInvestments = async () => {
+        try {
+          console.log("Fetching investments...")
+          const investmentResponse = await axios.get("/test/Investment");
+          console.log("Investment Response: ", investmentResponse.data);
+          setInvestments(investmentResponse.data);
+        } catch (error) {
+          console.error("Error fetching investments:", error);
+        }
+      };
+      getInvestments();
+    }, []);
 
   // TP: Used Github Copilot to help with formatting of code below and errors we were running into
   // Prompt was "format the return statement with our css file and fix event series issues"
@@ -898,84 +927,60 @@ export default function CreateScenario() {
           <div>
             <div className="section-header">Financial Strategies</div>
 
-            <div>
-              <div className="form-label">Spending Strategy</div>
-              <select>
-                {discretionaryEvents.map((event) => (
-                  <option key={event.id} value={event.id}>
-                    {event.name}
-                  </option>
+              <div>
+                <div className="form-label">Spending Strategy</div>
+                {discretionaryEvents.map((event, rowIndex) => (
+                  <div key={event._id} style={{ marginBottom: "10px" }}>
+                    <select
+                      value={spendingStrategy[rowIndex] || ''}
+                      onChange={(e) => {
+                        const updated = [...spendingStrategy];
+                        updated[rowIndex] = e.target.value;
+                        setSpendingStrategy(updated);
+                      }}
+                      className="input-field"
+                    >
+                      <option value="">Select an option</option>
+                      {discretionaryEvents.map((optionEvent) => (
+                        <option key={optionEvent._id} value={optionEvent._id}>
+                          {optionEvent.eventSeriesName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 ))}
-              </select>
 
-              <select
-                value={spendingStrategy}
-                onChange={(e) => setSpendingStrategy(e.target.value)}
-                className="input-field"
-              >
-                <option value="fixed">Fixed Amount</option>
-                <option value="percentage">Percentage of Portfolio</option>
-                <option value="dynamic">Dynamic (Floor & Ceiling)</option>
-              </select>
-
-              {spendingStrategy === "fixed" && (
                 <div className="input-row margin-top">
-                  <input
-                    placeholder="Annual Spending Amount"
-                    type="number"
-                    value={spendingAmount}
-                    onChange={(e) => setSpendingAmount(e.target.value)}
-                    className="input-field"
-                  />
+                  <input type="number" value={spendingAmount} onChange={(e) => setSpendingAmount(e.target.value)} className="input-field" placeholder = "Initial Limit" />
                 </div>
-              )}
+                
+              </div>
 
-              {spendingStrategy === "percentage" && (
-                <div className="input-row margin-top">
-                  <input
-                    placeholder="Portfolio Percentage (%)"
-                    type="number"
-                    value={spendingPercentage}
-                    onChange={(e) => setSpendingPercentage(e.target.value)}
-                    className="input-field"
-                  />
-                </div>
-              )}
-
-              {spendingStrategy === "dynamic" && (
-                <div className="input-row margin-top">
-                  <input
-                    placeholder="Minimum Annual Spending"
-                    type="number"
-                    value={spendingFloor}
-                    onChange={(e) => setSpendingFloor(e.target.value)}
-                    className="input-field flex"
-                  />
-                  <input
-                    placeholder="Maximum Annual Spending"
-                    type="number"
-                    value={spendingCeiling}
-                    onChange={(e) => setSpendingCeiling(e.target.value)}
-                    className="input-field flex"
-                  />
-                </div>
-              )}
+              <div className="form-group">
+                <div className="form-label">Withdrawal Strategy</div>
+                {investments.map((investment, index) => (
+                  <div key={investment._id} style={{ marginBottom: "10px" }}>
+                    <select
+                      value={investments[index] || ''}
+                      onChange={(e) => {
+                        const updated = [...investments];
+                        updated[index] = e.target.value;
+                        setInvestments(updated);
+                      }}
+                      className="input-field"
+                    >
+                      <option value="">Select an investment</option>
+                      {investments.map(option => (
+                        <option key={option._id} value={option._id}>
+                          {option.investmentType?.name || "Unamed Investment Type" }
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                ))}
+              </div>
             </div>
-
-            <div className="form-group">
-              <div className="form-label">Withdrawal Strategy</div>
-              <select
-                value={withdrawalStrategy}
-                onChange={(e) => setWithdrawalStrategy(e.target.value)}
-                className="input-field"
-              >
-                <option value="proportional">Proportional</option>
-                <option value="taxable-first">Taxable Accounts First</option>
-                <option value="tax-efficient">Tax-Efficient (Smart)</option>
-              </select>
-            </div>
-          </div>
-        )}
+          )}
 
         {/* SETTINGS SECTION */}
         {activeSection === "settings" && (

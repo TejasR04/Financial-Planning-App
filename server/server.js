@@ -229,6 +229,15 @@ app.delete("/test/EventSeries/:id", async (req, res) => {
   }
 });
 
+app.get("/test/Investment", async (req, res) => {
+    try {
+        const investments = await Investment.find().populate("investmentType");
+        res.json(investments);
+    } catch (error) {
+        console.error("Error fetching investments:", error);
+        res.status(500).json({ message: "Server error" });
+    }
+});
 app.get("/IncomeEventSeries", async (req, res) => {
   const { spec } = req.query;
 
@@ -243,6 +252,28 @@ app.get("/IncomeEventSeries", async (req, res) => {
     res.status(500).json({ message: "Server error" });
   }
 });
+
+
+app.get("/ExpenseEventSeries", async (req, res) => {
+    const { spec } = req.query;
+
+    try {
+        const expenseEvent = await models.ExpenseEventSeries.findById(spec); 
+        if (!expenseEvent) {
+            return res.status(404).json({ message: "Expense event not found" });
+        }
+        res.json(expenseEvent);
+    } catch (error) {
+        console.error("Error fetching expense event:", error);
+        res.status(500).json({ message: "Server error" }); 
+    }
+});
+
+
+
+
+
+
 
 
 app.get('/test/:type', async (req, res) => {

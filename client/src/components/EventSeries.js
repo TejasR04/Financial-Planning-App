@@ -131,20 +131,53 @@ export default function CreateEventSeries({ props }) {
 
       // Reset the form
       props.setNewEventSeries({
-        name: "",
-        description: "",
-        start: { type: "", distribution: null, event: null },
-        duration: null,
-        type: "",
-        specifications: null,
-        incomeDetails: {
-          initialAmount: "",
-          expectedChange: { type: "fixed", value: "" },
-          inflationAdjusted: false,
-          userPercent: "",
-          isSocialSecurity: false,
-        },
-      });
+            name: '',
+            description: '',
+            start: {
+                type: '',
+                distribution: null,
+                event: null
+            },
+            duration: null,
+            type: '',
+            specifications: null,
+            // Income-specific fields
+            incomeDetails: {
+                initialAmount: '',
+                expectedChange: {
+                type: 'fixed',
+                value: ''
+                },
+                inflationAdjusted: false,
+                userPercent: '',
+                isSocialSecurity: false
+            },
+            expenseDetails: {
+                initialAmount: '',
+                expectedChange: {
+                type: 'fixed',
+                value: ''
+                },
+                inflationAdjusted: false,
+                userPercent: '',
+                isDiscretionary: false
+            },
+            investDetails: {
+                isGlidePath: false,
+                strategy: [],
+                fixedPercentages: [], 
+                glidePathStart: [],
+                glidePathEnd: [],
+                maximumCash: ''
+            },
+            rebalanceDetails: {
+                isGlidePath: false,
+                strategy: [],
+                fixedPercentages: [],
+                glidePathStart: [],
+                glidePathEnd: [],
+            }
+        });
     } catch (error) {
       console.error("Error creating Event Series:", error);
       alert(`Error creating event series: ${error.message}`);

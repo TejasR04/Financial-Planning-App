@@ -6,15 +6,71 @@ export default function CreateInvestmentType() {
     const navigate = useNavigate()
     const [fixedAnnualReturn, setFixedAnnualReturn] = useState(false);
     const [fixedAnnualIncome, setFixedAnnualIncome] = useState(false);
+    const [incomeType, setIncomeType] = useState("fixed");
+    const [returnType, setReturnType] = useState("fixed");
 
     const nameRef = useRef(null);
     const descriptionRef = useRef(null);
     const expenseRatioRef = useRef(null);
     const annualIncomeRef = useRef(null);
-    const annualReturnRef = useRef(null);
+    // const annualReturnRef = useRef(null);
     const taxabilityRef = useRef(null);
 
+    const incomeValueRef = useRef();
+    const incomeMeanRef = useRef();
+    const incomeStdevRef = useRef();
+    const incomeLowerRef = useRef();
+    const incomeUpperRef = useRef();
+
+    const returnValueRef = useRef();
+    const returnMeanRef = useRef();
+    const returnStdevRef = useRef();
+    const returnLowerRef = useRef();
+    const returnUpperRef = useRef();
+
+
     const handleInvestmentType = async () => {
+        let expectedAnnualIncome = {};
+
+        if (incomeType === "fixed") {
+            expectedAnnualIncome = {
+                type: "fixed",
+                value: parseFloat(incomeValueRef.current.value)
+            };
+        } else if (incomeType === "normal") {
+            expectedAnnualIncome = {
+                type: "normal",
+                mean: parseFloat(incomeMeanRef.current.value),
+                stdev: parseFloat(incomeStdevRef.current.value)
+            };
+        } else if (incomeType === "uniform") {
+            expectedAnnualIncome = {
+                type: "uniform",
+                lower: parseFloat(incomeLowerRef.current.value),
+                upper: parseFloat(incomeUpperRef.current.value)
+            };
+        }
+
+        let expectedAnnualReturn = {};
+        if (returnType === "fixed") {
+            expectedAnnualReturn = {
+                type: "fixed",
+                value: parseFloat(returnValueRef.current.value),
+            };
+        } else if (returnType === "normal") {
+            expectedAnnualReturn = {
+                type: "normal",
+                mean: parseFloat(returnMeanRef.current.value),
+                stdev: parseFloat(returnStdevRef.current.value),
+            };
+        } else if (returnType === "uniform") {
+            expectedAnnualReturn = {
+                type: "uniform",
+                lower: parseFloat(returnLowerRef.current.value),
+                upper: parseFloat(returnUpperRef.current.value),
+            };
+        }
+
         try {
             if (!nameRef.current.value || !descriptionRef.current.value || 
                 !expenseRatioRef.current.value || 
@@ -25,12 +81,13 @@ export default function CreateInvestmentType() {
             }
 
             let investmentType = null;
-            const response = await axios.post("http://localhost:8000/test/InvestmentType", {
+            console.log("Test");
+            const response = await axios.post("/test/InvestmentType", {
                 name: nameRef.current.value,
                 description: descriptionRef.current.value,
                 expenseRatio: parseFloat(expenseRatioRef.current.value),
-                expectedAnnualIncome: annualIncomeRef.current.value,
-                expectedAnnualReturn: annualReturnRef.current.value,
+                expectedAnnualIncome,
+                expectedAnnualReturn,
                 taxability: taxabilityRef.current.value === "Taxable",
             });
             investmentType = response.data;
@@ -50,27 +107,50 @@ export default function CreateInvestmentType() {
             <div style = {{fontSize: "16px", fontWeight: "500", marginBottom: "6px", color: "#333", display: "block"}}> Expected Annual Income </div>
             
             <div style={{ display: "flex", gap: "12px"}}>
-                <select onChange={(e) => setFixedAnnualIncome (e.target.value === "Fixed amount" || e.target.value === "Fixed percentage")} style = {{flex: 1, border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}>
-                    <option> Normal distribution amount </option>
-                    <option> Normal distribution percentage </option>
-                    <option> Fixed amount </option>
-                    <option> Fixed percentage </option>
+                <select value = {incomeType} onChange={(e) => setFixedAnnualIncome (e.target.value === "Fixed amount" || e.target.value === "Fixed percentage")} style = {{flex: 1, border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}>
+                    <option value = "normal"> Normal distribution </option>
+                    <option value = "uniform"> Uniform distribution </option>
+                    <option value = "fixed"> Fixed Value </option>
                 </select>
-                {fixedAnnualIncome && (
-                    <input placeholder = "Amount/Percentage" ref = {annualIncomeRef} style = {{flex: 1, border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}/> 
+
+                {incomeType === "fixed" && (
+                    <input ref={incomeValueRef} placeholder="Value" type="number" className="input-field" />
+                )}
+                {incomeType === "normal" && (
+                    <>
+                        <input ref={incomeMeanRef} placeholder="Mean" type="number" className="input-field" />
+                        <input ref={incomeStdevRef} placeholder="Standard Deviation" type="number" className="input-field" />
+                    </>
+                )}
+                {incomeType === "uniform" && (
+                    <>
+                        <input ref={incomeLowerRef} placeholder="Lower Bound" type="number" className="input-field" />
+                        <input ref={incomeUpperRef} placeholder="Upper Bound" type="number" className="input-field" />
+                    </>
                 )}
             </div>
             
             <div style = {{fontSize: "16px", fontWeight: "500", marginBottom: "6px", color: "#333", display: "block"}}> Expected Annual Return </div>
             <div style={{ display: "flex", gap: "12px"}}>
-                <select onChange={(e) => setFixedAnnualReturn (e.target.value === "Fixed amount" || e.target.value === "Fixed percentage")} style = {{flex: 1, border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}>
-                    <option> Normal distribution amount </option>
-                    <option> Normal distribution percentage </option>
-                    <option> Fixed amount </option>
-                    <option> Fixed percentage </option>
+                <select value = {returnType} onChange={(e) => setFixedAnnualReturn (e.target.value === "Fixed amount" || e.target.value === "Fixed percentage")} style = {{flex: 1, border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}>
+                    <option value = "normal"> Normal distribution </option>
+                    <option value = "uniform"> Uniform distribution </option>
+                    <option value = "fixed"> Fixed Value </option>
                 </select>
-                {fixedAnnualReturn && (
-                    <input placeholder = "Amount/Percentage" ref = {annualReturnRef} style = {{flex: 1, border: "1px solid #ccc", borderRadius: "8px", padding: "8px 12px"}}/> 
+                {returnType === "fixed" && (
+                    <input ref={returnValueRef} placeholder="Value" type="number" className="input-field" />
+                )}
+                {returnType === "normal" && (
+                    <>
+                    <input ref={returnMeanRef} placeholder="Mean" type="number" className="input-field" />
+                    <input ref={returnStdevRef} placeholder="Standard Deviation" type="number" className="input-field" />
+                    </>
+                )}
+                {returnType === "uniform" && (
+                    <>
+                    <input ref={returnLowerRef} placeholder="Lower Bound" type="number" className="input-field" />
+                    <input ref={returnUpperRef} placeholder="Upper Bound" type="number" className="input-field" />
+                    </>
                 )}
             </div>
 

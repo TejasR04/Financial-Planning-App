@@ -19,7 +19,6 @@ export default function Simulation() {
 
     const getInitialAmount = async (spec) => {
         try {
-            console.log("📤 Sending spec:", spec); 
             const response = await axios.get("http://localhost:8000/IncomeEventSeries", {
                 params: { spec }
             });

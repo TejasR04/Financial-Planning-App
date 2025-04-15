@@ -81,6 +81,8 @@ async function initiateSimulation(scenarioId) {
         scenario.cache.spouseDeathYear = scenario.spouseBirthYear + scenario.cache.spouseLifeExpectancy; 
     }
 
+    scenario.cache.afterTaxContributionLimit = scenario.afterTaxContributionLimit;
+
     return scenario;
 }
 
@@ -104,6 +106,8 @@ function step1_preliminaries(scenario) {
         scenario.cache.investmentTypes[investmentType._id].expectedAnnualIncome = getDistributionValue(investmentType.expectedAnnualIncome);
         scenario.cache.investmentTypes[investmentType._id].expectedAnnualReturn = getDistributionValue(investmentType.expectedAnnualReturn);
     }
+
+    scenario.cache.afterTaxContributionLimit = scenario.cache.afterTaxContributionLimit * (1 + scenario.cache.inflationRate/100);
 }
 
 function getCashInvestment(scenario) {
@@ -297,6 +301,64 @@ function step4_updateInvestments(scenario, output) {
         // e calculate expenses
         let expense = investmentType.expenseRatio/100 * (investmentCache.value - investmentCache.previousValue)/2;
         investmentCache.value -= expense;
+    }
+}
+
+function step8_investEvent(scenario) {
+    let eventseries = scenario.eventSeries.find(es => 
+        es.type === 'InvestEventSeries' && eventSeriesInRange(scenario, es)
+    );
+
+    if (!eventseries) {
+        return;
+    }
+
+    let excessCash = eventseries.maximumCash - getCashInvestment(scenario).value;
+    if (excessCash < 0) {
+        return;
+    }
+
+    let percentages;
+    if (eventseries.specifications.isGlidePath) {
+        percentages = eventseries.specifications.glidePathStart.map((start, i) => {
+            return (eventseries.specifications.glidePathEnd[i] - start) / eventseries.specifications.duration;
+        });
+    } else {
+        percentages = eventseries.specifications.fixedPercentages;
+    }
+
+    let L = scenario.cache.afterTaxContributionLimit;
+    let B = 0;
+    for (let i = 0; i < strategy.length; i++) {
+        if (scenario.investments[strategy[i]].taxStatus !== 'After Tax Retirement') {
+            continue;
+        }
+        B += percentages[i]/100 * excessCash;
+    }
+    if (B > L) {
+        let extraNonAfterTaxCash = B - L;
+        // scale down the purchases of after tax retirement investments
+        let nonAfterTaxPercent = 0;
+        for (let i = 0; i < strategy.length; i++) {
+            // add up the non after tax percent to distribute the extra cash
+            if (scenario.investments[strategy[i]].taxStatus !== 'After Tax Retirement') {
+                nonAfterTaxPercent += percentages[i];
+                continue;
+            }
+            scenario.cache.investments[strategy[i]].value += percentages[i]/100 * excessCash * L/B;
+        }
+        // scale up other purchases
+        for (let i = 0; i < strategy.length; i++) {
+            if (scenario.investments[strategy[i]].taxStatus === 'After Tax Retirement') {
+                continue;
+            }
+            scenario.cache.investments[strategy[i]].value += 
+                (percentages[i]/100 * excessCash) + (percentages[i]/nonAfterTaxPercent * extraNonAfterTaxCash);
+        }
+    } else {
+        for (let i = 0; i < strategy.length; i++) {
+            scenario.cache.investments[strategy[i]].value += percentages[i]/100 * excessCash;
+        }
     }
 }
 

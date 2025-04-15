@@ -13,7 +13,7 @@ import Simulation from './components/Simulation';
 import { GoogleOAuthProvider } from '@react-oauth/google'; 
 import './stylesheets/App.css';
 import Sidebar from './components/Sidebar';
-
+import UpdateScenario from './components/UpdateScenario';
 const App = () => {
   const googleClientID = process.env.REACT_APP_GOOGLE_CLIENT_ID;
   if (!googleClientID) {
@@ -38,6 +38,7 @@ const App = () => {
             <Route path="/investment" element = {<Investment />} />
             <Route path="/scenariodashboard" element={<ScenarioDashboard />} />
             <Route path="/simulation" element={<Simulation/>}/>
+            <Route path="/updatescenario/:id" element={<UpdateScenario />} />
             <Route path="*" element={<HomePage />} />
           </Routes>
         </div>

@@ -23,6 +23,7 @@ const models = {
 app.use(express.json());
 app.use(cors());
 
+<<<<<<< Updated upstream
 app.post('/test/InvestmentType', async (req, res) => {
     console.log("Test Investment Type: ", req.body);
     const {name, description, expenseRatio, expectedAnnualIncome, expectedAnnualReturn, taxability} = req.body;
@@ -41,6 +42,27 @@ app.post('/test/InvestmentType', async (req, res) => {
     } catch (error) {
         console.error("❌ Error saving investment type:", error);
         res.status(500).json({message: "Error saving investment type", error});
+=======
+app.post("/test/InvestmentType", async (req, res) => {
+    const { name, description, expenseRatio, expectedAnnualIncome, expectedAnnualReturn, taxability } = req.body;
+    console.log(req.body);
+
+    try {
+        const newInvestmentType = new InvestmentType({
+            name: name,
+            description: description,
+            expenseRatio: expenseRatio,
+            expectedAnnualIncome: expectedAnnualIncome,
+            expectedAnnualReturn: expectedAnnualReturn,
+            taxability: taxability,
+        });
+        const savedInvestmentType = await newInvestmentType.save();
+        res.status(201).json(savedInvestmentType);
+    } catch (error) {
+        res.status(500).json({message: "Error saving investment type", error});
+        console.error("Error saving investment type:", error.errors || error);
+
+>>>>>>> Stashed changes
     }
 });
 

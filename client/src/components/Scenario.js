@@ -423,9 +423,9 @@ export default function CreateScenario() {
       return;
     }
 
-    if (!validateDistributionState(lifeExpectancyDistribution, 0, 120, "Please enter a valid life expectancy")) {
-      return;
-    }
+    // if (!validateDistributionState(lifeExpectancyDistribution, 0, 120, "Please enter a valid life expectancy")) {
+    //   return;
+    // }
 
     if (isMarried) {
       if (!spouseBirthYear) {
@@ -440,9 +440,9 @@ export default function CreateScenario() {
         return;
       }
 
-      if (!validateDistributionState(spouseLifeExpectancyDistribution, 0, 120, "Please enter a valid life expectancy")) {
-        return;
-      }
+      // if (!validateDistributionState(spouseLifeExpectancyDistribution, 0, 120, "Please enter a valid life expectancy")) {
+      //   return;
+      // }
     }
     if (yamlError) {
       alert(
@@ -487,21 +487,47 @@ export default function CreateScenario() {
         rothEndAge: rothEnabled ? parseInt(rothEndAge) || 0 : undefined,
       };
 
-      // TODO: replace this
-      // if (userLifeExpectancy && userLifeExpectancyValue) {
-      //   scenarioData.lifeExpectancy = {
-      //     type: "fixed",
-      //     value: parseInt(userLifeExpectancyValue),
-      //   };
-      // }
+      if (lifeExpectancyDistribution.type === "Fixed Value") {
+        scenarioData.lifeExpectancy = {
+          type: "fixed",
+          value: lifeExpectancyDistribution.fixedValue
+        }
+      } else if (lifeExpectancyDistribution.type === "Normal Distribution") {
+        scenarioData.lifeExpectancy = {
+          type: "normal",
+          mean: lifeExpectancyDistribution.normalMean,
+          stdev: lifeExpectancyDistribution.normalVariance
+        }
+
+      } else if (lifeExpectancyDistribution.type === "Uniform Distribution") {
+        scenarioData.lifeExpectancy = {
+          type: "uniform",
+          lower: lifeExpectancyDistribution.uniformStart,
+          upper: lifeExpectancyDistribution.uniformEnd
+        }
+      }
+
       if (isMarried) {
         scenarioData.spouseBirthYear = parseInt(spouseBirthYear);
-        // if (spouseLifeExpectancy && spouseLifeExpectancyValue) {
-        //   scenarioData.spouseLifeExpectancy = {
-        //     type: "fixed",
-        //     value: parseInt(spouseLifeExpectancyValue),
-        //   };
-        // }
+        if (spouseLifeExpectancyDistribution.type === "Fixed Value") {
+          spouseLifeExpectancy = {
+            type: "fixed",
+            value: spouseLifeExpectancyDistribution.fixedValue
+          }
+        } else if (spouseLifeExpectancyDistribution.type === "Normal Distribution") {
+          scenarioData.spouseLifeExpectancy = {
+            type: "normal",
+            mean: spouseLifeExpectancyDistribution.normalMean,
+            stdev: spouseLifeExpectancyDistribution.normalVariance
+          }
+
+        } else if (spouseLifeExpectancyDistribution.type === "Uniform Distribution") {
+          scenarioData.spouseLifeExpectancy = {
+            type: "uniform",
+            lower: spouseLifeExpectancyDistribution.uniformStart,
+            upper: spouseLifeExpectancyDistribution.uniformEnd
+          }
+        }
       }
       if (fixedInflationAssumption && inflationPercentage) {
         scenarioData.inflationAssumption = {
@@ -658,7 +684,7 @@ export default function CreateScenario() {
 
             <div style = {{marginTop: "20px"}}>
                 <div className="form-label">Life Expectancy</div>
-                <DistributionSelector state={lifeExpectancyDistribution}/>
+                <DistributionSelector state={lifeExpectancyDistribution} />
               </div>
 
               <div style = {{marginTop: "20px"}}>

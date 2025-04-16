@@ -52,13 +52,7 @@ export default function DistributionSelector({ state, props }) {
       <div className="distribution-selector-container">
         <select
           value={state.type}
-          onChange={(e) => {
-            state.setType(e.target.value);
-            props.setNewEventSeries({
-              ...props.newEventSeries,
-              type: e.target.value,
-            });
-          }}
+          onChange={(e) => {state.setType(e.target.value);}}
           className="distribution-selector-control"
         >
           <option>Uniform Distribution</option>

@@ -34,6 +34,12 @@ function getDistributionValue(distribution) {
 // TODO: allow for changes to values according to the explorers
 async function initiateSimulation(scenarioId) {
     const scenario = await Scenario.findById(scenarioId)
+    .populate({
+        path: 'eventSeries',
+        populate: {
+            path: 'specifications'
+        }
+    })
     .populate('investmentTypes');
 
     scenario.cache = {
@@ -54,7 +60,7 @@ async function initiateSimulation(scenarioId) {
         // figure out initialization of invest/rebalance event series
     }
     for (investment of scenario.investments) {
-        scenario.cache.investments[investment._id] = {
+        scenario.cache.investments[investment.id] = {
             value: investment.value,
             previousValue: investment.value,
         };
@@ -117,7 +123,7 @@ function getCashInvestment(scenario) {
     );
     
     const cashInvestment = scenario.investments.find(inv => 
-        inv.investmentType.toString() === cashType._id.toString()
+        inv.investmentType.toString() === cashType.id.toString()
     );
 
     return cashInvestment;
@@ -156,7 +162,7 @@ function step2_income(scenario, output) {
         }
 
         // d add to to cash investment
-        let cashid = getCashInvestment(scenario)._id;
+        let cashid = getCashInvestment(scenario).id;
         scenario.cache.investments[cashid].value += currentAmount;
 
         // e update current year income
@@ -328,15 +334,15 @@ async function step5_roth_optimizer(scenario) {
 
   let remaining = rc;
   for (let invId of scenario.rothConversionStrategy || []) {
-    let inv = scenario.investments.find((i) => i._id.equals(invId));
-    let invCache = scenario.cache.investments[inv._id];
+    let inv = scenario.investments.find((i) => i.id.equals(invId));
+    let invCache = scenario.cache.investments[inv.id];
     if (!inv || inv.taxStatus === "After Tax Retirement") continue;
     let transferAmount = Math.min(invCache.value, remaining);
     console.log(
       "[RothOptimizer] Transferring",
       transferAmount,
       "from investment",
-      inv._id.toString(),
+      inv.id.toString(),
       "to After Tax Retirement"
     );
     invCache.value -= transferAmount;
@@ -355,7 +361,7 @@ async function step5_roth_optimizer(scenario) {
       scenario.investments.push(afterTaxInv);
       console.log(
         "[RothOptimizer] Created new after-tax investment:",
-        afterTaxInv._id.toString()
+        afterTaxInv.id.toString()
       );
     }
     afterTaxInv.value += transferAmount;
@@ -446,7 +452,7 @@ async function step6_nondiscretionary(scenario, output) {
         if (eventseries.specifications.inflationAdjusted) {
             currentAmount *= (1 + scenario.cache.inflationRate);
         }
-        
+
         if (scenario.maritalStatus === 'married') {
             if (scenario.cache.year > scenario.cache.deathYear) {
                 currentAmount *= (1 - eventseries.specifications.userPercent || 0.5);

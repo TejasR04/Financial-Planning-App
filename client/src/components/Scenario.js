@@ -739,38 +739,6 @@ export default function CreateScenario() {
           </div>
         )}
 
-        {/* INVESTMENTS SECTION */}
-        {activeSection === "investments" && (
-          <div>
-            <div className="section-header">Investment Management</div>
-
-            <div>
-              <div className="form-label">Add New Investment</div>
-              <div className="input-row" style={{ marginBottom: "10px" }}>
-                <select
-                  value={newInvestment.investmentType}
-                  onChange={(e) =>
-                    setNewInvestment({
-                      ...newInvestment,
-                      investmentType: e.target.value,
-                    })
-                  }
-                  className="input-field flex"
-                >
-                  {investmentTypes.map((type) => (
-                    <option key={type._id} value={type._id}>
-                      {type.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div style = {{marginTop: "20px"}}>
-                    <label htmlFor="yaml-upload" className="form-label">Or Upload State Tax YAML File</label>
-                    <input type="file" id="yaml-upload" accept=".yaml,.yml" onChange={handleYamlFileUpload} className="input-field"/>
-              </div>
-            </div>
-          )}
-
           {/* INVESTMENTS SECTION */}
           {activeSection === "investments" && (
             <div>
@@ -822,16 +790,6 @@ export default function CreateScenario() {
                     <option>After Tax Retirement</option>
                   </select>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleAddInvestment}
-                  className="button secondary"
-                >
-                  <option>Non Tax Retirement</option>
-                  <option>Pre Tax Retirement</option>
-                  <option>After Tax Retirement</option>
-                </select>
-              </div>
               <button
                 type="button"
                 onClick={handleAddInvestment}

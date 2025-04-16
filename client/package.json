@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "start": "react-scripts start",
-    "test": "react-scripts test",
+    "test": "jest",
     "build": "react-scripts build",
     "eject": "react-scripts eject"
   },
@@ -19,7 +19,7 @@
     "jwt-decode": "^4.0.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^7.4.0",
+    "react-router-dom": "^7.5.0",
     "react-scripts": "^5.0.1",
     "yaml": "^2.7.0"
   },
@@ -35,6 +35,24 @@
       "last 1 safari version"
     ]
   },
-  "proxy": "http://localhost:8000"
-
+  "proxy": "http://localhost:8000",
+  "devDependencies": {
+    "@babel/preset-react": "^7.26.3",
+    "babel-jest": "^29.7.0",
+    "babel-loader": "^10.0.0"
+  },
+  "babel": {
+    "presets": [
+      "@babel/preset-env",
+      "@babel/preset-react"
+    ]
+  },
+  "jest": {
+    "transform": {
+      "^.+\\.(js|jsx)$": "babel-jest"
+    },
+    "moduleNameMapper": {
+      "^react-router-dom$": "<rootDir>/node_modules/react-router-dom"
+    }
+  }
 }

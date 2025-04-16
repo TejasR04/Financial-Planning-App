@@ -1,10 +1,12 @@
-const express = require('express');
 const cors = require('cors');
-const app = express();
+const app = require('./app');
+
+module.exports = app;
 const PORT = 8000;
 
 const mongoose = require('mongoose')
 const mongoDB = "mongodb://127.0.0.1:27017/test";
+
 mongoose.connect(mongoDB);
 
 const InvestmentType = require("./models/InvestmentType");
@@ -20,7 +22,6 @@ const models = {
     RebalanceEventSeries: require('./models/RebalanceEventSeries'),
 };
 
-app.use(express.json());
 app.use(cors());
 
 app.post("/test/InvestmentType", async (req, res) => {
@@ -331,6 +332,8 @@ app.post('/test/:type', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
+}

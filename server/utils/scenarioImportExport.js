@@ -42,11 +42,11 @@ exports.importScenario = async (req, res) => {
         expenseRatio: it.expenseRatio,
         expectedAnnualIncome: {
           value: it.incomeDistribution,
-          type: it.incomeAmtOrPct === "amount" ? "fixed" : it.incomeAmtOrPct,
+          metric: it.incomeAmtOrPct === "amount" ? "fixed" : it.incomeAmtOrPct,
         },
         expectedAnnualReturn: {
           value: it.returnDistribution,
-          type: it.returnAmtOrPct === "amount" ? "fixed" : it.returnAmtOrPct,
+          metric: it.returnAmtOrPct === "amount" ? "fixed" : it.returnAmtOrPct,
         },
         taxability: it.taxability,
       });

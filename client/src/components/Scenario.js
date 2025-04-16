@@ -89,6 +89,8 @@ export default function CreateScenario() {
   const [stateTaxData, setStateTaxData] = useState(null);
   const [taxBrackets, setTaxBrackets] = useState(null);
   const [selectedState, setSelectedState] = useState("");
+  const [rothConversionStrategyState, setRothConversionStrategyState] = useState([]);
+  const [rmdStrategyState, setRmdStrategyState] = useState([]);
 
   const lifeExpectancyDistribution = createDistributionState();
   const spouseLifeExpectancyDistribution = createDistributionState();
@@ -459,25 +461,22 @@ export default function CreateScenario() {
     }
 
     try {
-      const investmentPromises = investments.map(async (inv) => {
-        const response = await axios.post("http://localhost:8000/test/Investment", {
-            investmentType: inv.investmentType,
-            value: parseFloat(inv.value),
-            taxStatus: inv.taxStatus,
-        });
-        return response.data._id;
-      });
-
-      const investmentIds = await Promise.all(investmentPromises);
-
+      const embeddedInvestmentsData = investments.map((inv) => ({
+        id: inv.id,
+        investmentType: inv.investmentType, 
+        initialAmount: parseFloat(inv.value), 
+        taxStatus: inv.taxStatus,
+      }));
       const scenarioData = {
         name,
         maritalStatus: isMarried ? "married" : "single",
         birthYear: parseInt(birthYear),
         financialGoal: parseInt(financialGoal),
         residenceState: selectedState,
-        investments: investmentIds,
+        investments: embeddedInvestmentsData,
         eventSeries: eventSeries.map((series) => series._id),
+        rothConversionStrategy: rothConversionStrategyState || [],
+        rmdStrategy: rmdStrategyState || [],
         rothConversionOpt: rothEnabled,
         rothMaxConversion: rothEnabled
           ? parseFloat(rothMaxConversion) || 0
@@ -574,16 +573,13 @@ export default function CreateScenario() {
               eventSeriesId: matchingSeries?._id
           };
         });
-
-        setDiscretionaryEvents(enrichedEvents);
-      } catch (error) {
-        console.error("Error fetching InvestEventSeries:", error);
-      }
-    };
-    getDiscretionaryExpenses();
-  }, []);
-
-   
+          setDiscretionaryEvents(enrichedEvents); 
+        } catch (error) {
+          console.error("Error fetching InvestEventSeries:", error);
+        }
+      };
+      getDiscretionaryExpenses();
+    }, []);
 
   // TP: Used Github Copilot to help with formatting of code below and errors we were running into
   // Prompt was "format the return statement with our css file and fix event series issues"

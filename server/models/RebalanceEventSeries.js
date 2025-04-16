@@ -1,8 +1,8 @@
 const mongoose = require('mongoose')
 
 const RebalanceEventSeriesSchema = new mongoose.Schema({
-    isGlidePath: {type: Boolean, required: true},
-    strategy: [{type: mongoose.Schema.Types.ObjectId, ref: 'Investment', required: true}],
+    isGlidePath: {type: Boolean, default: false},
+    strategy: [{type: String}],
     fixedPercentages: [{type: Number, required: false}], 
     glidePathStart: [{type: Number, required: false}], 
     glidePathEnd: [{type: Number, required: false}], 

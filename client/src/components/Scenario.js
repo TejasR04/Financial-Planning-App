@@ -481,7 +481,7 @@ export default function CreateScenario() {
       const embeddedInvestmentsData = investments.map((inv) => ({
         id: inv.id,
         investmentType: inv.investmentType, 
-        initialAmount: parseFloat(inv.value), 
+        value: parseFloat(inv.value) || 0, 
         taxStatus: inv.taxStatus,
       }));
       const scenarioData = {
@@ -526,7 +526,7 @@ export default function CreateScenario() {
       if (isMarried) {
         scenarioData.spouseBirthYear = parseInt(spouseBirthYear);
         if (spouseLifeExpectancy.type === "Fixed Value") {
-          spouseLifeExpectancy = {
+          scenarioData.spouseLifeExpectancy = {
             type: "fixed",
             value: spouseLifeExpectancy.fixedValue
           }
@@ -1003,7 +1003,7 @@ export default function CreateScenario() {
             <div className="form-group">
               <div className="form-label">Withdrawal Strategy</div>
               {investments.map((investment, index) => (
-                <div key={investment._id} style={{ marginBottom: "10px" }}>
+                <div key={investment.id} style={{ marginBottom: "10px" }}>
                   <select
                     value={investments[index] || ""}
                     onChange={(e) => {
@@ -1015,7 +1015,7 @@ export default function CreateScenario() {
                   >
                     <option value="">Select an investment</option>
                     {investments.map((option) => (
-                      <option key={option._id} value={option._id}>
+                      <option key={option.id} value={option.id}>
                         {option.investmentType?.name ||
                           "Unnamed Investment Type"}
                       </option>

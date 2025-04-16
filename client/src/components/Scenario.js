@@ -839,11 +839,6 @@ export default function CreateScenario() {
             </div>
           </div>
         )}
-
-        {/* INVESTMENTS SECTION */}
-        {activeSection === "investments" && (
-          <div>
-            <div className="section-header">Investment Management</div>
         {/* INVESTMENTS SECTION */}
         {activeSection === "investments" && (
           <div>

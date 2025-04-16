@@ -94,6 +94,23 @@ export default function CreateScenario() {
 
   const lifeExpectancyDistribution = createDistributionState();
   const spouseLifeExpectancyDistribution = createDistributionState();
+  const [lifeExpectancy, setLifeExpectancy] = useState({
+    type: "Fixed Value",
+    fixedValue: "",
+    uniformStart: "",
+    uniformEnd: "",
+    normalMean: "",
+    normalVariance: "",
+  });
+  const [spouseLifeExpectancy, setSpouseLifeExpectancy] = useState({
+    type: "Fixed Value",
+    fixedValue: "",
+    uniformStart: "",
+    uniformEnd: "",
+    normalMean: "",
+    normalVariance: "",
+  });
+
 
   // Handle YAML file upload
   const handleYamlFileUpload = (event) => {
@@ -486,46 +503,45 @@ export default function CreateScenario() {
         rothEndAge: rothEnabled ? parseInt(rothEndAge) || 0 : undefined,
       };
 
-      if (lifeExpectancyDistribution.type === "Fixed Value") {
+      if (lifeExpectancy.type === "Fixed Value") {
         scenarioData.lifeExpectancy = {
           type: "fixed",
-          value: lifeExpectancyDistribution.fixedValue
+          value: lifeExpectancy.fixedValue
         }
-      } else if (lifeExpectancyDistribution.type === "Normal Distribution") {
+      } else if (lifeExpectancy.type === "Normal Distribution") {
         scenarioData.lifeExpectancy = {
           type: "normal",
-          mean: lifeExpectancyDistribution.normalMean,
-          stdev: lifeExpectancyDistribution.normalVariance
+          mean: lifeExpectancy.normalMean,
+          stdev: lifeExpectancy.normalVariance
         }
 
-      } else if (lifeExpectancyDistribution.type === "Uniform Distribution") {
+      } else if (lifeExpectancy.type === "Uniform Distribution") {
         scenarioData.lifeExpectancy = {
           type: "uniform",
-          lower: lifeExpectancyDistribution.uniformStart,
-          upper: lifeExpectancyDistribution.uniformEnd
+          lower: lifeExpectancy.uniformStart,
+          upper: lifeExpectancy.uniformEnd
         }
       }
 
       if (isMarried) {
         scenarioData.spouseBirthYear = parseInt(spouseBirthYear);
-        if (spouseLifeExpectancyDistribution.type === "Fixed Value") {
+        if (spouseLifeExpectancy.type === "Fixed Value") {
           spouseLifeExpectancy = {
             type: "fixed",
-            value: spouseLifeExpectancyDistribution.fixedValue
+            value: spouseLifeExpectancy.fixedValue
           }
-        } else if (spouseLifeExpectancyDistribution.type === "Normal Distribution") {
+        } else if (spouseLifeExpectancy.type === "Normal Distribution") {
           scenarioData.spouseLifeExpectancy = {
             type: "normal",
-            mean: spouseLifeExpectancyDistribution.normalMean,
-            stdev: spouseLifeExpectancyDistribution.normalVariance
-          }
-
-        } else if (spouseLifeExpectancyDistribution.type === "Uniform Distribution") {
+            mean: spouseLifeExpectancy.normalMean,
+            stdev: spouseLifeExpectancy.normalVariance,
+          };
+        } else if (spouseLifeExpectancy.type === "Uniform Distribution") {
           scenarioData.spouseLifeExpectancy = {
             type: "uniform",
-            lower: spouseLifeExpectancyDistribution.uniformStart,
-            upper: spouseLifeExpectancyDistribution.uniformEnd
-          }
+            lower: spouseLifeExpectancy.uniformStart,
+            upper: spouseLifeExpectancy.uniformEnd,
+          };
         }
       }
       if (fixedInflationAssumption && inflationPercentage) {
@@ -666,12 +682,48 @@ export default function CreateScenario() {
               />
             </div>
 
-            <div style = {{marginTop: "20px"}}>
+            <div style={{ marginTop: "20px" }}>
               <div className="form-label">Life Expectancy</div>
-              <DistributionSelector state={lifeExpectancyDistribution} />
+              <DistributionSelector
+                state={{
+                  type: lifeExpectancy.type,
+                  fixedValue: lifeExpectancy.fixedValue,
+                  uniformStart: lifeExpectancy.uniformStart,
+                  uniformEnd: lifeExpectancy.uniformEnd,
+                  normalMean: lifeExpectancy.normalMean,
+                  normalVariance: lifeExpectancy.normalVariance,
+                  setType: (value) =>
+                    setLifeExpectancy((prev) => ({ ...prev, type: value })),
+                  setFixedValue: (value) =>
+                    setLifeExpectancy((prev) => ({
+                      ...prev,
+                      fixedValue: value,
+                    })),
+                  setUniformStart: (value) =>
+                    setLifeExpectancy((prev) => ({
+                      ...prev,
+                      uniformStart: value,
+                    })),
+                  setUniformEnd: (value) =>
+                    setLifeExpectancy((prev) => ({
+                      ...prev,
+                      uniformEnd: value,
+                    })),
+                  setNormalMean: (value) =>
+                    setLifeExpectancy((prev) => ({
+                      ...prev,
+                      normalMean: value,
+                    })),
+                  setNormalVariance: (value) =>
+                    setLifeExpectancy((prev) => ({
+                      ...prev,
+                      normalVariance: value,
+                    })),
+                }}
+              />
             </div>
 
-              <div style = {{marginTop: "20px"}}>
+            <div style={{ marginTop: "20px" }}>
               <div className="form-label">Marital Status</div>
               <div className="form-group">
                 <select
@@ -694,7 +746,46 @@ export default function CreateScenario() {
                     className="input-field flex"
                   />
                   <div className="form-label">Spouse's Life Expectancy</div>
-                      <DistributionSelector state={spouseLifeExpectancyDistribution}/>
+                  <DistributionSelector
+                    state={{
+                      type: spouseLifeExpectancy.type,
+                      fixedValue: spouseLifeExpectancy.fixedValue,
+                      uniformStart: spouseLifeExpectancy.uniformStart,
+                      uniformEnd: spouseLifeExpectancy.uniformEnd,
+                      normalMean: spouseLifeExpectancy.normalMean,
+                      normalVariance: spouseLifeExpectancy.normalVariance,
+                      setType: (value) =>
+                        setSpouseLifeExpectancy((prev) => ({
+                          ...prev,
+                          type: value,
+                        })),
+                      setFixedValue: (value) =>
+                        setSpouseLifeExpectancy((prev) => ({
+                          ...prev,
+                          fixedValue: value,
+                        })),
+                      setUniformStart: (value) =>
+                        setSpouseLifeExpectancy((prev) => ({
+                          ...prev,
+                          uniformStart: value,
+                        })),
+                      setUniformEnd: (value) =>
+                        setSpouseLifeExpectancy((prev) => ({
+                          ...prev,
+                          uniformEnd: value,
+                        })),
+                      setNormalMean: (value) =>
+                        setSpouseLifeExpectancy((prev) => ({
+                          ...prev,
+                          normalMean: value,
+                        })),
+                      setNormalVariance: (value) =>
+                        setSpouseLifeExpectancy((prev) => ({
+                          ...prev,
+                          normalVariance: value,
+                        })),
+                    }}
+                  />
                 </div>
               )}
             </div>
@@ -749,6 +840,10 @@ export default function CreateScenario() {
           </div>
         )}
 
+        {/* INVESTMENTS SECTION */}
+        {activeSection === "investments" && (
+          <div>
+            <div className="section-header">Investment Management</div>
         {/* INVESTMENTS SECTION */}
         {activeSection === "investments" && (
           <div>
@@ -900,9 +995,14 @@ export default function CreateScenario() {
               ))}
 
               <div className="input-row margin-top">
-                  <input type="number" value={spendingAmount} onChange={(e) => setSpendingAmount(e.target.value)} className="input-field" placeholder = "Initial Limit" />
+                <input
+                  type="number"
+                  value={spendingAmount}
+                  onChange={(e) => setSpendingAmount(e.target.value)}
+                  className="input-field"
+                  placeholder="Initial Limit"
+                />
               </div>
-                
             </div>
 
             <div className="form-group">
@@ -910,7 +1010,7 @@ export default function CreateScenario() {
               {investments.map((investment, index) => (
                 <div key={investment._id} style={{ marginBottom: "10px" }}>
                   <select
-                      value={investments[index] || ''}
+                    value={investments[index] || ""}
                     onChange={(e) => {
                       const updated = [...investments];
                       updated[index] = e.target.value;
@@ -919,9 +1019,10 @@ export default function CreateScenario() {
                     className="input-field"
                   >
                     <option value="">Select an investment</option>
-                    {investments.map(option => (
+                    {investments.map((option) => (
                       <option key={option._id} value={option._id}>
-                          {option.investmentType?.name || "Unamed Investment Type" }
+                        {option.investmentType?.name ||
+                          "Unnamed Investment Type"}
                       </option>
                     ))}
                   </select>

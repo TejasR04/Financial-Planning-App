@@ -919,8 +919,8 @@ export default function CreateScenario() {
                       <strong>
                           {investmentTypes.find(
                             (t) =>
-                              String(t._id) ===
-                              String(investment.investmentType._id)
+                              String(t.id) ===
+                              String(investment.investmentType.id)
                           )?.name || "Unknown  Type"}
                         </strong>
                         <div>

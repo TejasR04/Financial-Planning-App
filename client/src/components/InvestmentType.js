@@ -28,60 +28,73 @@ export default function CreateInvestmentType() {
     const returnLowerRef = useRef();
     const returnUpperRef = useRef();
 
-
     const handleInvestmentType = async () => {
         let expectedAnnualIncome = {};
 
         if (incomeType === "fixed") {
             expectedAnnualIncome = {
-                type: "fixed",
-                value: parseFloat(incomeValueRef.current.value)
+                value: {
+                    type: "fixed",
+                    value: parseFloat(incomeValueRef.current.value),
+                },
+                metric: "percent"
             };
         } else if (incomeType === "normal") {
             expectedAnnualIncome = {
-                type: "normal",
-                mean: parseFloat(incomeMeanRef.current.value),
-                stdev: parseFloat(incomeStdevRef.current.value)
+                value: {
+                    type: "normal",
+                    mean: parseFloat(incomeMeanRef.current.value),
+                    stdev: parseFloat(incomeStdevRef.current.value),
+                },
+                metric: "percent"
             };
         } else if (incomeType === "uniform") {
             expectedAnnualIncome = {
-                type: "uniform",
-                lower: parseFloat(incomeLowerRef.current.value),
-                upper: parseFloat(incomeUpperRef.current.value)
+                value: {
+                    type: "uniform",
+                    lower: parseFloat(incomeLowerRef.current.value),
+                    upper: parseFloat(incomeUpperRef.current.value),
+                },
+                metric: "percent"
             };
         }
 
         let expectedAnnualReturn = {};
         if (returnType === "fixed") {
             expectedAnnualReturn = {
-                type: "fixed",
-                value: parseFloat(returnValueRef.current.value),
+                value: {
+                    type: "fixed",
+                    value: parseFloat(returnValueRef.current.value),
+                },
+                metric: "percent"
             };
         } else if (returnType === "normal") {
             expectedAnnualReturn = {
-                type: "normal",
-                mean: parseFloat(returnMeanRef.current.value),
-                stdev: parseFloat(returnStdevRef.current.value),
+                value: {
+                    type: "normal",
+                    mean: parseFloat(returnMeanRef.current.value),
+                    stdev: parseFloat(returnStdevRef.current.value),
+                },
+                metric: "percent"
             };
         } else if (returnType === "uniform") {
             expectedAnnualReturn = {
-                type: "uniform",
-                lower: parseFloat(returnLowerRef.current.value),
-                upper: parseFloat(returnUpperRef.current.value),
+                value: {
+                    type: "uniform",
+                    lower: parseFloat(returnLowerRef.current.value),
+                    upper: parseFloat(returnUpperRef.current.value),
+                },
+                metric: "percent"
             };
         }
 
         try {
-            if (!nameRef.current.value || !descriptionRef.current.value || 
-                !expenseRatioRef.current.value || 
-                (fixedAnnualIncome && !annualIncomeRef.current.value) || 
-                (fixedAnnualReturn && !annualReturnRef.current.value)) {
+            if (!nameRef.current.value || !descriptionRef.current.value || !expenseRatioRef.current.value || (fixedAnnualIncome && !annualIncomeRef.current.value) || (fixedAnnualReturn && !annualReturnRef.current.value)) {
                 alert("Please fill in all required fields");
                 return;
             }
 
             let investmentType = null;
-            console.log("Test");
             const response = await axios.post("/test/InvestmentType", {
                 name: nameRef.current.value,
                 description: descriptionRef.current.value,

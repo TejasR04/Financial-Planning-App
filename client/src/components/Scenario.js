@@ -765,57 +765,57 @@ export default function CreateScenario() {
           </div>
         )}
 
-        {/* INVESTMENTS SECTION */}
-        {activeSection === "investments" && (
-          <div>
-            <div className="section-header">Investment Management</div>
-
+          {/* INVESTMENTS SECTION */}
+          {activeSection === "investments" && (
             <div>
-              <div className="form-label">Add New Investment</div>
-              <div className="input-row" style={{ marginBottom: "10px" }}>
-                <select
-                  value={newInvestment.investmentType}
-                  onChange={(e) =>
-                    setNewInvestment({
-                      ...newInvestment,
-                      investmentType: e.target.value,
-                    })
-                  }
-                  className="input-field flex"
-                >
-                  {investmentTypes.map((type) => (
-                    <option key={type._id} value={type._id}>
-                      {type.name}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  placeholder="Value"
-                  type="number"
-                  value={newInvestment.value}
-                  onChange={(e) =>
-                    setNewInvestment({
-                      ...newInvestment,
-                      value: e.target.value,
-                    })
-                  }
-                  className="input-field flex"
-                />
-                <select
-                  value={newInvestment.taxStatus}
-                  onChange={(e) =>
-                    setNewInvestment({
-                      ...newInvestment,
-                      taxStatus: e.target.value,
-                    })
-                  }
-                  className="input-field flex"
-                >
-                  <option>Non Tax Retirement</option>
-                  <option>Pre Tax Retirement</option>
-                  <option>After Tax Retirement</option>
-                </select>
-              </div>
+              <div className="section-header">Investment Management</div>
+
+              <div>
+                <div className="form-label">Add New Investment</div>
+                <div className="input-row" style={{ marginBottom: "10px" }}>
+                  <select
+                    value={newInvestment.investmentType}
+                    onChange={(e) =>
+                      setNewInvestment({
+                        ...newInvestment,
+                        investmentType: e.target.value,
+                      })
+                    }
+                    className="input-field flex"
+                  >
+                    {investmentTypes.map((type) => (
+                      <option key={type._id} value={type._id}>
+                        {type.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    placeholder="Value"
+                    type="number"
+                    value={newInvestment.value}
+                    onChange={(e) =>
+                      setNewInvestment({
+                        ...newInvestment,
+                        value: e.target.value,
+                      })
+                    }
+                    className="input-field flex"
+                  />
+                  <select
+                    value={newInvestment.taxStatus}
+                    onChange={(e) =>
+                      setNewInvestment({
+                        ...newInvestment,
+                        taxStatus: e.target.value,
+                      })
+                    }
+                    className="input-field flex"
+                  >
+                    <option>Non Retirement</option>
+                    <option>Pre Tax Retirement</option>
+                    <option>After Tax Retirement</option>
+                  </select>
+                </div>
               <button
                 type="button"
                 onClick={handleAddInvestment}

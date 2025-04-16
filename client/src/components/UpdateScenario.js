@@ -89,6 +89,8 @@ export default function UpdateScenario() {
   const [stateTaxData, setStateTaxData] = useState(null);
   const [taxBrackets, setTaxBrackets] = useState(null);
   const [selectedState, setSelectedState] = useState("");
+  const lifeExpectancyDistribution = createDistributionState();
+  const spouseLifeExpectancyDistribution = createDistributionState();
 
   // Investment related state
   const [investmentTypes, setInvestmentTypes] = useState([]);
@@ -244,10 +246,10 @@ export default function UpdateScenario() {
             
             // Format them for the UI
             const formattedInvestments = scenarioInvestments.map((inv, index) => ({
-              id: Date.now() + index, // Generate unique ids
-              investmentType: inv.investmentType,
-              value: inv.value ? inv.value.toString() : "0",
-              taxStatus: inv.taxStatus,
+                id: Date.now() + index, // Generate unique ids
+                investmentType: inv.investmentType,
+                value: inv.value ? inv.value.toString() : "0",
+                taxStatus: inv.taxStatus,
             }));
             
             console.log("Loaded investments:", formattedInvestments);
@@ -611,19 +613,19 @@ export default function UpdateScenario() {
         if (inv._id && typeof inv._id === 'string') {
           return inv._id;
         }
-        
+
         // Otherwise create a new Investment document
         const response = await axios.post("http://localhost:8000/test/Investment", {
-          investmentType: inv.investmentType,
-          value: parseFloat(inv.value),
-          taxStatus: inv.taxStatus,
+            investmentType: inv.investmentType,
+            value: parseFloat(inv.value),
+            taxStatus: inv.taxStatus,
         });
-        
+
         return response.data._id;
       });
-      
+
       const investmentIds = await Promise.all(investmentPromises);
-      
+
       // Step 2: Update the Scenario with just the investment IDs
       const scenarioData = {
         name,
@@ -780,90 +782,37 @@ export default function UpdateScenario() {
 
             <div style={{ marginTop: "20px" }}>
               <div className="form-label">Life Expectancy</div>
-              <div className="input-row">
-                <select
-                  value={
-                    userLifeExpectancy ? "Fixed Value" : "Uniform Distribution"
-                  }
-                  onChange={(e) =>
-                    setUserLifeExpectancy(e.target.value === "Fixed Value")
-                  }
-                  className="input-field"
-                >
-                  <option>Uniform Distribution</option>
-                  <option>Normal Distribution</option>
-                  <option>Fixed Value</option>
-                </select>
-
-                {userLifeExpectancy && (
-                  <>
-                    <label> Age </label>
-                    <input
-                      value={userLifeExpectancyValue}
-                      onChange={(e) =>
-                        setUserLifeExpectancyValue(e.target.value)
-                      }
-                      className="input-field"
-                    />
-                  </>
-                )}
-              </div>
+              <DistributionSelector state={lifeExpectancyDistribution} />
             </div>
 
             <div style={{ marginTop: "20px" }}>
               <div className="form-label">Marital Status</div>
-              <div className="vertical-centered">
-                <select
-                  value={isMarried ? "Married" : "Single"}
-                  onChange={(e) => {
-                    setIsMarried(e.target.value === "Married");
-                  }}
-                  className="input-field"
-                >
-                  <option>Single</option>
-                  <option>Married</option>
-                </select>
-                {isMarried && (
-                  <div
-                    className="input-row"
-                    style={{ marginTop: "8px", flex: 1 }}
-                  >
-                    <input
-                      placeholder="Spouse's Year of Birth"
-                      value={spouseBirthYear}
-                      onChange={(e) => setSpouseBirthYear(e.target.value)}
-                      className="input-field flex"
-                    />
-                    <select
-                      value={
-                        spouseLifeExpectancy
-                          ? "Fixed Value"
-                          : "Uniform Distribution"
-                      }
-                      onChange={(e) =>
-                        setSpouseLifeExpectancy(
-                          e.target.value === "Fixed Value"
-                        )
-                      }
-                      className="input-field flex"
-                    >
-                      <option>Uniform Distribution</option>
-                      <option>Normal Distribution</option>
-                      <option>Fixed Value</option>
-                    </select>
-                    {spouseLifeExpectancy && (
-                      <input
-                        placeholder="Spouse Life Expectancy"
-                        value={spouseLifeExpectancyValue}
-                        onChange={(e) =>
-                          setSpouseLifeExpectancyValue(e.target.value)
-                        }
-                        className="input-field flex"
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
+                            <div className="form-group">
+                              <select
+                                onChange={(e) => {
+                                  setIsMarried(e.target.value === "Married");
+                                }}
+                                className="input-field"
+                              >
+                                <option>Single</option>
+                                <option>Married</option>
+                              </select>
+                            </div>
+                            {isMarried && (
+                              <div>
+                                <div className="form-label">Spouse's Year of Birth</div>
+                                <input
+                                  placeholder="Spouse's Year of Birth"
+                                  value={spouseBirthYear}
+                                  onChange={(e) => setSpouseBirthYear(e.target.value)}
+                                  className="input-field flex"
+                                />
+                                <div className="form-label">Spouse's Life Expectancy</div>
+                                <DistributionSelector
+                                  state={spouseLifeExpectancyDistribution}
+                                />
+                              </div>
+                            )}
             </div>
 
             <div style={{ marginTop: "20px" }}>
@@ -990,7 +939,9 @@ export default function UpdateScenario() {
                       <div>
                         <strong>
                           {investmentTypes.find(
-                            (t) => String(t._id) === String(investment.investmentType)
+                            (t) =>
+                              String(t._id) ===
+                              String(investment.investmentType._id)
                           )?.name || "Unknown Type"}
                         </strong>
                         <div>

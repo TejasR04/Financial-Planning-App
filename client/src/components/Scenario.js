@@ -288,72 +288,72 @@ export default function CreateScenario() {
     taxStatus: "Non Tax Retirement",
   });
 
-    // eventseries state
-    const [eventSeries, setEventSeries] = useState([]);
-    const [newEventSeries, setNewEventSeries] = useState({
+  // eventseries state
+  const [eventSeries, setEventSeries] = useState([]);
+  const [newEventSeries, setNewEventSeries] = useState({
       name: '',
       description: '',
-      start: {
+    start: {
         type: '',
-        distribution: null,
+      distribution: null,
         event: null
-      },
-      duration: null,
+    },
+    duration: null,
       type: '',
-      specifications: null,
-      // Income-specific fields
-      incomeDetails: {
+    specifications: null,
+    // Income-specific fields
+    incomeDetails: {
         initialAmount: '',
-        expectedChange: {
+      expectedChange: {
           type: 'fixed',
           value: ''
-        },
-        inflationAdjusted: false,
+      },
+      inflationAdjusted: false,
         userPercent: '',
         isSocialSecurity: false
-      },
-      expenseDetails: {
+    },
+    expenseDetails: {
         initialAmount: '',
-        expectedChange: {
+      expectedChange: {
           type: 'fixed',
           value: ''
-        },
-        inflationAdjusted: false,
+      },
+      inflationAdjusted: false,
         userPercent: '',
         isDiscretionary: false
-      },
-      investDetails: {
-        isGlidePath: false,
-        strategy: [],
-        fixedPercentages: [], 
-        glidePathStart: [],
-        glidePathEnd: [],
+    },
+    investDetails: {
+      isGlidePath: false,
+      strategy: [],
+      fixedPercentages: [],
+      glidePathStart: [],
+      glidePathEnd: [],
         maximumCash: ''
-      },
-      rebalanceDetails: {
-        isGlidePath: false,
-        strategy: [],
-        fixedPercentages: [],
-        glidePathStart: [],
-        glidePathEnd: [],
-      }
-    });
+    },
+    rebalanceDetails: {
+      isGlidePath: false,
+      strategy: [],
+      fixedPercentages: [],
+      glidePathStart: [],
+      glidePathEnd: [],
+    },
+  });
     
-    
-    // Strategies state
+
+  // Strategies state
     const [spendingStrategy, setSpendingStrategy] = useState('fixed');
     const [spendingAmount, setSpendingAmount] = useState('');
     const [spendingPercentage, setSpendingPercentage] = useState('');
     const [spendingFloor, setSpendingFloor] = useState('');
     const [spendingCeiling, setSpendingCeiling] = useState('');
     const [withdrawalStrategy, setWithdrawalStrategy] = useState('proportional');
-    const [discretionaryEvents, setDiscretionaryEvents] = useState([]);
-    
-    // RMD Settings
-    const [rmdsEnabled, setRmdsEnabled] = useState(true);
+  const [discretionaryEvents, setDiscretionaryEvents] = useState([]);
+
+  // RMD Settings
+  const [rmdsEnabled, setRmdsEnabled] = useState(true);
     const [rmdsStartAge, setRmdsStartAge] = useState('73');
-    
-    // Roth Settings
+
+  // Roth Settings
     const [rothMaxConversion, setRothMaxConversion] = useState('');
     const [rothTaxBracket, setRothTaxBracket] = useState('22%');
     const [rothStartAge, setRothStartAge] = useState('');
@@ -461,9 +461,9 @@ export default function CreateScenario() {
     try {
       const investmentPromises = investments.map(async (inv) => {
         const response = await axios.post("http://localhost:8000/test/Investment", {
-          investmentType: inv.investmentType,
-          value: parseFloat(inv.value),
-          taxStatus: inv.taxStatus,
+            investmentType: inv.investmentType,
+            value: parseFloat(inv.value),
+            taxStatus: inv.taxStatus,
         });
         return response.data._id;
       });
@@ -553,35 +553,35 @@ export default function CreateScenario() {
     setActiveSection(section);
   };
 
-    useEffect(() => {
-      const getDiscretionaryExpenses = async () => {
-        try {
-          const expenseResponse = await axios.get("/test/ExpenseEventSeries");
+  useEffect(() => {
+    const getDiscretionaryExpenses = async () => {
+      try {
+        const expenseResponse = await axios.get("/test/ExpenseEventSeries");
           const discretionaryEvents = expenseResponse.data.filter(event => event.isDiscretionary === true);
-          console.log("Discretionary Events: ", discretionaryEvents);
+        console.log("Discretionary Events: ", discretionaryEvents);
 
-          const eventResponse = await axios.get("/test/EventSeries");
-          const eventSeries = eventResponse.data;
+        const eventResponse = await axios.get("/test/EventSeries");
+        const eventSeries = eventResponse.data;
 
           const enrichedEvents = discretionaryEvents.map(discretionary => {
-            const matchingSeries = eventSeries.find(
+          const matchingSeries = eventSeries.find(
               series => series.specifications === discretionary._id
-            );
+          );
 
-            return {
-              ...discretionary,
-              eventSeriesName: matchingSeries?.name || "(Unnamed Event Series)",
+          return {
+            ...discretionary,
+            eventSeriesName: matchingSeries?.name || "(Unnamed Event Series)",
               eventSeriesId: matchingSeries?._id
-            };
-          });
+          };
+        });
 
-          setDiscretionaryEvents(enrichedEvents); 
-        } catch (error) {
-          console.error("Error fetching InvestEventSeries:", error);
-        }
-      };
-      getDiscretionaryExpenses();
-    }, []);
+        setDiscretionaryEvents(enrichedEvents);
+      } catch (error) {
+        console.error("Error fetching InvestEventSeries:", error);
+      }
+    };
+    getDiscretionaryExpenses();
+  }, []);
 
    
 
@@ -671,37 +671,37 @@ export default function CreateScenario() {
             </div>
 
             <div style = {{marginTop: "20px"}}>
-                <div className="form-label">Life Expectancy</div>
-                <DistributionSelector state={lifeExpectancyDistribution} />
-              </div>
+              <div className="form-label">Life Expectancy</div>
+              <DistributionSelector state={lifeExpectancyDistribution} />
+            </div>
 
               <div style = {{marginTop: "20px"}}>
-                <div className="form-label">Marital Status</div>
-                <div className="form-group">
-                  <select
-                    onChange={(e) => {
-                      setIsMarried(e.target.value === "Married");
-                    }}
-                    className="input-field"
-                  >
-                    <option>Single</option>
-                    <option>Married</option>
-                  </select>
-                </div>
-                {isMarried && (
-                    <div>
-                      <div className="form-label">Spouse's Year of Birth</div>
-                      <input
-                        placeholder="Spouse's Year of Birth"
-                        value={spouseBirthYear}
-                        onChange={(e) => setSpouseBirthYear(e.target.value)}
-                        className="input-field flex"
-                      />
-                      <div className="form-label">Spouse's Life Expectancy</div>
-                      <DistributionSelector state={spouseLifeExpectancyDistribution}/>
-                    </div>
-                  )}
+              <div className="form-label">Marital Status</div>
+              <div className="form-group">
+                <select
+                  onChange={(e) => {
+                    setIsMarried(e.target.value === "Married");
+                  }}
+                  className="input-field"
+                >
+                  <option>Single</option>
+                  <option>Married</option>
+                </select>
               </div>
+              {isMarried && (
+                <div>
+                  <div className="form-label">Spouse's Year of Birth</div>
+                  <input
+                    placeholder="Spouse's Year of Birth"
+                    value={spouseBirthYear}
+                    onChange={(e) => setSpouseBirthYear(e.target.value)}
+                    className="input-field flex"
+                  />
+                  <div className="form-label">Spouse's Life Expectancy</div>
+                      <DistributionSelector state={spouseLifeExpectancyDistribution}/>
+                </div>
+              )}
+            </div>
 
             <div style={{ marginTop: "20px" }}>
               <div className="form-label"> Financial Goal Amount </div>
@@ -753,57 +753,57 @@ export default function CreateScenario() {
           </div>
         )}
 
-          {/* INVESTMENTS SECTION */}
-          {activeSection === "investments" && (
-            <div>
-              <div className="section-header">Investment Management</div>
+        {/* INVESTMENTS SECTION */}
+        {activeSection === "investments" && (
+          <div>
+            <div className="section-header">Investment Management</div>
 
-              <div>
-                <div className="form-label">Add New Investment</div>
-                <div className="input-row" style={{ marginBottom: "10px" }}>
-                  <select
-                    value={newInvestment.investmentType}
-                    onChange={(e) =>
-                      setNewInvestment({
-                        ...newInvestment,
-                        investmentType: e.target.value,
-                      })
-                    }
-                    className="input-field flex"
-                  >
-                    {investmentTypes.map((type) => (
-                      <option key={type._id} value={type._id}>
-                        {type.name}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    placeholder="Value"
-                    type="number"
-                    value={newInvestment.value}
-                    onChange={(e) =>
-                      setNewInvestment({
-                        ...newInvestment,
-                        value: e.target.value,
-                      })
-                    }
-                    className="input-field flex"
-                  />
-                  <select
-                    value={newInvestment.taxStatus}
-                    onChange={(e) =>
-                      setNewInvestment({
-                        ...newInvestment,
-                        taxStatus: e.target.value,
-                      })
-                    }
-                    className="input-field flex"
-                  >
-                    <option>Non Retirement</option>
-                    <option>Pre Tax Retirement</option>
-                    <option>After Tax Retirement</option>
-                  </select>
-                </div>
+            <div>
+              <div className="form-label">Add New Investment</div>
+              <div className="input-row" style={{ marginBottom: "10px" }}>
+                <select
+                  value={newInvestment.investmentType}
+                  onChange={(e) =>
+                    setNewInvestment({
+                      ...newInvestment,
+                      investmentType: e.target.value,
+                    })
+                  }
+                  className="input-field flex"
+                >
+                  {investmentTypes.map((type) => (
+                    <option key={type._id} value={type._id}>
+                      {type.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  placeholder="Value"
+                  type="number"
+                  value={newInvestment.value}
+                  onChange={(e) =>
+                    setNewInvestment({
+                      ...newInvestment,
+                      value: e.target.value,
+                    })
+                  }
+                  className="input-field flex"
+                />
+                <select
+                  value={newInvestment.taxStatus}
+                  onChange={(e) =>
+                    setNewInvestment({
+                      ...newInvestment,
+                      taxStatus: e.target.value,
+                    })
+                  }
+                  className="input-field flex"
+                >
+                  <option>Non Retirement</option>
+                  <option>Pre Tax Retirement</option>
+                  <option>After Tax Retirement</option>
+                </select>
+              </div>
               <button
                 type="button"
                 onClick={handleAddInvestment}
@@ -825,10 +825,12 @@ export default function CreateScenario() {
                       className="investment-item"
                     >
                       <div>
-                        <strong>
+                      <strong>
                           {investmentTypes.find(
-                            (t) => t._id === investment.investmentType
-                          )?.name || "Unknown Type"}
+                            (t) =>
+                              String(t._id) ===
+                              String(investment.investmentType._id)
+                          )?.name || "Unknown  Type"}
                         </strong>
                         <div>
                           ${investment.value} - {investment.taxStatus}
@@ -878,60 +880,60 @@ export default function CreateScenario() {
           <div>
             <div className="section-header">Financial Strategies</div>
 
-              <div>
-                <div className="form-label">Spending Strategy</div>
-                {discretionaryEvents.map((event, rowIndex) => (
-                  <div key={event._id} style={{ marginBottom: "10px" }}>
-                    <select
+            <div>
+              <div className="form-label">Spending Strategy</div>
+              {discretionaryEvents.map((event, rowIndex) => (
+                <div key={event._id} style={{ marginBottom: "10px" }}>
+                  <select
                       value={spendingStrategy[rowIndex] || ''}
-                      onChange={(e) => {
-                        const updated = [...spendingStrategy];
-                        updated[rowIndex] = e.target.value;
-                        setSpendingStrategy(updated);
-                      }}
-                      className="input-field"
-                    >
-                      <option value="">Select an option</option>
-                      {discretionaryEvents.map((optionEvent) => (
-                        <option key={optionEvent._id} value={optionEvent._id}>
-                          {optionEvent.eventSeriesName}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ))}
-
-                <div className="input-row margin-top">
-                  <input type="number" value={spendingAmount} onChange={(e) => setSpendingAmount(e.target.value)} className="input-field" placeholder = "Initial Limit" />
+                    onChange={(e) => {
+                      const updated = [...spendingStrategy];
+                      updated[rowIndex] = e.target.value;
+                      setSpendingStrategy(updated);
+                    }}
+                    className="input-field"
+                  >
+                    <option value="">Select an option</option>
+                    {discretionaryEvents.map((optionEvent) => (
+                      <option key={optionEvent._id} value={optionEvent._id}>
+                        {optionEvent.eventSeriesName}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-                
-              </div>
+              ))}
 
-              <div className="form-group">
-                <div className="form-label">Withdrawal Strategy</div>
-                {investments.map((investment, index) => (
-                  <div key={investment._id} style={{ marginBottom: "10px" }}>
-                    <select
-                      value={investments[index] || ''}
-                      onChange={(e) => {
-                        const updated = [...investments];
-                        updated[index] = e.target.value;
-                        setInvestments(updated);
-                      }}
-                      className="input-field"
-                    >
-                      <option value="">Select an investment</option>
-                      {investments.map(option => (
-                        <option key={option._id} value={option._id}>
-                          {option.investmentType?.name || "Unamed Investment Type" }
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                ))}
+              <div className="input-row margin-top">
+                  <input type="number" value={spendingAmount} onChange={(e) => setSpendingAmount(e.target.value)} className="input-field" placeholder = "Initial Limit" />
               </div>
+                
             </div>
-          )}
+
+            <div className="form-group">
+              <div className="form-label">Withdrawal Strategy</div>
+              {investments.map((investment, index) => (
+                <div key={investment._id} style={{ marginBottom: "10px" }}>
+                  <select
+                      value={investments[index] || ''}
+                    onChange={(e) => {
+                      const updated = [...investments];
+                      updated[index] = e.target.value;
+                      setInvestments(updated);
+                    }}
+                    className="input-field"
+                  >
+                    <option value="">Select an investment</option>
+                    {investments.map(option => (
+                      <option key={option._id} value={option._id}>
+                          {option.investmentType?.name || "Unamed Investment Type" }
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* SETTINGS SECTION */}
         {activeSection === "settings" && (

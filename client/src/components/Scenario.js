@@ -5,6 +5,7 @@ import "../stylesheets/Scenario.css";
 
 import DistributionSelector, {
   createDistributionState,
+  validateDistributionState
 } from "./DistributionSelector";
 import CreateEventSeries from "./EventSeries";
 
@@ -72,11 +73,11 @@ export default function CreateScenario() {
   const [financialGoal, setFinancialGoal] = useState("");
   const [spouseBirthYear, setSpouseBirthYear] = useState("");
   const [isMarried, setIsMarried] = useState(false);
-  const [userLifeExpectancy, setUserLifeExpectancy] = useState(false);
-  const [userLifeExpectancyValue, setUserLifeExpectancyValue] = useState("");
-  const [spouseLifeExpectancy, setSpouseLifeExpectancy] = useState(false);
-  const [spouseLifeExpectancyValue, setSpouseLifeExpectancyValue] =
-    useState("");
+  // const [userLifeExpectancy, setUserLifeExpectancy] = useState(false);
+  // const [userLifeExpectancyValue, setUserLifeExpectancyValue] = useState("");
+  // const [spouseLifeExpectancy, setSpouseLifeExpectancy] = useState(false);
+  // const [spouseLifeExpectancyValue, setSpouseLifeExpectancyValue] =
+  //   useState("");
   const [fixedInflationAssumption, setFixedInflationAssumption] =
     useState(false);
   const [inflationPercentage, setInflationPercentage] = useState("");
@@ -88,6 +89,9 @@ export default function CreateScenario() {
   const [stateTaxData, setStateTaxData] = useState(null);
   const [taxBrackets, setTaxBrackets] = useState(null);
   const [selectedState, setSelectedState] = useState("");
+
+  const lifeExpectancyDistribution = createDistributionState();
+  const spouseLifeExpectancyDistribution = createDistributionState();
 
   // Handle YAML file upload
   const handleYamlFileUpload = (event) => {
@@ -419,21 +423,9 @@ export default function CreateScenario() {
       return;
     }
 
-    if (userLifeExpectancy) {
-      const age = parseInt(userLifeExpectancyValue);
-      if (isNaN(age) || age < 0 || age > 120) {
-        alert("Please enter a valid life expectancy age");
-        return;
-      }
-
-      if (
-        parseInt(userLifeExpectancyValue) <
-        currentYear - parseInt(birthYear)
-      ) {
-        alert("Life expectancy cannot be less than current age");
-        return;
-      }
-    }
+    // if (!validateDistributionState(lifeExpectancyDistribution, 0, 120, "Please enter a valid life expectancy")) {
+    //   return;
+    // }
 
     if (isMarried) {
       if (!spouseBirthYear) {
@@ -448,21 +440,9 @@ export default function CreateScenario() {
         return;
       }
 
-      if (spouseLifeExpectancy) {
-        const age = parseInt(spouseLifeExpectancyValue);
-        if (isNaN(age) || age < 0 || age > 120) {
-          alert("Please enter a valid spouse life expectancy age");
-          return;
-        }
-
-        if (
-          parseInt(spouseLifeExpectancyValue) <
-          currentYear - parseInt(spouseBirthYear)
-        ) {
-          alert("Spouse life expectancy cannot be less than current age");
-          return;
-        }
-      }
+      // if (!validateDistributionState(spouseLifeExpectancyDistribution, 0, 120, "Please enter a valid life expectancy")) {
+      //   return;
+      // }
     }
     if (yamlError) {
       alert(
@@ -507,19 +487,46 @@ export default function CreateScenario() {
         rothEndAge: rothEnabled ? parseInt(rothEndAge) || 0 : undefined,
       };
 
-      if (userLifeExpectancy && userLifeExpectancyValue) {
+      if (lifeExpectancyDistribution.type === "Fixed Value") {
         scenarioData.lifeExpectancy = {
           type: "fixed",
-          value: parseInt(userLifeExpectancyValue),
-        };
+          value: lifeExpectancyDistribution.fixedValue
+        }
+      } else if (lifeExpectancyDistribution.type === "Normal Distribution") {
+        scenarioData.lifeExpectancy = {
+          type: "normal",
+          mean: lifeExpectancyDistribution.normalMean,
+          stdev: lifeExpectancyDistribution.normalVariance
+        }
+
+      } else if (lifeExpectancyDistribution.type === "Uniform Distribution") {
+        scenarioData.lifeExpectancy = {
+          type: "uniform",
+          lower: lifeExpectancyDistribution.uniformStart,
+          upper: lifeExpectancyDistribution.uniformEnd
+        }
       }
+
       if (isMarried) {
         scenarioData.spouseBirthYear = parseInt(spouseBirthYear);
-        if (spouseLifeExpectancy && spouseLifeExpectancyValue) {
-          scenarioData.spouseLifeExpectancy = {
+        if (spouseLifeExpectancyDistribution.type === "Fixed Value") {
+          spouseLifeExpectancy = {
             type: "fixed",
-            value: parseInt(spouseLifeExpectancyValue),
-          };
+            value: spouseLifeExpectancyDistribution.fixedValue
+          }
+        } else if (spouseLifeExpectancyDistribution.type === "Normal Distribution") {
+          scenarioData.spouseLifeExpectancy = {
+            type: "normal",
+            mean: spouseLifeExpectancyDistribution.normalMean,
+            stdev: spouseLifeExpectancyDistribution.normalVariance
+          }
+
+        } else if (spouseLifeExpectancyDistribution.type === "Uniform Distribution") {
+          scenarioData.spouseLifeExpectancy = {
+            type: "uniform",
+            lower: spouseLifeExpectancyDistribution.uniformStart,
+            upper: spouseLifeExpectancyDistribution.uniformEnd
+          }
         }
       }
       if (fixedInflationAssumption && inflationPercentage) {
@@ -663,89 +670,38 @@ export default function CreateScenario() {
               />
             </div>
 
-            <div style={{ marginTop: "20px" }}>
-              <div className="form-label">Life Expectancy</div>
-              <div className="form-group">
-                <select
-                  onChange={(e) =>
-                    setUserLifeExpectancy(e.target.value === "Fixed Value")
-                  }
-                  className="input-field"
-                >
-                  <option>Uniform Distribution</option>
-                  <option>Normal Distribution</option>
-                  <option>Fixed Value</option>
-                </select>
-
-                {userLifeExpectancy && (
-                  <>
-                    <label> Age </label>
-                    <input
-                      value={userLifeExpectancyValue}
-                      onChange={(e) =>
-                        setUserLifeExpectancyValue(e.target.value)
-                      }
-                      placeholder="Age"
-                      className="input-field"
-                    />
-                  </>
-                )}
+            <div style = {{marginTop: "20px"}}>
+                <div className="form-label">Life Expectancy</div>
+                <DistributionSelector state={lifeExpectancyDistribution} />
               </div>
-            </div>
 
-            <div style={{ marginTop: "20px" }}>
-              <div className="form-label">Marital Status</div>
-              <div className="form-group">
-                <select
-                  onChange={(e) => {
-                    setIsMarried(e.target.value === "Married");
-                  }}
-                  className="input-field"
-                >
-                  <option>Single</option>
-                  <option>Married</option>
-                </select>
-                {isMarried && (
-                  <div
-                    className="input-row"
-                    style={{ marginTop: "8px", flex: 1 }}
+              <div style = {{marginTop: "20px"}}>
+                <div className="form-label">Marital Status</div>
+                <div className="form-group">
+                  <select
+                    onChange={(e) => {
+                      setIsMarried(e.target.value === "Married");
+                    }}
+                    className="input-field"
                   >
-                    <label>Spouse's Year of Birth</label>
-                    <input
-                      placeholder="Spouse's Year of Birth"
-                      value={spouseBirthYear}
-                      onChange={(e) => setSpouseBirthYear(e.target.value)}
-                      className="input-field flex"
-                    />
-                    <select
-                      onChange={(e) =>
-                        setSpouseLifeExpectancy(
-                          e.target.value === "Fixed Value"
-                        )
-                      }
-                      className="input-field flex"
-                    >
-                      <option>Uniform Distribution</option>
-                      <option>Normal Distribution</option>
-                      <option>Fixed Value</option>
-                    </select>
-                    {spouseLifeExpectancy && (
-                      <>
-                        <label>Spouse Life Expectancy</label>
-                        <input
-                          placeholder="Spouse Life Expectancy"
-                          value={spouseLifeExpectancyValue}
-                          onChange={(e) =>
-                            setSpouseLifeExpectancyValue(e.target.value)
-                          }
-                          className="input-field flex"
-                        />
-                      </>
-                    )}
-                  </div>
-                )}
+                    <option>Single</option>
+                    <option>Married</option>
+                  </select>
+                </div>
+                {isMarried && (
+                    <div>
+                      <div className="form-label">Spouse's Year of Birth</div>
+                      <input
+                        placeholder="Spouse's Year of Birth"
+                        value={spouseBirthYear}
+                        onChange={(e) => setSpouseBirthYear(e.target.value)}
+                        className="input-field flex"
+                      />
+                      <div className="form-label">Spouse's Life Expectancy</div>
+                      <DistributionSelector state={spouseLifeExpectancyDistribution}/>
+                    </div>
+                  )}
               </div>
-            </div>
 
             <div style={{ marginTop: "20px" }}>
               <div className="form-label"> Financial Goal Amount </div>
@@ -797,57 +753,57 @@ export default function CreateScenario() {
           </div>
         )}
 
-        {/* INVESTMENTS SECTION */}
-        {activeSection === "investments" && (
-          <div>
-            <div className="section-header">Investment Management</div>
-
+          {/* INVESTMENTS SECTION */}
+          {activeSection === "investments" && (
             <div>
-              <div className="form-label">Add New Investment</div>
-              <div className="input-row" style={{ marginBottom: "10px" }}>
-                <select
-                  value={newInvestment.investmentType}
-                  onChange={(e) =>
-                    setNewInvestment({
-                      ...newInvestment,
-                      investmentType: e.target.value,
-                    })
-                  }
-                  className="input-field flex"
-                >
-                  {investmentTypes.map((type) => (
-                    <option key={type._id} value={type._id}>
-                      {type.name}
-                    </option>
-                  ))}
-                </select>
-                <input
-                  placeholder="Value"
-                  type="number"
-                  value={newInvestment.value}
-                  onChange={(e) =>
-                    setNewInvestment({
-                      ...newInvestment,
-                      value: e.target.value,
-                    })
-                  }
-                  className="input-field flex"
-                />
-                <select
-                  value={newInvestment.taxStatus}
-                  onChange={(e) =>
-                    setNewInvestment({
-                      ...newInvestment,
-                      taxStatus: e.target.value,
-                    })
-                  }
-                  className="input-field flex"
-                >
-                  <option>Non Tax Retirement</option>
-                  <option>Pre Tax Retirement</option>
-                  <option>After Tax Retirement</option>
-                </select>
-              </div>
+              <div className="section-header">Investment Management</div>
+
+              <div>
+                <div className="form-label">Add New Investment</div>
+                <div className="input-row" style={{ marginBottom: "10px" }}>
+                  <select
+                    value={newInvestment.investmentType}
+                    onChange={(e) =>
+                      setNewInvestment({
+                        ...newInvestment,
+                        investmentType: e.target.value,
+                      })
+                    }
+                    className="input-field flex"
+                  >
+                    {investmentTypes.map((type) => (
+                      <option key={type._id} value={type._id}>
+                        {type.name}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    placeholder="Value"
+                    type="number"
+                    value={newInvestment.value}
+                    onChange={(e) =>
+                      setNewInvestment({
+                        ...newInvestment,
+                        value: e.target.value,
+                      })
+                    }
+                    className="input-field flex"
+                  />
+                  <select
+                    value={newInvestment.taxStatus}
+                    onChange={(e) =>
+                      setNewInvestment({
+                        ...newInvestment,
+                        taxStatus: e.target.value,
+                      })
+                    }
+                    className="input-field flex"
+                  >
+                    <option>Non Retirement</option>
+                    <option>Pre Tax Retirement</option>
+                    <option>After Tax Retirement</option>
+                  </select>
+                </div>
               <button
                 type="button"
                 onClick={handleAddInvestment}

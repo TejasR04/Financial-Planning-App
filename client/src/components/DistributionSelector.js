@@ -1,6 +1,27 @@
 import React, { useState } from "react";
 import "../stylesheets/DistributionSelector.css";
 
+export function validateDistributionState(state, min, max, message) {
+    let isInputValid = false;
+    if (state.type === "Fixed Value") {
+        isInputValid = !isNaN(state.fixedValue) 
+            && state.fixedValue >= min && state.fixedValue <= max;
+    } else if (state.type === "Uniform Distribution") {
+        isInputValid = !isNaN(state.uniformStart) && !isNaN(state.uniformEnd) 
+            && state.uniformStart >= min && state.uniformEnd <= max 
+            && state.uniformStart < state.uniformEnd;
+    } else if (state.type === "Normal Distribution") {
+        isInputValid = !isNaN(state.normalMean) && !isNaN(state.normalStdDev) 
+            && state.normalStdDev > 0 
+            && (state.normalMean - 2*state.normalStdDev) >= min
+            && (state.normalMean + 2*state.normalStdDev) <= max;
+    }
+    if (!isInputValid) {
+        alert(message);
+    }
+    return isInputValid;
+}
+
 export function createDistributionState() {
   const [type, setType] = useState("Fixed Value");
   const [fixedValue, setFixedValue] = useState(0);
@@ -31,13 +52,7 @@ export default function DistributionSelector({ state, props }) {
       <div className="distribution-selector-container">
         <select
           value={state.type}
-          onChange={(e) => {
-            state.setType(e.target.value);
-            props.setNewEventSeries({
-              ...props.newEventSeries,
-              type: e.target.value,
-            });
-          }}
+          onChange={(e) => {state.setType(e.target.value);}}
           className="distribution-selector-control"
         >
           <option>Uniform Distribution</option>
@@ -50,6 +65,7 @@ export default function DistributionSelector({ state, props }) {
             placeholder="Value"
             onChange={(e) => state.setFixedValue(e.target.value)}
             className="distribution-selector-control"
+            type="number"
           />
         )}
 
@@ -59,11 +75,13 @@ export default function DistributionSelector({ state, props }) {
               placeholder="Mean"
               onChange={(e) => state.setNormalMean(e.target.value)}
               className="distribution-selector-control"
+              type="number"
             />
             <input
               placeholder="Variance"
               onChange={(e) => state.setNormalVariance(e.target.value)}
               className="distribution-selector-control"
+              type="number"
             />
           </div>
         )}
@@ -74,11 +92,13 @@ export default function DistributionSelector({ state, props }) {
               placeholder="Start"
               onChange={(e) => state.setUniformStart(e.target.value)}
               className="distribution-selector-control"
+              type="number"
             />
             <input
               placeholder="End"
               onChange={(e) => state.setUniformEnd(e.target.value)}
               className="distribution-selector-control"
+              type="number"
             />
           </div>
         )}

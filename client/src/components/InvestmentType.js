@@ -28,7 +28,6 @@ export default function CreateInvestmentType() {
     const returnLowerRef = useRef();
     const returnUpperRef = useRef();
 
-
     const handleInvestmentType = async () => {
         let expectedAnnualIncome = {};
 
@@ -90,16 +89,12 @@ export default function CreateInvestmentType() {
         }
 
         try {
-            if (!nameRef.current.value || !descriptionRef.current.value || 
-                !expenseRatioRef.current.value || 
-                (fixedAnnualIncome && !annualIncomeRef.current.value) || 
-                (fixedAnnualReturn && !annualReturnRef.current.value)) {
+            if (!nameRef.current.value || !descriptionRef.current.value || !expenseRatioRef.current.value || (fixedAnnualIncome && !annualIncomeRef.current.value) || (fixedAnnualReturn && !annualReturnRef.current.value)) {
                 alert("Please fill in all required fields");
                 return;
             }
 
             let investmentType = null;
-            console.log("Test");
             const response = await axios.post("/test/InvestmentType", {
                 name: nameRef.current.value,
                 description: descriptionRef.current.value,

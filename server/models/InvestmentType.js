@@ -17,4 +17,5 @@ const InvestmentTypeSchema = new mongoose.Schema({
     taxability: {type: Boolean, required: true},
 });
 
+delete mongoose.connection.models["InvestmentType"];
 module.exports = mongoose.model("InvestmentType", InvestmentTypeSchema);

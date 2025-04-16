@@ -1,6 +1,7 @@
 const mongoose = require("mongoose");
 const DistributionSchema = require("./Distribution");
 const InvestmentSchema = require("./Investment");
+const EventSeriesSchema = require("./EventSeries");
 
 const ScenarioSchema = new mongoose.Schema({
   // TODO: Users
@@ -22,19 +23,19 @@ const ScenarioSchema = new mongoose.Schema({
   investmentTypes: [
     { type: mongoose.Schema.Types.ObjectId, ref: "InvestmentType" },
   ],
-  investments: [{ type: mongoose.Schema.Types.ObjectId, ref: "Investment" }],
-  eventSeries: [{ type: mongoose.Schema.Types.ObjectId, ref: "EventSeries" }],
+  investments: [{type: InvestmentSchema}],
+  eventSeries: [{type: EventSeriesSchema}],
 
   // TODO: Spending/Withdrawl strategies
 
   inflationAssumption: { type: DistributionSchema },
-  rmdStrategy: [{ type: Number }],
+  rmdStrategy: [{ type: String }],
   rothConversionOpt: { type: Boolean, default: false },
   rothMaxConversion: { type: Number },
   rothTaxBracket: { type: String },
   rothStartAge: { type: Number },
   rothEndAge: { type: Number },
-  rothConversionStrategy: [{ type: mongoose.Schema.Types.ObjectId, ref: "Investment" }],
+  rothConversionStrategy: [{ type: String }],
 
   afterTaxContributionLimit: { type: Number },
   createdAt: { type: Date, default: Date.now },

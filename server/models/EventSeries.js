@@ -7,7 +7,7 @@ const EventSeriesSchema = new mongoose.Schema({
     start: {type: Object, required: true},
     duration: {type: Object, required: true}, 
     type: {type: String, enum: ["IncomeEventSeries", "ExpenseEventSeries", "InvestEventSeries", "RebalanceEventSeries"], required: true}, 
-    specifications: {type: mongoose.Schema.Types.ObjectId, refPath: 'type', required: true}
+    specifications: {type: mongoose.Schema.Types.Mixed, refPath: 'type', required: true}
 });
 
 module.exports = mongoose.model("EventSeries", EventSeriesSchema);

@@ -2,7 +2,7 @@ const mongoose = require('mongoose')
 
 const InvestEventSeriesSchema = new mongoose.Schema({
     isGlidePath: {type: Boolean, required: true},
-    strategy: [{type: mongoose.Schema.Types.ObjectId, ref: 'Investment', required: true}],
+    strategy: [{type: String, required: true}],
     fixedPercentages: [{type: Number, required: false}], 
     glidePathStart: [{type: Number, required: false}], 
     glidePathEnd: [{type: Number, required: false}], 

@@ -6,5 +6,10 @@
     "express": "^4.21.2",
     "jwt-decode": "^4.0.0",
     "mongoose": "^8.12.2"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.3.0",
+    "jest": "^29.7.0"
   }
 }

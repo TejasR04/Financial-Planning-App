@@ -195,20 +195,46 @@ export default function UpdateScenario() {
           setSpouseBirthYear(scenarioData.spouseBirthYear.toString());
         }
 
-        // Handle life expectancy
         if (scenarioData.lifeExpectancy) {
-          setUserLifeExpectancy(true);
-          setUserLifeExpectancyValue(
-            scenarioData.lifeExpectancy.value.toString()
-          );
+          const le = scenarioData.lifeExpectancy;
+          if (le.type === "fixed") {
+            lifeExpectancyDistribution.setType("Fixed Value");
+            lifeExpectancyDistribution.setFixedValue(String(le.value || ""));
+          } else if (le.type === "normal") {
+            lifeExpectancyDistribution.setType("Normal Distribution");
+            lifeExpectancyDistribution.setNormalMean(String(le.mean || ""));
+            lifeExpectancyDistribution.setNormalVariance(String(le.stdev || "")); // Assuming stdev maps to variance in UI state
+          } else if (le.type === "uniform") {
+            lifeExpectancyDistribution.setType("Uniform Distribution");
+            lifeExpectancyDistribution.setUniformStart(String(le.lower || ""));
+            lifeExpectancyDistribution.setUniformEnd(String(le.upper || ""));
+          }
         }
 
-        // Handle spouse life expectancy
         if (scenarioData.spouseLifeExpectancy) {
-          setSpouseLifeExpectancy(true);
-          setSpouseLifeExpectancyValue(
-            scenarioData.spouseLifeExpectancy.value.toString()
-          );
+          const sle = scenarioData.spouseLifeExpectancy;
+          if (sle.type === "fixed") {
+            spouseLifeExpectancyDistribution.setType("Fixed Value");
+            spouseLifeExpectancyDistribution.setFixedValue(
+              String(sle.value || "")
+            );
+          } else if (sle.type === "normal") {
+            spouseLifeExpectancyDistribution.setType("Normal Distribution");
+            spouseLifeExpectancyDistribution.setNormalMean(
+              String(sle.mean || "")
+            );
+            spouseLifeExpectancyDistribution.setNormalVariance(
+              String(sle.stdev || "")
+            ); // Assuming stdev maps to variance in UI state
+          } else if (sle.type === "uniform") {
+            spouseLifeExpectancyDistribution.setType("Uniform Distribution");
+            spouseLifeExpectancyDistribution.setUniformStart(
+              String(sle.lower || "")
+            );
+            spouseLifeExpectancyDistribution.setUniformEnd(
+              String(sle.upper || "")
+            );
+          }
         }
 
         // Handle inflation assumption
@@ -644,19 +670,49 @@ export default function UpdateScenario() {
         rothEndAge: rothEnabled ? parseInt(rothEndAge) || 0 : undefined,
       };
 
-      if (userLifeExpectancy && userLifeExpectancyValue) {
+      if (lifeExpectancyDistribution.type === "Fixed Value") {
         scenarioData.lifeExpectancy = {
           type: "fixed",
-          value: parseInt(userLifeExpectancyValue),
+          value: parseFloat(lifeExpectancyDistribution.fixedValue) || 0,
+        };
+      } else if (lifeExpectancyDistribution.type === "Normal Distribution") {
+        scenarioData.lifeExpectancy = {
+          type: "normal",
+          mean: parseFloat(lifeExpectancyDistribution.normalMean) || 0,
+          stdev: parseFloat(lifeExpectancyDistribution.normalVariance) || 0, // Map variance back to stdev if needed by backend
+        };
+      } else if (lifeExpectancyDistribution.type === "Uniform Distribution") {
+        scenarioData.lifeExpectancy = {
+          type: "uniform",
+          lower: parseFloat(lifeExpectancyDistribution.uniformStart) || 0,
+          upper: parseFloat(lifeExpectancyDistribution.uniformEnd) || 0,
         };
       }
 
       if (isMarried) {
         scenarioData.spouseBirthYear = parseInt(spouseBirthYear);
-        if (spouseLifeExpectancy && spouseLifeExpectancyValue) {
+        if (spouseLifeExpectancyDistribution.type === "Fixed Value") {
           scenarioData.spouseLifeExpectancy = {
             type: "fixed",
-            value: parseInt(spouseLifeExpectancyValue),
+            value: parseFloat(spouseLifeExpectancyDistribution.fixedValue) || 0,
+          };
+        } else if (
+          spouseLifeExpectancyDistribution.type === "Normal Distribution"
+        ) {
+          scenarioData.spouseLifeExpectancy = {
+            type: "normal",
+            mean: parseFloat(spouseLifeExpectancyDistribution.normalMean) || 0,
+            stdev:
+              parseFloat(spouseLifeExpectancyDistribution.normalVariance) || 0, // Map variance back to stdev if needed by backend
+          };
+        } else if (
+          spouseLifeExpectancyDistribution.type === "Uniform Distribution"
+        ) {
+          scenarioData.spouseLifeExpectancy = {
+            type: "uniform",
+            lower:
+              parseFloat(spouseLifeExpectancyDistribution.uniformStart) || 0,
+            upper: parseFloat(spouseLifeExpectancyDistribution.uniformEnd) || 0,
           };
         }
       }

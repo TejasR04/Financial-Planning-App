@@ -34,40 +34,58 @@ export default function CreateInvestmentType() {
 
         if (incomeType === "fixed") {
             expectedAnnualIncome = {
-                type: "fixed",
-                value: parseFloat(incomeValueRef.current.value)
+                value: {
+                    type: "fixed",
+                    value: parseFloat(incomeValueRef.current.value),
+                },
+                metric: "percent"
             };
         } else if (incomeType === "normal") {
             expectedAnnualIncome = {
-                type: "normal",
-                mean: parseFloat(incomeMeanRef.current.value),
-                stdev: parseFloat(incomeStdevRef.current.value)
+                value: {
+                    type: "normal",
+                    mean: parseFloat(incomeMeanRef.current.value),
+                    stdev: parseFloat(incomeStdevRef.current.value),
+                },
+                metric: "percent"
             };
         } else if (incomeType === "uniform") {
             expectedAnnualIncome = {
-                type: "uniform",
-                lower: parseFloat(incomeLowerRef.current.value),
-                upper: parseFloat(incomeUpperRef.current.value)
+                value: {
+                    type: "uniform",
+                    lower: parseFloat(incomeLowerRef.current.value),
+                    upper: parseFloat(incomeUpperRef.current.value),
+                },
+                metric: "percent"
             };
         }
 
         let expectedAnnualReturn = {};
         if (returnType === "fixed") {
             expectedAnnualReturn = {
-                type: "fixed",
-                value: parseFloat(returnValueRef.current.value),
+                value: {
+                    type: "fixed",
+                    value: parseFloat(returnValueRef.current.value),
+                },
+                metric: "percent"
             };
         } else if (returnType === "normal") {
             expectedAnnualReturn = {
-                type: "normal",
-                mean: parseFloat(returnMeanRef.current.value),
-                stdev: parseFloat(returnStdevRef.current.value),
+                value: {
+                    type: "normal",
+                    mean: parseFloat(returnMeanRef.current.value),
+                    stdev: parseFloat(returnStdevRef.current.value),
+                },
+                metric: "percent"
             };
         } else if (returnType === "uniform") {
             expectedAnnualReturn = {
-                type: "uniform",
-                lower: parseFloat(returnLowerRef.current.value),
-                upper: parseFloat(returnUpperRef.current.value),
+                value: {
+                    type: "uniform",
+                    lower: parseFloat(returnLowerRef.current.value),
+                    upper: parseFloat(returnUpperRef.current.value),
+                },
+                metric: "percent"
             };
         }
 

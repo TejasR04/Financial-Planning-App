@@ -303,6 +303,13 @@ export default function UpdateScenario() {
     fetchInvestmentTypes();
   }, []);
 
+  useEffect(() => {
+    if (investments.length > 0 && investmentTypes.length > 0) {
+      console.log("Available investment types:", investmentTypes.map(t => ({id: String(t._id), name: t.name})));
+      console.log("Investment types being looked up:", investments.map(inv => String(inv.investmentType)));
+    }
+  }, [investments, investmentTypes]);
+
   // Handle YAML file upload
   const handleYamlFileUpload = (event) => {
     const file = event.target.files[0];
@@ -598,17 +605,33 @@ export default function UpdateScenario() {
     }
 
     try {
+      // Step 1: Create Investment documents for each investment
+      const investmentPromises = investments.map(async (inv) => {
+        // If it's an existing investment with an _id, just use that
+        if (inv._id && typeof inv._id === 'string') {
+          return inv._id;
+        }
+        
+        // Otherwise create a new Investment document
+        const response = await axios.post("http://localhost:8000/test/Investment", {
+          investmentType: inv.investmentType,
+          value: parseFloat(inv.value),
+          taxStatus: inv.taxStatus,
+        });
+        
+        return response.data._id;
+      });
+      
+      const investmentIds = await Promise.all(investmentPromises);
+      
+      // Step 2: Update the Scenario with just the investment IDs
       const scenarioData = {
         name,
         maritalStatus: isMarried ? "married" : "single",
         birthYear: parseInt(birthYear),
         financialGoal: parseInt(financialGoal),
         residenceState: selectedState,
-        investments: investments.map((inv) => ({
-          investmentType: inv.investmentType,
-          value: parseFloat(inv.value),
-          taxStatus: inv.taxStatus,
-        })),
+        investments: investmentIds, // Now using IDs instead of objects
         eventSeries: eventSeries.map((series) => series._id),
         rothConversionOpt: rothEnabled,
         rothMaxConversion: rothEnabled
@@ -967,7 +990,7 @@ export default function UpdateScenario() {
                       <div>
                         <strong>
                           {investmentTypes.find(
-                            (t) => t._id === investment.investmentType
+                            (t) => String(t._id) === String(investment.investmentType)
                           )?.name || "Unknown Type"}
                         </strong>
                         <div>

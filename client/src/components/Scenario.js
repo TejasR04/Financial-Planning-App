@@ -375,7 +375,7 @@ export default function CreateScenario() {
     };
 
     fetchInvestmentTypes();
-  });
+  }, []);
 
   // Handle adding a new investment
   const handleAddInvestment = () => {
@@ -576,19 +576,7 @@ export default function CreateScenario() {
       getDiscretionaryExpenses();
     }, []);
 
-    useEffect(() => {
-      const getInvestments = async () => {
-        try {
-          console.log("Fetching investments...")
-          const investmentResponse = await axios.get("/test/Investment");
-          console.log("Investment Response: ", investmentResponse.data);
-          setInvestments(investmentResponse.data);
-        } catch (error) {
-          console.error("Error fetching investments:", error);
-        }
-      };
-      getInvestments();
-    }, []);
+   
 
   // TP: Used Github Copilot to help with formatting of code below and errors we were running into
   // Prompt was "format the return statement with our css file and fix event series issues"

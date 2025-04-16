@@ -8,11 +8,11 @@ const InvestmentTypeSchema = new mongoose.Schema({
     expenseRatio: {type: Number, required: true}, 
     expectedAnnualIncome: {
         value: {type: DistributionSchema, required: true},
-        type: {type: String, enum: ["fixed", "percent"], required: true}
+        metric: {type: String, enum: ["fixed", "percent"], required: true}
     },  
     expectedAnnualReturn: {
         value: {type: DistributionSchema, required: true},
-        type: {type: String, enum: ["fixed", "percent"], required: true}
+        metric: {type: String, enum: ["fixed", "percent"], required: true}
     }, 
     taxability: {type: Boolean, required: true},
 });

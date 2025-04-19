@@ -365,7 +365,7 @@ export default function CreateScenario() {
     const [spendingPercentage, setSpendingPercentage] = useState('');
     const [spendingFloor, setSpendingFloor] = useState('');
     const [spendingCeiling, setSpendingCeiling] = useState('');
-    const [withdrawalStrategy, setWithdrawalStrategy] = useState('proportional');
+  const [withdrawalStrategy, setWithdrawalStrategy] = useState([]);
   const [discretionaryEvents, setDiscretionaryEvents] = useState([]);
 
   // RMD Settings
@@ -378,6 +378,11 @@ export default function CreateScenario() {
     const [rothStartAge, setRothStartAge] = useState('');
     const [rothEndAge, setRothEndAge] = useState('');
 
+
+  useEffect(() => {
+    setWithdrawalStrategy(investments.map(inv => inv.id));
+  }, [investments]);
+  
   // Get investment types **NOT IMPLEMENTED IN SERVER**
   useEffect(() => {
     const fetchInvestmentTypes = async () => {
@@ -492,6 +497,7 @@ export default function CreateScenario() {
         residenceState: selectedState,
         investments: embeddedInvestmentsData,
         eventSeries: eventSeries.map((series) => series._id),
+        withdrawalStrategy: withdrawalStrategy,
         rothConversionStrategy: rothConversionStrategyState || [],
         rmdStrategy: rmdStrategyState || [],
         rothConversionOpt: rothEnabled,
@@ -1002,27 +1008,44 @@ export default function CreateScenario() {
 
             <div className="form-group">
               <div className="form-label">Withdrawal Strategy</div>
-              {investments.map((investment, index) => (
-                <div key={investment.id} style={{ marginBottom: "10px" }}>
-                  <select
-                    value={investments[index] || ""}
-                    onChange={(e) => {
-                      const updated = [...investments];
-                      updated[index] = e.target.value;
-                      setInvestments(updated);
-                    }}
-                    className="input-field"
-                  >
-                    <option value="">Select an investment</option>
-                    {investments.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.investmentType?.name ||
-                          "Unnamed Investment Type"}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
+              {investments.length > 0 ? (
+                withdrawalStrategy.map((selectedInvId, index) => (
+                  <div key={`withdrawal-pos-${index}`} style={{ marginBottom: "10px" }}>
+                    <label className="form-label">Priority {index + 1}:</label>
+                    <select
+                      value={selectedInvId || ""}
+                      onChange={(e) => {
+                        const newOrder = [...withdrawalStrategy];
+                        const newInvId = e.target.value;
+                        const existingIndex = newOrder.findIndex(id => id === newInvId);
+                        if (existingIndex !== -1 && existingIndex !== index) {
+                           const currentIdAtTargetIndex = newOrder[index];
+                           newOrder[index] = newInvId; 
+                           newOrder[existingIndex] = currentIdAtTargetIndex;
+                        } else {
+                           newOrder[index] = newInvId;
+                        }
+                        setWithdrawalStrategy(newOrder);
+                      }}
+                      className="input-field"
+                    >
+                      <option value="">-- Select Investment --</option>
+                      {investments.map((invOption) => {
+                        const typeName = investmentTypes.find(
+                          (t) => String(t._id) === String(invOption.investmentType)
+                        )?.name;
+                        return (
+                          <option key={invOption.id} value={invOption.id}>
+                            {typeName || "Unknown Type"} (${invOption.value} - {invOption.taxStatus})
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                ))
+              ) : (
+                 <p>Add investments to set the withdrawal order.</p>
+              )}
             </div>
           </div>
         )}

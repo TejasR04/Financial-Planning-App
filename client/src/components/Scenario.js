@@ -413,11 +413,6 @@ export default function CreateScenario() {
     }
 
     setInvestments([...investments, { ...newInvestment, id: Date.now() }]);
-    setNewInvestment({
-      investmentType: investmentTypes.length > 0 ? investmentTypes[0]._id : "",
-      value: "",
-      taxStatus: "Non Tax Retirement",
-    });
   };
 
   // Handle removing an investment
@@ -920,9 +915,9 @@ export default function CreateScenario() {
                       <strong>
                           {investmentTypes.find(
                             (t) =>
-                              String(t.id) ===
-                              String(investment.investmentType.id)
-                          )?.name || "Unknown  Type"}
+                              String(t._id) ===
+                              String(investment.investmentType)
+                          )?.name || "Unknown Type"}
                         </strong>
                         <div>
                           ${investment.value} - {investment.taxStatus}

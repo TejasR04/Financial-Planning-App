@@ -99,6 +99,7 @@
 }
 
 .investment-list {
+  text-align:left;
   border: 1px solid #eee;
   border-radius: 8px;
   padding: 10px;

@@ -1,0 +1,68 @@
+/* 
+    USED AI TO GENERATE THIS STYLESHEET (EDITED LATER)
+*/
+/* Radio button group styling */
+.radio-group {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    justify-content: center;
+    margin: 10px 0;
+  }
+  
+  /* Radio container styling */
+  .radio-container {
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    user-select: none;
+  }
+  
+  /* Style the radio input */
+  .radio-container input[type="radio"] {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid #ccc;
+    border-radius: 50%;
+    margin-right: 8px;
+    transition: all 0.2s ease;
+    outline: none;
+    position: relative;
+  }
+  
+  /* Style the checked state */
+  .radio-container input[type="radio"]:checked {
+    border-color: #3b82f6;
+    background-color: white;
+  }
+  
+  /* Create the inner circle for checked state */
+  .radio-container input[type="radio"]:checked::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background-color: #3b82f6;
+  }
+  
+  /* Hover state */
+  .radio-container input[type="radio"]:hover {
+    border-color: #93c5fd;
+  }
+  
+  /* Label styling */
+  .radio-label {
+    font-size: 14px;
+    color: #4b5563;
+  }
+  
+  /* When parent label is hovered */
+  .radio-container:hover .radio-label {
+    color: #1f2937;
+  }

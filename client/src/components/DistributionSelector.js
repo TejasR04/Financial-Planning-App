@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import "../stylesheets/DistributionSelector.css";
 
-export function validateDistributionState(state, min, max, message) {
+export function validateDistributionState(state, message, min=-10000, max=10000) {
     let isInputValid = false;
     if (state.type === "Fixed Value") {
         isInputValid = !isNaN(state.fixedValue) 
@@ -44,6 +44,28 @@ export function createDistributionState() {
     normalMean,
     normalStdDev,
   };
+}
+
+export function distributionStateToObject(state) {
+  if (state.type === "Fixed Value") {
+    return {
+      type: "fixed",
+      value: state.fixedValue
+    }
+  } else if (state.type === "Normal Distribution") {
+    return {
+      type: "normal",
+      mean: state.normalMean,
+      stdev: state.normalStdDev
+    }
+
+  } else if (state.type === "Uniform Distribution") {
+    return {
+      type: "uniform",
+      lower: state.uniformStart,
+      upper: state.uniformEnd
+    }
+  }
 }
 
 export default function DistributionSelector({ state, props }) {

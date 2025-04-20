@@ -78,9 +78,9 @@ export default function CreateScenario() {
   // const [spouseLifeExpectancy, setSpouseLifeExpectancy] = useState(false);
   // const [spouseLifeExpectancyValue, setSpouseLifeExpectancyValue] =
   //   useState("");
-  const [fixedInflationAssumption, setFixedInflationAssumption] =
-    useState(false);
-  const [inflationPercentage, setInflationPercentage] = useState("");
+  // const [fixedInflationAssumption, setFixedInflationAssumption] =
+  //   useState(false);
+  // const [inflationPercentage, setInflationPercentage] = useState("");
   const [rothEnabled, setRothEnabled] = useState(false);
   const [activeSection, setActiveSection] = useState("basic");
   const [yamlFile, setYamlFile] = useState(null);

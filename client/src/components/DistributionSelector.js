@@ -28,7 +28,7 @@ export function createDistributionState() {
   const [uniformStart, setUniformStart] = useState(0);
   const [uniformEnd, setUniformEnd] = useState(1);
   const [normalMean, setNormalMean] = useState(0);
-  const [normalVariance, setNormalVariance] = useState(1);
+  const [normalStdDev, setnormalStdDev] = useState(1);
 
   return {
     setType,
@@ -36,13 +36,13 @@ export function createDistributionState() {
     setUniformStart,
     setUniformEnd,
     setNormalMean,
-    setNormalVariance,
+    setnormalStdDev,
     type,
     fixedValue,
     uniformStart,
     uniformEnd,
     normalMean,
-    normalVariance,
+    normalStdDev,
   };
 }
 
@@ -80,9 +80,9 @@ export default function DistributionSelector({ state, props }) {
               type="number"
             />
             <input
-              placeholder="Variance"
-              value={state.normalVariance}
-              onChange={(e) => state.setNormalVariance(e.target.value)}
+              placeholder="Standard Deviation"
+              value={state.normalStdDev}
+              onChange={(e) => state.setnormalStdDev(e.target.value)}
               className="distribution-selector-control"
               type="number"
             />

@@ -203,7 +203,7 @@ export default function UpdateScenario() {
           } else if (le.type === "normal") {
             lifeExpectancyDistribution.setType("Normal Distribution");
             lifeExpectancyDistribution.setNormalMean(String(le.mean || ""));
-            lifeExpectancyDistribution.setNormalVariance(String(le.stdev || "")); // Assuming stdev maps to variance in UI state
+            lifeExpectancyDistribution.setNormalStdDev(String(le.stdev || "")); // Assuming stdev maps to StdDev in UI state
           } else if (le.type === "uniform") {
             lifeExpectancyDistribution.setType("Uniform Distribution");
             lifeExpectancyDistribution.setUniformStart(String(le.lower || ""));
@@ -223,9 +223,9 @@ export default function UpdateScenario() {
             spouseLifeExpectancyDistribution.setNormalMean(
               String(sle.mean || "")
             );
-            spouseLifeExpectancyDistribution.setNormalVariance(
+            spouseLifeExpectancyDistribution.setNormalStdDev(
               String(sle.stdev || "")
-            ); // Assuming stdev maps to variance in UI state
+            ); // Assuming stdev maps to StdDev in UI state
           } else if (sle.type === "uniform") {
             spouseLifeExpectancyDistribution.setType("Uniform Distribution");
             spouseLifeExpectancyDistribution.setUniformStart(
@@ -679,7 +679,7 @@ export default function UpdateScenario() {
         scenarioData.lifeExpectancy = {
           type: "normal",
           mean: parseFloat(lifeExpectancyDistribution.normalMean) || 0,
-          stdev: parseFloat(lifeExpectancyDistribution.normalVariance) || 0, // Map variance back to stdev if needed by backend
+          stdev: parseFloat(lifeExpectancyDistribution.normalStdDev) || 0, // Map StdDev back to stdev if needed by backend
         };
       } else if (lifeExpectancyDistribution.type === "Uniform Distribution") {
         scenarioData.lifeExpectancy = {
@@ -703,7 +703,7 @@ export default function UpdateScenario() {
             type: "normal",
             mean: parseFloat(spouseLifeExpectancyDistribution.normalMean) || 0,
             stdev:
-              parseFloat(spouseLifeExpectancyDistribution.normalVariance) || 0, // Map variance back to stdev if needed by backend
+              parseFloat(spouseLifeExpectancyDistribution.normalStdDev) || 0, // Map StdDev back to stdev if needed by backend
           };
         } else if (
           spouseLifeExpectancyDistribution.type === "Uniform Distribution"

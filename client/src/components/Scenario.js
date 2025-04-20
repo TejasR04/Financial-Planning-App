@@ -100,7 +100,7 @@ export default function CreateScenario() {
     uniformStart: "",
     uniformEnd: "",
     normalMean: "",
-    normalVariance: "",
+    normalStdDev: "",
   });
   const [spouseLifeExpectancy, setSpouseLifeExpectancy] = useState({
     type: "Fixed Value",
@@ -108,7 +108,7 @@ export default function CreateScenario() {
     uniformStart: "",
     uniformEnd: "",
     normalMean: "",
-    normalVariance: "",
+    normalStdDev: "",
   });
   const [inflationAssumption, setInflationAssumption] = useState({
     type: "Fixed Value",
@@ -532,7 +532,7 @@ export default function CreateScenario() {
         scenarioData.lifeExpectancy = {
           type: "normal",
           mean: lifeExpectancy.normalMean,
-          stdev: lifeExpectancy.normalVariance
+          stdev: lifeExpectancy.normalStdDev
         }
 
       } else if (lifeExpectancy.type === "Uniform Distribution") {
@@ -554,7 +554,7 @@ export default function CreateScenario() {
           scenarioData.spouseLifeExpectancy = {
             type: "normal",
             mean: spouseLifeExpectancy.normalMean,
-            stdev: spouseLifeExpectancy.normalVariance,
+            stdev: spouseLifeExpectancy.normalStdDev,
           };
         } else if (spouseLifeExpectancy.type === "Uniform Distribution") {
           scenarioData.spouseLifeExpectancy = {
@@ -724,7 +724,7 @@ export default function CreateScenario() {
                   uniformStart: lifeExpectancy.uniformStart,
                   uniformEnd: lifeExpectancy.uniformEnd,
                   normalMean: lifeExpectancy.normalMean,
-                  normalVariance: lifeExpectancy.normalVariance,
+                  normalStdDev: lifeExpectancy.normalStdDev,
                   setType: (value) =>
                     setLifeExpectancy((prev) => ({ ...prev, type: value })),
                   setFixedValue: (value) =>
@@ -747,10 +747,10 @@ export default function CreateScenario() {
                       ...prev,
                       normalMean: value,
                     })),
-                  setNormalVariance: (value) =>
+                  setNormalStdDev: (value) =>
                     setLifeExpectancy((prev) => ({
                       ...prev,
-                      normalVariance: value,
+                      normalStdDev: value,
                     })),
                 }}
               />
@@ -786,7 +786,7 @@ export default function CreateScenario() {
                       uniformStart: spouseLifeExpectancy.uniformStart,
                       uniformEnd: spouseLifeExpectancy.uniformEnd,
                       normalMean: spouseLifeExpectancy.normalMean,
-                      normalVariance: spouseLifeExpectancy.normalVariance,
+                      normalStdDev: spouseLifeExpectancy.normalStdDev,
                       setType: (value) =>
                         setSpouseLifeExpectancy((prev) => ({
                           ...prev,
@@ -812,10 +812,10 @@ export default function CreateScenario() {
                           ...prev,
                           normalMean: value,
                         })),
-                      setNormalVariance: (value) =>
+                      setNormalStdDev: (value) =>
                         setSpouseLifeExpectancy((prev) => ({
                           ...prev,
-                          normalVariance: value,
+                          normalStdDev: value,
                         })),
                     }}
                   />

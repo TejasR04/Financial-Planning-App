@@ -110,6 +110,14 @@ export default function CreateScenario() {
     normalMean: "",
     normalVariance: "",
   });
+  const [inflationAssumption, setInflationAssumption] = useState({
+    type: "Fixed Value",
+    fixedValue: "3",
+    uniformStart: "",
+    uniformEnd: "",
+    normalMean: "",
+    normalVariance: "",
+  });
 
 
   // Handle YAML file upload
@@ -477,6 +485,17 @@ export default function CreateScenario() {
       return;
     }
 
+    if (inflationAssumption.type === "Fixed Value" && (inflationAssumption.fixedValue === "" || isNaN(parseFloat(inflationAssumption.fixedValue)))) {
+        alert("Please enter a valid fixed value for inflation assumption.");
+        return;
+    } else if (inflationAssumption.type === "Uniform Distribution" && (inflationAssumption.uniformStart === "" || isNaN(parseFloat(inflationAssumption.uniformStart)) || inflationAssumption.uniformEnd === "" || isNaN(parseFloat(inflationAssumption.uniformEnd)) || parseFloat(inflationAssumption.uniformStart) >= parseFloat(inflationAssumption.uniformEnd))) {
+        alert("Please enter valid start and end values for uniform inflation assumption, ensuring start is less than end.");
+        return;
+    } else if (inflationAssumption.type === "Normal Distribution" && (inflationAssumption.normalMean === "" || isNaN(parseFloat(inflationAssumption.normalMean)) || inflationAssumption.normalVariance === "" || isNaN(parseFloat(inflationAssumption.normalVariance)) || parseFloat(inflationAssumption.normalVariance) <= 0)) {
+        alert("Please enter valid mean and positive variance for normal inflation assumption.");
+        return;
+    }
+
     try {
       const embeddedInvestmentsData = investments.map((inv) => ({
         id: inv.id,
@@ -545,12 +564,25 @@ export default function CreateScenario() {
           };
         }
       }
-      if (fixedInflationAssumption && inflationPercentage) {
+      if (inflationAssumption.type === "Fixed Value") {
         scenarioData.inflationAssumption = {
           type: "fixed",
-          value: parseFloat(inflationPercentage) || 0,
+          value: parseFloat(inflationAssumption.fixedValue),
+        };
+      } else if (inflationAssumption.type === "Normal Distribution") {
+        scenarioData.inflationAssumption = {
+          type: "normal",
+          mean: parseFloat(inflationAssumption.normalMean),
+          stdev: parseFloat(inflationAssumption.normalVariance), // Assuming variance is used as stdev, adjust if needed
+        };
+      } else if (inflationAssumption.type === "Uniform Distribution") {
+        scenarioData.inflationAssumption = {
+          type: "uniform",
+          lower: parseFloat(inflationAssumption.uniformStart),
+          upper: parseFloat(inflationAssumption.uniformEnd),
         };
       }
+
       console.log("Sending scenario data:", scenarioData);
       const response = await axios.post(
         "http://localhost:8000/test/Scenario",
@@ -912,7 +944,7 @@ export default function CreateScenario() {
                       className="investment-item"
                     >
                       <div>
-                      <strong>
+                        <strong>
                           {investmentTypes.find(
                             (t) =>
                               String(t._id) ===
@@ -972,7 +1004,7 @@ export default function CreateScenario() {
               {discretionaryEvents.map((event, rowIndex) => (
                 <div key={event._id} style={{ marginBottom: "10px" }}>
                   <select
-                      value={spendingStrategy[rowIndex] || ''}
+                    value={spendingStrategy[rowIndex] || ""}
                     onChange={(e) => {
                       const updated = [...spendingStrategy];
                       updated[rowIndex] = e.target.value;
@@ -1005,7 +1037,10 @@ export default function CreateScenario() {
               <div className="form-label">Withdrawal Strategy</div>
               {investments.length > 0 ? (
                 withdrawalStrategy.map((selectedInvId, index) => (
-                  <div key={`withdrawal-pos-${index}`} style={{ marginBottom: "10px" }}>
+                  <div
+                    key={`withdrawal-pos-${index}`}
+                    style={{ marginBottom: "10px" }}
+                  >
                     <label className="form-label">Priority {index + 1}:</label>
                     <select
                       value={selectedInvId || ""}
@@ -1027,11 +1062,13 @@ export default function CreateScenario() {
                       <option value="">-- Select Investment --</option>
                       {investments.map((invOption) => {
                         const typeName = investmentTypes.find(
-                          (t) => String(t._id) === String(invOption.investmentType)
+                          (t) =>
+                            String(t._id) === String(invOption.investmentType)
                         )?.name;
                         return (
                           <option key={invOption.id} value={invOption.id}>
-                            {typeName || "Unknown Type"} (${invOption.value} - {invOption.taxStatus})
+                            {typeName || "Unknown Type"} (${invOption.value} -{" "}
+                            {invOption.taxStatus})
                           </option>
                         );
                       })}
@@ -1039,7 +1076,7 @@ export default function CreateScenario() {
                   </div>
                 ))
               ) : (
-                 <p>Add investments to set the withdrawal order.</p>
+                <p>Add investments to set the withdrawal order.</p>
               )}
             </div>
           </div>
@@ -1052,28 +1089,46 @@ export default function CreateScenario() {
 
             <div>
               <div className="form-label">Inflation Assumption</div>
-              <div className="vertical-centered">
-                <select
-                  onChange={(e) =>
-                    setFixedInflationAssumption(
-                      e.target.value === "Fixed Percentage"
-                    )
-                  }
-                  className="input-field"
-                >
-                  <option>Uniform Distribution</option>
-                  <option>Normal Distribution</option>
-                  <option>Fixed Percentage</option>
-                </select>
-                {fixedInflationAssumption && (
-                  <input
-                    placeholder="Percentage"
-                    value={inflationPercentage}
-                    onChange={(e) => setInflationPercentage(e.target.value)}
-                    className="input-field flex"
-                  />
-                )}
-              </div>
+              <DistributionSelector
+                state={{
+                  type: inflationAssumption.type,
+                  fixedValue: inflationAssumption.fixedValue,
+                  uniformStart: inflationAssumption.uniformStart,
+                  uniformEnd: inflationAssumption.uniformEnd,
+                  normalMean: inflationAssumption.normalMean,
+                  normalVariance: inflationAssumption.normalVariance,
+                  setType: (value) =>
+                    setInflationAssumption((prev) => ({
+                      ...prev,
+                      type: value,
+                    })),
+                  setFixedValue: (value) =>
+                    setInflationAssumption((prev) => ({
+                      ...prev,
+                      fixedValue: value,
+                    })),
+                  setUniformStart: (value) =>
+                    setInflationAssumption((prev) => ({
+                      ...prev,
+                      uniformStart: value,
+                    })),
+                  setUniformEnd: (value) =>
+                    setInflationAssumption((prev) => ({
+                      ...prev,
+                      uniformEnd: value,
+                    })),
+                  setNormalMean: (value) =>
+                    setInflationAssumption((prev) => ({
+                      ...prev,
+                      normalMean: value,
+                    })),
+                  setNormalVariance: (value) =>
+                    setInflationAssumption((prev) => ({
+                      ...prev,
+                      normalVariance: value,
+                    })),
+                }}
+              />
             </div>
 
             <div className="form-group">

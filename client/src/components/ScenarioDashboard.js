@@ -5,6 +5,7 @@ import axios from "axios";
 const ScenarioDashboard = () => {
   const [scenarios, setScenarios] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [simulating, setSimulating] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -21,6 +22,48 @@ const ScenarioDashboard = () => {
 
     fetchScenarios();
   }, []);
+
+  const handleRunSimulation = async (scenarioId) => {
+    setSimulating(scenarioId); // Indicate simulation start
+    console.log(`--- Starting Simulation for Scenario: ${scenarioId} ---`);
+    try {
+      const response = await axios.post(
+        `http://localhost:8000/api/scenario/${scenarioId}/simulate`
+      );
+      console.log(`--- Simulation Results for Scenario: ${scenarioId} ---`);
+      console.log("Yearly Outputs:", response.data);
+      // Log key metrics from the results
+      response.data.forEach((yearOutput) => {
+        console.log(
+          `Year ${
+            yearOutput.year
+          }: Total Assets = ${yearOutput.totalAssets?.toFixed(
+            2
+          )}, Income = ${yearOutput.currYearIncome?.toFixed(
+            2
+          )}, SS = ${yearOutput.currYearSS?.toFixed(
+            2
+          )}, Gains = ${yearOutput.currYearGains?.toFixed(2)}`
+        );
+        // You can add more detailed logging here if needed
+      });
+      alert(
+        `Simulation for scenario ${scenarioId} completed! Check the console for detailed logs.`
+      );
+    } catch (error) {
+      console.error(
+        `Error running simulation for scenario ${scenarioId}:`,
+        error
+      );
+      alert(
+        `Failed to run simulation: ${
+          error.response?.data?.message || error.message
+        }`
+      );
+    } finally {
+      setSimulating(null); // Indicate simulation end
+    }
+  };
 
   const handleImportYaml = async (event) => {
     const file = event.target.files[0];
@@ -86,6 +129,15 @@ const ScenarioDashboard = () => {
                 className="button primary"
               >
                 Edit Scenario
+              </button>
+              <button
+                onClick={() => handleRunSimulation(scenario._id)}
+                className="button action" // Changed class for styling
+                disabled={simulating === scenario._id} // Disable while simulating
+              >
+                {simulating === scenario._id
+                  ? "Simulating..."
+                  : "Run Simulation"}
               </button>
             </div>
           ))}

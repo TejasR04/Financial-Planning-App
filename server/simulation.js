@@ -712,5 +712,7 @@ async function runSimulation(scenarioId) {
         outputs.push(output);
         scenario.cache.year++;
     }
-    return scenario, outputs;
+    return {scenario, outputs};
 }
+
+module.exports = {runSimulation}

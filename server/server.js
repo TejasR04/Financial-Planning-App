@@ -6,6 +6,7 @@ const PORT = 8000;
 const multer = require("multer");
 const upload = multer();
 const scenarioImportExport = require("./utils/scenarioImportExport");
+const {runSimulation} = require('./simulation');
 
 const mongoose = require('mongoose')
 const mongoDB = "mongodb://127.0.0.1:27017/test";
@@ -26,6 +27,34 @@ const models = {
 };
 
 app.use(cors());
+
+app.post("/api/scenario/:id/simulate", async (req, res) => {
+  const { id } = req.params;
+  console.log(`[API] Received request to simulate scenario: ${id}`);
+  try {
+    // Ensure the scenario exists before simulating (optional but good practice)
+    const scenarioExists = await Scenario.findById(id);
+    if (!scenarioExists) {
+      console.log(`[API] Scenario ${id} not found for simulation.`);
+      return res.status(404).json({ message: "Scenario not found" });
+    }
+    console.log(`[API] Scenario ${id} found. Proceeding with simulation.`);
+
+    // Run the simulation
+    const { scenario, outputs } = await runSimulation(id); // Destructure if needed, or just get outputs
+
+    console.log(
+      `[API] Simulation successful for scenario: ${id}. Returning ${outputs.length} years of data.`
+    );
+    // Send back the results (outputs array)
+    res.status(200).json(outputs);
+  } catch (error) {
+    console.error(`[API] Error running simulation for scenario ${id}:`, error);
+    res
+      .status(500)
+      .json({ message: "Error running simulation", error: error.message });
+  }
+});
 
 app.post(
   "/api/scenario/import",

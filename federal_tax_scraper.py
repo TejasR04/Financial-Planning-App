@@ -10,7 +10,7 @@ from bs4 import BeautifulSoup
 from pymongo import MongoClient
 from datetime import datetime
 
-load_dotenv('./client/.env')
+load_dotenv('.env')
 
 def init_mongo():
     client = MongoClient("mongodb://localhost:27017/")

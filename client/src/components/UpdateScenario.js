@@ -177,11 +177,7 @@ export default function UpdateScenario() {
   });
 
   // Strategies state
-  const [spendingStrategy, setSpendingStrategy] = useState("fixed");
-  const [spendingAmount, setSpendingAmount] = useState("");
-  const [spendingPercentage, setSpendingPercentage] = useState("");
-  const [spendingFloor, setSpendingFloor] = useState("");
-  const [spendingCeiling, setSpendingCeiling] = useState("");
+  const [spendingStrategy, setSpendingStrategy] = useState([]);
   const [withdrawalStrategy, setWithdrawalStrategy] = useState("proportional");
   const [discretionaryEvents, setDiscretionaryEvents] = useState([]);
 
@@ -753,12 +749,26 @@ export default function UpdateScenario() {
   useEffect(() => {
     const getDiscretionaryExpenses = async () => {
       try {
-        const response = await axios.get("/test/InvestEventSeries");
-        const discretionaryEvents = response.data.filter(
+        const expenseResponse = await axios.get("/test/ExpenseEventSeries");
+        const discretionaryEvents = expenseResponse.data.filter(
           (event) => event.isDiscretionary === true
         );
         console.log("Discretionary Events: ", discretionaryEvents);
-        setDiscretionaryEvents(discretionaryEvents);
+
+        const eventResponse = await axios.get("/test/EventSeries");
+        const eventSeries = eventResponse.data;
+
+        const enrichedEvents = discretionaryEvents.map((discretionary) => {
+          const matchingSeries = eventSeries.find(
+            (series) => series.specifications === discretionary._id
+          );
+          return {
+            ...discretionary,
+            eventSeriesName: matchingSeries?.name || "(Unnamed Event Series)",
+            eventSeriesId: matchingSeries?._id,
+          };
+        });
+        setDiscretionaryEvents(enrichedEvents);
       } catch (error) {
         console.error("Error fetching InvestEventSeries:", error);
       }
@@ -1146,15 +1156,6 @@ export default function UpdateScenario() {
                   </select>
                 </div>
               ))}
-              <div className="input-row margin-top">
-                <input
-                  type="number"
-                  value={spendingAmount}
-                  onChange={(e) => setSpendingAmount(e.target.value)}
-                  className="input-field"
-                  placeholder="Initial Limit"
-                />
-              </div>
             </div>
             <div className="form-group">
               <div className="form-label">Withdrawal Strategy</div>

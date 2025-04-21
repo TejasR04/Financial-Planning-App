@@ -368,11 +368,7 @@ export default function CreateScenario() {
     
 
   // Strategies state
-    const [spendingStrategy, setSpendingStrategy] = useState('fixed');
-    const [spendingAmount, setSpendingAmount] = useState('');
-    const [spendingPercentage, setSpendingPercentage] = useState('');
-    const [spendingFloor, setSpendingFloor] = useState('');
-    const [spendingCeiling, setSpendingCeiling] = useState('');
+  const [spendingStrategy, setSpendingStrategy] = useState([]);
   const [withdrawalStrategy, setWithdrawalStrategy] = useState([]);
   const [discretionaryEvents, setDiscretionaryEvents] = useState([]);
 
@@ -605,17 +601,16 @@ export default function CreateScenario() {
     const getDiscretionaryExpenses = async () => {
       try {
         const expenseResponse = await axios.get("/test/ExpenseEventSeries");
-          const discretionaryEvents = expenseResponse.data.filter(event => event.isDiscretionary === true);
+        const discretionaryEvents = expenseResponse.data.filter(event => event.isDiscretionary === true);
         console.log("Discretionary Events: ", discretionaryEvents);
 
         const eventResponse = await axios.get("/test/EventSeries");
         const eventSeries = eventResponse.data;
 
-          const enrichedEvents = discretionaryEvents.map(discretionary => {
-          const matchingSeries = eventSeries.find(
-              series => series.specifications === discretionary._id
-          );
-
+        const enrichedEvents = discretionaryEvents.map(discretionary => {
+        const matchingSeries = eventSeries.find(
+            series => series.specifications === discretionary._id
+        );
           return {
             ...discretionary,
             eventSeriesName: matchingSeries?.name || "(Unnamed Event Series)",
@@ -1021,16 +1016,6 @@ export default function CreateScenario() {
                   </select>
                 </div>
               ))}
-
-              <div className="input-row margin-top">
-                <input
-                  type="number"
-                  value={spendingAmount}
-                  onChange={(e) => setSpendingAmount(e.target.value)}
-                  className="input-field"
-                  placeholder="Initial Limit"
-                />
-              </div>
             </div>
 
             <div className="form-group">

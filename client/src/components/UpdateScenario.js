@@ -175,6 +175,12 @@ export default function UpdateScenario() {
       glidePathEnd: [],
     },
   });
+  const startYearDistribution = createDistributionState();
+  const durationDistribution = createDistributionState();
+  const incomeESExpectedChangeDistribution = createDistributionState();
+  const expenseESExpectedChangeDistribution = createDistributionState();
+  const [incomeESExpectedChangeFixed, setIncomeESExpectedChangeFixed] = useState(true);
+  const [expenseESExpectedChangeFixed, setExpenseESExpectedChangeFixed] = useState(true);
 
   // Strategies state
   const [spendingStrategy, setSpendingStrategy] = useState([]);
@@ -1131,6 +1137,14 @@ export default function UpdateScenario() {
               setEventSeries,
               newEventSeries,
               setNewEventSeries,
+              startYearDistribution,
+              durationDistribution,
+              incomeESExpectedChangeDistribution,
+              expenseESExpectedChangeDistribution,
+              incomeESExpectedChangeFixed,
+              setIncomeESExpectedChangeFixed,
+              expenseESExpectedChangeFixed,
+              setExpenseESExpectedChangeFixed,
             }}
           />
         )}

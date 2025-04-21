@@ -78,8 +78,8 @@ const ScenarioDashboard = () => {
         { headers: { "Content-Type": "multipart/form-data" } }
       );
       alert("Scenario imported successfully!");
-      // Optionally, navigate or refresh scenarios
-      navigate("/scenariodashboard");
+      // refresh
+      window.location.reload();
     } catch (error) {
       alert(
         "Failed to import scenario: " + error.response?.data?.error ||

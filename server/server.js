@@ -1,14 +1,14 @@
-const cors = require('cors');
-const app = require('./app');
+const cors = require("cors");
+const app = require("./app");
 
 module.exports = app;
 const PORT = 8000;
 const multer = require("multer");
 const upload = multer();
 const scenarioImportExport = require("./utils/scenarioImportExport");
-const {runSimulation} = require('./simulation');
+const { runSimulation } = require("./simulation");
 
-const mongoose = require('mongoose')
+const mongoose = require("mongoose");
 const mongoDB = "mongodb://127.0.0.1:27017/test";
 
 mongoose.connect(mongoDB);
@@ -17,13 +17,13 @@ const InvestmentType = require("./models/InvestmentType");
 const Investment = require("./models/Investment");
 const Scenario = require("./models/Scenario");
 const User = require("./models/User");
-const EventSeries = require('./models/EventSeries');
+const EventSeries = require("./models/EventSeries");
 
 const models = {
-    ExpenseEventSeries: require('./models/ExpenseEventSeries'),
-    IncomeEventSeries: require('./models/IncomeEventSeries'),
-    InvestEventSeries: require('./models/InvestEventSeries'),
-    RebalanceEventSeries: require('./models/RebalanceEventSeries'),
+  ExpenseEventSeries: require("./models/ExpenseEventSeries"),
+  IncomeEventSeries: require("./models/IncomeEventSeries"),
+  InvestEventSeries: require("./models/InvestEventSeries"),
+  RebalanceEventSeries: require("./models/RebalanceEventSeries"),
 };
 
 app.use(cors());
@@ -66,40 +66,49 @@ app.post(
 app.get("/api/scenario/:id/export", scenarioImportExport.exportScenario);
 
 app.post("/test/InvestmentType", async (req, res) => {
-    const { name, description, expenseRatio, expectedAnnualIncome, expectedAnnualReturn, taxability } = req.body;
-    console.log(req.body);
+  const {
+    name,
+    description,
+    expenseRatio,
+    expectedAnnualIncome,
+    expectedAnnualReturn,
+    taxability,
+  } = req.body;
+  console.log(req.body);
 
-    try {
-        const newInvestmentType = new InvestmentType({
-            name: name,
-            description: description,
-            expenseRatio: expenseRatio,
-            expectedAnnualIncome: expectedAnnualIncome,
-            expectedAnnualReturn: expectedAnnualReturn,
-            taxability: taxability,
-        });
-        const savedInvestmentType = await newInvestmentType.save();
-        res.status(201).json(savedInvestmentType);
-    } catch (error) {
-        res.status(500).json({message: "Error saving investment type", error});
-        console.error("Error saving investment type:", error.errors || error);
-    }
+  try {
+    const newInvestmentType = new InvestmentType({
+      name: name,
+      description: description,
+      expenseRatio: expenseRatio,
+      expectedAnnualIncome: expectedAnnualIncome,
+      expectedAnnualReturn: expectedAnnualReturn,
+      taxability: taxability,
+    });
+    const savedInvestmentType = await newInvestmentType.save();
+    res.status(201).json(savedInvestmentType);
+  } catch (error) {
+    res.status(500).json({ message: "Error saving investment type", error });
+    console.error("Error saving investment type:", error.errors || error);
+  }
 });
 
-app.get('/test/InvestmentType', async (req, res) => {
+app.get("/test/InvestmentType", async (req, res) => {
   try {
     const investmentTypes = await InvestmentType.find();
     res.json(investmentTypes);
   } catch (err) {
     console.error("Failed to fetch investment types:", err);
-      res.status(500).json({ message: "Failed to fetch investment types", error: err });
+    res
+      .status(500)
+      .json({ message: "Failed to fetch investment types", error: err });
   }
 });
 
 // Add investments when editing a scenario **EDITING NOT IMPLEMENTED**
-app.post('/test/Scenario/:scenarioId/Investment', async (req, res) => {
+app.post("/test/Scenario/:scenarioId/Investment", async (req, res) => {
   const { scenarioId } = req.params;
-    const {investmentType, value, taxStatus} = req.body;
+  const { investmentType, value, taxStatus } = req.body;
   try {
     const scenario = await Scenario.findById(scenarioId);
     if (!scenario) {
@@ -115,7 +124,9 @@ app.post('/test/Scenario/:scenarioId/Investment', async (req, res) => {
     const newInvestment = scenario.investments[scenario.investments.length - 1];
     res.status(201).json(newInvestment);
   } catch (error) {
-        res.status(500).json({message: "Error adding investment to scenario", error});
+    res
+      .status(500)
+      .json({ message: "Error adding investment to scenario", error });
   }
 });
 
@@ -155,41 +166,45 @@ app.post("/test/Scenario", async (req, res) => {
   }
 });
 
-app.post('/test/Investment', async (req, res) => {
+app.post("/test/Investment", async (req, res) => {
   try {
     const { investmentType, value, taxStatus } = req.body;
-    
+
     // Validate the input data
     if (!investmentType || value === undefined || !taxStatus) {
-      return res.status(400).json({ message: "Missing required fields for investment" });
+      return res
+        .status(400)
+        .json({ message: "Missing required fields for investment" });
     }
-    
+
     const newInvestment = new Investment({
       investmentType,
       value: parseFloat(value),
-      taxStatus
+      taxStatus,
     });
-    
+
     const savedInvestment = await newInvestment.save();
     console.log(`Created investment with ID: ${savedInvestment._id}`);
     res.status(201).json(savedInvestment);
   } catch (error) {
     console.error("Error creating investment:", error);
-    res.status(500).json({ message: "Error creating investment", error: error.message });
+    res
+      .status(500)
+      .json({ message: "Error creating investment", error: error.message });
   }
 });
 
-app.get('/test/Scenario/:scenarioId', async (req, res) => {
+app.get("/test/Scenario/:scenarioId", async (req, res) => {
   try {
     const scenario = await Scenario.findById(req.params.scenarioId)
-            .populate('investmentTypes')
-            .populate('eventSeries');
+      .populate("investmentTypes")
+      .populate("eventSeries");
     if (!scenario) {
       return res.status(404).json({ message: "Scenario not found" });
     }
     res.json(scenario);
   } catch (error) {
-        res.status(500).json({message: "Error fetching scenario", error});
+    res.status(500).json({ message: "Error fetching scenario", error });
   }
 });
 
@@ -229,13 +244,13 @@ app.post("/test/User", async (req, res) => {
     const savedUser = await newUser.save();
     res.status(201).json(savedUser);
   } catch (error) {
-        res.status(500).json({message: "Error saving user", error});
+    res.status(500).json({ message: "Error saving user", error });
   }
 });
 
 // TO DO: validate fields for start and duration
-app.post('/test/EventSeries', async (req, res) => {
-    const {name, description, start, duration, type, specifications} = req.body;
+app.post("/test/EventSeries", async (req, res) => {
+  const { name, description, start, duration, type, specifications } = req.body;
   try {
     const newEventSeries = new EventSeries({
       name: name,
@@ -293,13 +308,13 @@ app.delete("/test/EventSeries/:id", async (req, res) => {
 });
 
 app.get("/test/Investment", async (req, res) => {
-    try {
-        const investments = await Investment.find().populate("investmentType");
-        res.json(investments);
-    } catch (error) {
-        console.error("Error fetching investments:", error);
-        res.status(500).json({ message: "Server error" });
-    }
+  try {
+    const investments = await Investment.find().populate("investmentType");
+    res.json(investments);
+  } catch (error) {
+    console.error("Error fetching investments:", error);
+    res.status(500).json({ message: "Server error" });
+  }
 });
 app.get("/IncomeEventSeries", async (req, res) => {
   const { spec } = req.query;
@@ -316,30 +331,22 @@ app.get("/IncomeEventSeries", async (req, res) => {
   }
 });
 
-
 app.get("/ExpenseEventSeries", async (req, res) => {
-    const { spec } = req.query;
+  const { spec } = req.query;
 
-    try {
-        const expenseEvent = await models.ExpenseEventSeries.findById(spec); 
-        if (!expenseEvent) {
-            return res.status(404).json({ message: "Expense event not found" });
-        }
-        res.json(expenseEvent);
-    } catch (error) {
-        console.error("Error fetching expense event:", error);
-        res.status(500).json({ message: "Server error" }); 
+  try {
+    const expenseEvent = await models.ExpenseEventSeries.findById(spec);
+    if (!expenseEvent) {
+      return res.status(404).json({ message: "Expense event not found" });
     }
+    res.json(expenseEvent);
+  } catch (error) {
+    console.error("Error fetching expense event:", error);
+    res.status(500).json({ message: "Server error" });
+  }
 });
 
-
-
-
-
-
-
-
-app.get('/test/:type', async (req, res) => {
+app.get("/test/:type", async (req, res) => {
   const { type } = req.params;
   const Model = models[type];
 
@@ -351,11 +358,13 @@ app.get('/test/:type', async (req, res) => {
     const specs = await Model.find();
     res.status(200).json(specs);
   } catch (error) {
-      res.status(500).json({ message: `Failed to fetch specs for ${type}`, error });
+    res
+      .status(500)
+      .json({ message: `Failed to fetch specs for ${type}`, error });
   }
 });
 
-app.post('/test/:type', async (req, res) => {
+app.post("/test/:type", async (req, res) => {
   const { type } = req.params;
   const Model = models[type];
 

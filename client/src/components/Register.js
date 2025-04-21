@@ -1,4 +1,4 @@
-import React from 'react';
+import React from "react";
 
 const Register = () => {
   return (
@@ -8,4 +8,4 @@ const Register = () => {
   );
 };
 
-export default Register;  // Default export
+export default Register; // Default export

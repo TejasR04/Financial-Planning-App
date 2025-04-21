@@ -111,6 +111,14 @@ export default function CreateScenario() {
     normalStdDev: "",
   });
 
+  // Event Series state
+  const startYearDistribution = createDistributionState();
+  const durationDistribution = createDistributionState();
+  const incomeESExpectedChangeDistribution = createDistributionState();
+  const expenseESExpectedChangeDistribution = createDistributionState();
+  const [incomeESExpectedChangeFixed, setIncomeESExpectedChangeFixed] = useState(false);
+  const [expenseESExpectedChangeFixed, setExpenseESExpectedChangeFixed] = useState(false);
+
 
   // Handle YAML file upload
   const handleYamlFileUpload = (event) => {
@@ -325,7 +333,7 @@ export default function CreateScenario() {
         initialAmount: '',
       expectedChange: {
           type: 'fixed',
-          value: ''
+          value: {}
       },
       inflationAdjusted: false,
         userPercent: '',
@@ -335,7 +343,7 @@ export default function CreateScenario() {
         initialAmount: '',
       expectedChange: {
           type: 'fixed',
-          value: ''
+          value: {}
       },
       inflationAdjusted: false,
         userPercent: '',
@@ -958,6 +966,14 @@ export default function CreateScenario() {
               setEventSeries,
               newEventSeries,
               setNewEventSeries,
+              startYearDistribution,
+              durationDistribution,
+              incomeESExpectedChangeDistribution,
+              expenseESExpectedChangeDistribution,
+              incomeESExpectedChangeFixed, 
+              setIncomeESExpectedChangeFixed,
+              expenseESExpectedChangeFixed, 
+              setExpenseESExpectedChangeFixed
             }}
           />
         )}

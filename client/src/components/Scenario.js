@@ -116,7 +116,7 @@ export default function CreateScenario() {
     uniformStart: "",
     uniformEnd: "",
     normalMean: "",
-    normalVariance: "",
+    normalStdDev: "",
   });
 
 
@@ -491,8 +491,8 @@ export default function CreateScenario() {
     } else if (inflationAssumption.type === "Uniform Distribution" && (inflationAssumption.uniformStart === "" || isNaN(parseFloat(inflationAssumption.uniformStart)) || inflationAssumption.uniformEnd === "" || isNaN(parseFloat(inflationAssumption.uniformEnd)) || parseFloat(inflationAssumption.uniformStart) >= parseFloat(inflationAssumption.uniformEnd))) {
         alert("Please enter valid start and end values for uniform inflation assumption, ensuring start is less than end.");
         return;
-    } else if (inflationAssumption.type === "Normal Distribution" && (inflationAssumption.normalMean === "" || isNaN(parseFloat(inflationAssumption.normalMean)) || inflationAssumption.normalVariance === "" || isNaN(parseFloat(inflationAssumption.normalVariance)) || parseFloat(inflationAssumption.normalVariance) <= 0)) {
-        alert("Please enter valid mean and positive variance for normal inflation assumption.");
+    } else if (inflationAssumption.type === "Normal Distribution" && (inflationAssumption.normalMean === "" || isNaN(parseFloat(inflationAssumption.normalMean)) || inflationAssumption.normalStdDev === "" || isNaN(parseFloat(inflationAssumption.normalStdDev)) || parseFloat(inflationAssumption.normalStdDev) <= 0)) {
+        alert("Please enter valid mean and positive standard deviation for normal inflation assumption.");
         return;
     }
 
@@ -573,7 +573,7 @@ export default function CreateScenario() {
         scenarioData.inflationAssumption = {
           type: "normal",
           mean: parseFloat(inflationAssumption.normalMean),
-          stdev: parseFloat(inflationAssumption.normalVariance), // Assuming variance is used as stdev, adjust if needed
+          stdev: parseFloat(inflationAssumption.normalStdDev),
         };
       } else if (inflationAssumption.type === "Uniform Distribution") {
         scenarioData.inflationAssumption = {
@@ -1096,7 +1096,7 @@ export default function CreateScenario() {
                   uniformStart: inflationAssumption.uniformStart,
                   uniformEnd: inflationAssumption.uniformEnd,
                   normalMean: inflationAssumption.normalMean,
-                  normalVariance: inflationAssumption.normalVariance,
+                  normalStdDev: inflationAssumption.normalStdDev,
                   setType: (value) =>
                     setInflationAssumption((prev) => ({
                       ...prev,
@@ -1122,10 +1122,10 @@ export default function CreateScenario() {
                       ...prev,
                       normalMean: value,
                     })),
-                  setNormalVariance: (value) =>
+                  setNormalStdDev: (value) =>
                     setInflationAssumption((prev) => ({
                       ...prev,
-                      normalVariance: value,
+                      normalStdDev: value,
                     })),
                 }}
               />

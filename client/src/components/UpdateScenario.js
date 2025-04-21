@@ -75,8 +75,8 @@ export default function UpdateScenario() {
   const [isMarried, setIsMarried] = useState(false);
   const [userLifeExpectancy, setUserLifeExpectancy] = useState(false);
   const [userLifeExpectancyValue, setUserLifeExpectancyValue] = useState("");
-  const [spouseLifeExpectancy, setSpouseLifeExpectancy] = useState(false);
-  const [spouseLifeExpectancyValue, setSpouseLifeExpectancyValue] =
+  // const [spouseLifeExpectancy, setSpouseLifeExpectancy] = useState(false);
+  // const [spouseLifeExpectancyValue, setSpouseLifeExpectancyValue] =
     useState("");
   const [fixedInflationAssumption, setFixedInflationAssumption] =
     useState(false);
@@ -89,15 +89,31 @@ export default function UpdateScenario() {
   const [stateTaxData, setStateTaxData] = useState(null);
   const [taxBrackets, setTaxBrackets] = useState(null);
   const [selectedState, setSelectedState] = useState("");
-  const lifeExpectancyDistribution = createDistributionState();
-  const spouseLifeExpectancyDistribution = createDistributionState();
+  // const lifeExpectancyDistribution = createDistributionState();
+  // const spouseLifeExpectancyDistribution = createDistributionState();
+  const [lifeExpectancy, setLifeExpectancy] = useState({
+    type: "Fixed Value",
+    fixedValue: "",
+    uniformStart: "",
+    uniformEnd: "",
+    normalMean: "",
+    normalStdDev: "",
+  });
+  const [spouseLifeExpectancy, setSpouseLifeExpectancy] = useState({
+    type: "Fixed Value",
+    fixedValue: "",
+    uniformStart: "",
+    uniformEnd: "",
+    normalMean: "",
+    normalStdDev: "",
+  });
   const [inflationAssumption, setInflationAssumption] = useState({
       type: "Fixed Value",
       fixedValue: "3",
       uniformStart: "",
       uniformEnd: "",
       normalMean: "",
-      normalVariance: "",
+      normalStdDev: "",
     });
 
   // Investment related state
@@ -210,42 +226,50 @@ export default function UpdateScenario() {
         if (scenarioData.lifeExpectancy) {
           const le = scenarioData.lifeExpectancy;
           if (le.type === "fixed") {
-            lifeExpectancyDistribution.setType("Fixed Value");
-            lifeExpectancyDistribution.setFixedValue(String(le.value || ""));
+            setLifeExpectancy((prev) => ({
+              ...prev,
+              type: "Fixed Value",
+              fixedValue: String(le.value || ""),
+            }));
           } else if (le.type === "normal") {
-            lifeExpectancyDistribution.setType("Normal Distribution");
-            lifeExpectancyDistribution.setNormalMean(String(le.mean || ""));
-            lifeExpectancyDistribution.setNormalStdDev(String(le.stdev || "")); // Assuming stdev maps to StdDev in UI state
+            setLifeExpectancy((prev) => ({
+              ...prev,
+              type: "Normal Distribution",
+              normalMean: String(le.mean || ""),
+              normalStdDev: String(le.stdev || ""),
+            }));
           } else if (le.type === "uniform") {
-            lifeExpectancyDistribution.setType("Uniform Distribution");
-            lifeExpectancyDistribution.setUniformStart(String(le.lower || ""));
-            lifeExpectancyDistribution.setUniformEnd(String(le.upper || ""));
+            setLifeExpectancy((prev) => ({
+              ...prev,
+              type: "Uniform Distribution",
+              uniformStart: String(le.lower || ""),
+              uniformEnd: String(le.upper || ""),
+            }));
           }
         }
 
         if (scenarioData.spouseLifeExpectancy) {
           const sle = scenarioData.spouseLifeExpectancy;
           if (sle.type === "fixed") {
-            spouseLifeExpectancyDistribution.setType("Fixed Value");
-            spouseLifeExpectancyDistribution.setFixedValue(
-              String(sle.value || "")
-            );
+            setSpouseLifeExpectancy((prev) => ({
+              ...prev,
+              type: "Fixed Value",
+              fixedValue: String(sle.value || ""),
+            }));
           } else if (sle.type === "normal") {
-            spouseLifeExpectancyDistribution.setType("Normal Distribution");
-            spouseLifeExpectancyDistribution.setNormalMean(
-              String(sle.mean || "")
-            );
-            spouseLifeExpectancyDistribution.setNormalStdDev(
-              String(sle.stdev || "")
-            ); // Assuming stdev maps to StdDev in UI state
+            setSpouseLifeExpectancy((prev) => ({
+              ...prev,
+              type: "Normal Distribution",
+              normalMean: String(sle.mean || ""),
+              normalStdDev: String(sle.stdev || ""),
+            }));
           } else if (sle.type === "uniform") {
-            spouseLifeExpectancyDistribution.setType("Uniform Distribution");
-            spouseLifeExpectancyDistribution.setUniformStart(
-              String(sle.lower || "")
-            );
-            spouseLifeExpectancyDistribution.setUniformEnd(
-              String(sle.upper || "")
-            );
+            setSpouseLifeExpectancy((prev) => ({
+              ...prev,
+              type: "Uniform Distribution",
+              uniformStart: String(sle.lower || ""),
+              uniformEnd: String(sle.upper || ""),
+            }));
           }
         }
 
@@ -272,29 +296,19 @@ export default function UpdateScenario() {
 
         // Handle investments
         if (scenarioData.investments && scenarioData.investments.length > 0) {
-          try {
-            // Fetch all investments
-            const investmentsResponse = await axios.get("http://localhost:8000/test/Investment");
-            const allInvestments = investmentsResponse.data;
-            
-            // Filter only those that match the IDs in scenario
-            const scenarioInvestments = allInvestments.filter(inv => 
-              scenarioData.investments.includes(inv._id)
-            );
-            
-            // Format them for the UI
-            const formattedInvestments = scenarioInvestments.map((inv, index) => ({
-                id: Date.now() + index, // Generate unique ids
-                investmentType: inv.investmentType,
-                value: inv.value ? inv.value.toString() : "0",
-                taxStatus: inv.taxStatus,
-            }));
-            
-            console.log("Loaded investments:", formattedInvestments);
-            setInvestments(formattedInvestments);
-          } catch (error) {
-            console.error("Error fetching investments:", error);
-          }
+          const formattedInvestments = scenarioData.investments.map(
+            (inv) => ({
+              id: inv.id,
+              investmentType:
+                typeof inv.investmentType === "object" &&
+                inv.investmentType !== null
+                  ? inv.investmentType._id
+                  : inv.investmentType,
+              value: inv.value ? inv.value.toString() : "0",
+              taxStatus: inv.taxStatus,
+            })
+          );
+          setInvestments(formattedInvestments);
         }
 
         // Fetch the complete event series data if IDs exist
@@ -581,23 +595,6 @@ export default function UpdateScenario() {
       return;
     }
 
-    // Life expectancy validation
-    if (userLifeExpectancy) {
-      const age = parseInt(userLifeExpectancyValue);
-      if (isNaN(age) || age < 0 || age > 120) {
-        alert("Please enter a valid life expectancy age");
-        return;
-      }
-
-      if (
-        parseInt(userLifeExpectancyValue) <
-        currentYear - parseInt(birthYear)
-      ) {
-        alert("Life expectancy cannot be less than current age");
-        return;
-      }
-    }
-
     // Spouse validation (if married)
     if (isMarried) {
       if (!spouseBirthYear) {
@@ -610,22 +607,6 @@ export default function UpdateScenario() {
       ) {
         alert("Invalid spouse birth year");
         return;
-      }
-
-      if (spouseLifeExpectancy) {
-        const age = parseInt(spouseLifeExpectancyValue);
-        if (isNaN(age) || age < 0 || age > 120) {
-          alert("Please enter a valid spouse life expectancy age");
-          return;
-        }
-
-        if (
-          parseInt(spouseLifeExpectancyValue) <
-          currentYear - parseInt(spouseBirthYear)
-        ) {
-          alert("Spouse life expectancy cannot be less than current age");
-          return;
-        }
       }
     }
 
@@ -650,8 +631,8 @@ export default function UpdateScenario() {
     } else if (inflationAssumption.type === "Uniform Distribution" && (inflationAssumption.uniformStart === "" || isNaN(parseFloat(inflationAssumption.uniformStart)) || inflationAssumption.uniformEnd === "" || isNaN(parseFloat(inflationAssumption.uniformEnd)) || parseFloat(inflationAssumption.uniformStart) >= parseFloat(inflationAssumption.uniformEnd))) {
         alert("Please enter valid start and end values for uniform inflation assumption, ensuring start is less than end.");
         return;
-    } else if (inflationAssumption.type === "Normal Distribution" && (inflationAssumption.normalMean === "" || isNaN(parseFloat(inflationAssumption.normalMean)) || inflationAssumption.normalVariance === "" || isNaN(parseFloat(inflationAssumption.normalVariance)) || parseFloat(inflationAssumption.normalVariance) <= 0)) {
-        alert("Please enter valid mean and positive variance for normal inflation assumption.");
+    } else if (inflationAssumption.type === "Normal Distribution" && (inflationAssumption.normalMean === "" || isNaN(parseFloat(inflationAssumption.normalMean)) || inflationAssumption.normalStdDev === "" || isNaN(parseFloat(inflationAssumption.normalStdDev)) || parseFloat(inflationAssumption.normalStdDev) <= 0)) {
+        alert("Please enter valid mean and positive standard deviation for normal inflation assumption.");
         return;
     }
 
@@ -681,49 +662,49 @@ export default function UpdateScenario() {
         rothEndAge: rothEnabled ? parseInt(rothEndAge) || 0 : undefined,
       };
 
-      if (lifeExpectancyDistribution.type === "Fixed Value") {
+      if (lifeExpectancy.type === "Fixed Value") {
         scenarioData.lifeExpectancy = {
           type: "fixed",
-          value: parseFloat(lifeExpectancyDistribution.fixedValue) || 0,
+          value: parseFloat(lifeExpectancy.fixedValue) || 0,
         };
-      } else if (lifeExpectancyDistribution.type === "Normal Distribution") {
+      } else if (lifeExpectancy.type === "Normal Distribution") {
         scenarioData.lifeExpectancy = {
           type: "normal",
-          mean: parseFloat(lifeExpectancyDistribution.normalMean) || 0,
-          stdev: parseFloat(lifeExpectancyDistribution.normalStdDev) || 0, // Map StdDev back to stdev if needed by backend
+          mean: parseFloat(lifeExpectancy.normalMean) || 0,
+          stdev: parseFloat(lifeExpectancy.normalStdDev) || 0,
         };
-      } else if (lifeExpectancyDistribution.type === "Uniform Distribution") {
+      } else if (lifeExpectancy.type === "Uniform Distribution") {
         scenarioData.lifeExpectancy = {
           type: "uniform",
-          lower: parseFloat(lifeExpectancyDistribution.uniformStart) || 0,
-          upper: parseFloat(lifeExpectancyDistribution.uniformEnd) || 0,
+          lower: parseFloat(lifeExpectancy.uniformStart) || 0,
+          upper: parseFloat(lifeExpectancy.uniformEnd) || 0,
         };
       }
 
       if (isMarried) {
         scenarioData.spouseBirthYear = parseInt(spouseBirthYear);
-        if (spouseLifeExpectancyDistribution.type === "Fixed Value") {
+        if (spouseLifeExpectancy.type === "Fixed Value") {
           scenarioData.spouseLifeExpectancy = {
             type: "fixed",
-            value: parseFloat(spouseLifeExpectancyDistribution.fixedValue) || 0,
+            value: parseFloat(spouseLifeExpectancy.fixedValue) || 0,
           };
         } else if (
-          spouseLifeExpectancyDistribution.type === "Normal Distribution"
+          spouseLifeExpectancy.type === "Normal Distribution"
         ) {
           scenarioData.spouseLifeExpectancy = {
             type: "normal",
-            mean: parseFloat(spouseLifeExpectancyDistribution.normalMean) || 0,
+            mean: parseFloat(spouseLifeExpectancy.normalMean) || 0,
             stdev:
-              parseFloat(spouseLifeExpectancyDistribution.normalStdDev) || 0, // Map StdDev back to stdev if needed by backend
+              parseFloat(spouseLifeExpectancy.normalStdDev) || 0,
           };
         } else if (
-          spouseLifeExpectancyDistribution.type === "Uniform Distribution"
+          spouseLifeExpectancy.type === "Uniform Distribution"
         ) {
           scenarioData.spouseLifeExpectancy = {
             type: "uniform",
             lower:
-              parseFloat(spouseLifeExpectancyDistribution.uniformStart) || 0,
-            upper: parseFloat(spouseLifeExpectancyDistribution.uniformEnd) || 0,
+              parseFloat(spouseLifeExpectancy.uniformStart) || 0,
+            upper: parseFloat(spouseLifeExpectancy.uniformEnd) || 0,
           };
         }
       }
@@ -737,7 +718,7 @@ export default function UpdateScenario() {
         scenarioData.inflationAssumption = {
           type: "normal",
           mean: parseFloat(inflationAssumption.normalMean),
-          stdev: parseFloat(inflationAssumption.normalVariance), // Assuming variance is used as stdev, adjust if needed
+          stdev: parseFloat(inflationAssumption.normalStdDev),
         };
       } else if (inflationAssumption.type === "Uniform Distribution") {
         scenarioData.inflationAssumption = {
@@ -861,37 +842,110 @@ export default function UpdateScenario() {
 
             <div style={{ marginTop: "20px" }}>
               <div className="form-label">Life Expectancy</div>
-              <DistributionSelector state={lifeExpectancyDistribution} />
+              <DistributionSelector
+                state={{
+                  type: lifeExpectancy.type,
+                  fixedValue: lifeExpectancy.fixedValue,
+                  uniformStart: lifeExpectancy.uniformStart,
+                  uniformEnd: lifeExpectancy.uniformEnd,
+                  normalMean: lifeExpectancy.normalMean,
+                  normalStdDev: lifeExpectancy.normalStdDev,
+                  setType: (value) =>
+                    setLifeExpectancy((prev) => ({ ...prev, type: value })),
+                  setFixedValue: (value) =>
+                    setLifeExpectancy((prev) => ({
+                      ...prev,
+                      fixedValue: value,
+                    })),
+                  setUniformStart: (value) =>
+                    setLifeExpectancy((prev) => ({
+                      ...prev,
+                      uniformStart: value,
+                    })),
+                  setUniformEnd: (value) =>
+                    setLifeExpectancy((prev) => ({
+                      ...prev,
+                      uniformEnd: value,
+                    })),
+                  setNormalMean: (value) =>
+                    setLifeExpectancy((prev) => ({
+                      ...prev,
+                      normalMean: value,
+                    })),
+                  setNormalStdDev: (value) =>
+                    setLifeExpectancy((prev) => ({
+                      ...prev,
+                      normalStdDev: value,
+                    })),
+                }}
+              />
             </div>
 
             <div style={{ marginTop: "20px" }}>
               <div className="form-label">Marital Status</div>
-                            <div className="form-group">
-                              <select
-                                onChange={(e) => {
-                                  setIsMarried(e.target.value === "Married");
-                                }}
-                                className="input-field"
-                              >
-                                <option>Single</option>
-                                <option>Married</option>
-                              </select>
-                            </div>
-                            {isMarried && (
-                              <div>
-                                <div className="form-label">Spouse's Year of Birth</div>
-                                <input
-                                  placeholder="Spouse's Year of Birth"
-                                  value={spouseBirthYear}
-                                  onChange={(e) => setSpouseBirthYear(e.target.value)}
-                                  className="input-field flex"
-                                />
-                                <div className="form-label">Spouse's Life Expectancy</div>
-                                <DistributionSelector
-                                  state={spouseLifeExpectancyDistribution}
-                                />
-                              </div>
-                            )}
+              <div className="form-group">
+                <select
+                  onChange={(e) => {
+                    setIsMarried(e.target.value === "Married");
+                  }}
+                  className="input-field"
+                >
+                  <option>Single</option>
+                  <option>Married</option>
+                </select>
+              </div>
+              {isMarried && (
+                <div>
+                  <div className="form-label">Spouse's Year of Birth</div>
+                  <input
+                    placeholder="Spouse's Year of Birth"
+                    value={spouseBirthYear}
+                    onChange={(e) => setSpouseBirthYear(e.target.value)}
+                    className="input-field flex"
+                  />
+                  <div className="form-label">Spouse's Life Expectancy</div>
+                  <DistributionSelector
+                    state={{
+                      type: spouseLifeExpectancy.type,
+                      fixedValue: spouseLifeExpectancy.fixedValue,
+                      uniformStart: spouseLifeExpectancy.uniformStart,
+                      uniformEnd: spouseLifeExpectancy.uniformEnd,
+                      normalMean: spouseLifeExpectancy.normalMean,
+                      normalStdDev: spouseLifeExpectancy.normalStdDev,
+                      setType: (value) =>
+                        setSpouseLifeExpectancy((prev) => ({
+                          ...prev,
+                          type: value,
+                        })),
+                      setFixedValue: (value) =>
+                        setSpouseLifeExpectancy((prev) => ({
+                          ...prev,
+                          fixedValue: value,
+                        })),
+                      setUniformStart: (value) =>
+                        setSpouseLifeExpectancy((prev) => ({
+                          ...prev,
+                          uniformStart: value,
+                        })),
+                      setUniformEnd: (value) =>
+                        setSpouseLifeExpectancy((prev) => ({
+                          ...prev,
+                          uniformEnd: value,
+                        })),
+                      setNormalMean: (value) =>
+                        setSpouseLifeExpectancy((prev) => ({
+                          ...prev,
+                          normalMean: value,
+                        })),
+                      setNormalStdDev: (value) =>
+                        setSpouseLifeExpectancy((prev) => ({
+                          ...prev,
+                          normalStdDev: value,
+                        })),
+                    }}
+                  />
+                </div>
+              )}
             </div>
 
             <div style={{ marginTop: "20px" }}>
@@ -1020,7 +1074,7 @@ export default function UpdateScenario() {
                           {investmentTypes.find(
                             (t) =>
                               String(t._id) ===
-                              String(investment.investmentType._id)
+                              String(investment.investmentType)
                           )?.name || "Unknown Type"}
                         </strong>
                         <div>
@@ -1070,82 +1124,85 @@ export default function UpdateScenario() {
         {activeSection === "strategies" && (
           <div>
             <div className="section-header">Financial Strategies</div>
-
             <div>
               <div className="form-label">Spending Strategy</div>
-              <select>
-                {discretionaryEvents.map((event) => (
-                  <option key={event.id} value={event.id}>
-                    {event.name}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={spendingStrategy}
-                onChange={(e) => setSpendingStrategy(e.target.value)}
-                className="input-field"
-              >
-                <option value="fixed">Fixed Amount</option>
-                <option value="percentage">Percentage of Portfolio</option>
-                <option value="dynamic">Dynamic (Floor & Ceiling)</option>
-              </select>
-
-              {spendingStrategy === "fixed" && (
-                <div className="input-row margin-top">
-                  <input
-                    placeholder="Annual Spending Amount"
-                    type="number"
-                    value={spendingAmount}
-                    onChange={(e) => setSpendingAmount(e.target.value)}
+              {discretionaryEvents.map((event, rowIndex) => (
+                <div key={event._id} style={{ marginBottom: "10px" }}>
+                  <select
+                    value={spendingStrategy[rowIndex] || ""}
+                    onChange={(e) => {
+                      const updated = [...spendingStrategy];
+                      updated[rowIndex] = e.target.value;
+                      setSpendingStrategy(updated);
+                    }}
                     className="input-field"
-                  />
+                  >
+                    <option value="">Select an option</option>
+                    {discretionaryEvents.map((optionEvent) => (
+                      <option key={optionEvent._id} value={optionEvent._id}>
+                        {optionEvent.eventSeriesName}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              )}
-
-              {spendingStrategy === "percentage" && (
-                <div className="input-row margin-top">
-                  <input
-                    placeholder="Portfolio Percentage (%)"
-                    type="number"
-                    value={spendingPercentage}
-                    onChange={(e) => setSpendingPercentage(e.target.value)}
-                    className="input-field"
-                  />
-                </div>
-              )}
-
-              {spendingStrategy === "dynamic" && (
-                <div className="input-row margin-top">
-                  <input
-                    placeholder="Minimum Annual Spending"
-                    type="number"
-                    value={spendingFloor}
-                    onChange={(e) => setSpendingFloor(e.target.value)}
-                    className="input-field flex"
-                  />
-                  <input
-                    placeholder="Maximum Annual Spending"
-                    type="number"
-                    value={spendingCeiling}
-                    onChange={(e) => setSpendingCeiling(e.target.value)}
-                    className="input-field flex"
-                  />
-                </div>
-              )}
+              ))}
+              <div className="input-row margin-top">
+                <input
+                  type="number"
+                  value={spendingAmount}
+                  onChange={(e) => setSpendingAmount(e.target.value)}
+                  className="input-field"
+                  placeholder="Initial Limit"
+                />
+              </div>
             </div>
-
             <div className="form-group">
               <div className="form-label">Withdrawal Strategy</div>
-              <select
-                value={withdrawalStrategy}
-                onChange={(e) => setWithdrawalStrategy(e.target.value)}
-                className="input-field"
-              >
-                <option value="proportional">Proportional</option>
-                <option value="taxable-first">Taxable Accounts First</option>
-                <option value="tax-efficient">Tax-Efficient (Smart)</option>
-              </select>
+              {investments.length > 0 ? (
+                withdrawalStrategy.map((selectedInvId, index) => (
+                  <div
+                    key={`withdrawal-pos-${index}`}
+                    style={{ marginBottom: "10px" }}
+                  >
+                    <label className="form-label">Priority {index + 1}:</label>
+                    <select
+                      value={selectedInvId || ""}
+                      onChange={(e) => {
+                        const newOrder = [...withdrawalStrategy];
+                        const newInvId = e.target.value;
+                        const existingIndex = newOrder.findIndex(
+                          (id) => id === newInvId
+                        );
+                        if (existingIndex !== -1 && existingIndex !== index) {
+                          const currentIdAtTargetIndex = newOrder[index];
+                          newOrder[index] = newInvId;
+                          newOrder[existingIndex] = currentIdAtTargetIndex;
+                        } else {
+                          newOrder[index] = newInvId;
+                        }
+                        setWithdrawalStrategy(newOrder);
+                      }}
+                      className="input-field"
+                    >
+                      <option value="">-- Select Investment --</option>
+                      {investments.map((invOption) => {
+                        const typeName = investmentTypes.find(
+                          (t) =>
+                            String(t._id) === String(invOption.investmentType)
+                        )?.name;
+                        return (
+                          <option key={invOption.id} value={invOption.id}>
+                            {typeName || "Unknown Type"} (${invOption.value} -{" "}
+                            {invOption.taxStatus})
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </div>
+                ))
+              ) : (
+                <p>Add investments to set the withdrawal order.</p>
+              )}
             </div>
           </div>
         )}
@@ -1164,7 +1221,7 @@ export default function UpdateScenario() {
                   uniformStart: inflationAssumption.uniformStart,
                   uniformEnd: inflationAssumption.uniformEnd,
                   normalMean: inflationAssumption.normalMean,
-                  normalVariance: inflationAssumption.normalVariance,
+                  normalStdDev: inflationAssumption.normalStdDev,
                   setType: (value) =>
                     setInflationAssumption((prev) => ({
                       ...prev,
@@ -1190,10 +1247,10 @@ export default function UpdateScenario() {
                       ...prev,
                       normalMean: value,
                     })),
-                  setNormalVariance: (value) =>
+                  setNormalStdDev: (value) =>
                     setInflationAssumption((prev) => ({
                       ...prev,
-                      normalVariance: value,
+                      normalStdDev: value,
                     })),
                 }}
               />

@@ -104,7 +104,7 @@ export default function DistributionSelector({ state, props }) {
             <input
               placeholder="Standard Deviation"
               value={state.normalStdDev}
-              onChange={(e) => state.setnormalStdDev(e.target.value)}
+              onChange={(e) => state.setNormalStdDev(e.target.value)}
               className="distribution-selector-control"
               type="number"
             />

@@ -3,6 +3,9 @@ const app = require('./app');
 
 module.exports = app;
 const PORT = 8000;
+const multer = require("multer");
+const upload = multer();
+const scenarioImportExport = require("./utils/scenarioImportExport");
 
 const mongoose = require('mongoose')
 const mongoDB = "mongodb://127.0.0.1:27017/test";
@@ -23,6 +26,15 @@ const models = {
 };
 
 app.use(cors());
+
+app.post(
+  "/api/scenario/import",
+  upload.single("file"),
+  scenarioImportExport.importScenario
+);
+
+// Export scenario to YAML
+app.get("/api/scenario/:id/export", scenarioImportExport.exportScenario);
 
 app.post("/test/InvestmentType", async (req, res) => {
     const { name, description, expenseRatio, expectedAnnualIncome, expectedAnnualReturn, taxability } = req.body;

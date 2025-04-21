@@ -89,6 +89,8 @@ export default function UpdateScenario() {
   const [stateTaxData, setStateTaxData] = useState(null);
   const [taxBrackets, setTaxBrackets] = useState(null);
   const [selectedState, setSelectedState] = useState("");
+  const lifeExpectancyDistribution = createDistributionState();
+  const spouseLifeExpectancyDistribution = createDistributionState();
 
   // Investment related state
   const [investmentTypes, setInvestmentTypes] = useState([]);
@@ -193,20 +195,46 @@ export default function UpdateScenario() {
           setSpouseBirthYear(scenarioData.spouseBirthYear.toString());
         }
 
-        // Handle life expectancy
         if (scenarioData.lifeExpectancy) {
-          setUserLifeExpectancy(true);
-          setUserLifeExpectancyValue(
-            scenarioData.lifeExpectancy.value.toString()
-          );
+          const le = scenarioData.lifeExpectancy;
+          if (le.type === "fixed") {
+            lifeExpectancyDistribution.setType("Fixed Value");
+            lifeExpectancyDistribution.setFixedValue(String(le.value || ""));
+          } else if (le.type === "normal") {
+            lifeExpectancyDistribution.setType("Normal Distribution");
+            lifeExpectancyDistribution.setNormalMean(String(le.mean || ""));
+            lifeExpectancyDistribution.setNormalVariance(String(le.stdev || "")); // Assuming stdev maps to variance in UI state
+          } else if (le.type === "uniform") {
+            lifeExpectancyDistribution.setType("Uniform Distribution");
+            lifeExpectancyDistribution.setUniformStart(String(le.lower || ""));
+            lifeExpectancyDistribution.setUniformEnd(String(le.upper || ""));
+          }
         }
 
-        // Handle spouse life expectancy
         if (scenarioData.spouseLifeExpectancy) {
-          setSpouseLifeExpectancy(true);
-          setSpouseLifeExpectancyValue(
-            scenarioData.spouseLifeExpectancy.value.toString()
-          );
+          const sle = scenarioData.spouseLifeExpectancy;
+          if (sle.type === "fixed") {
+            spouseLifeExpectancyDistribution.setType("Fixed Value");
+            spouseLifeExpectancyDistribution.setFixedValue(
+              String(sle.value || "")
+            );
+          } else if (sle.type === "normal") {
+            spouseLifeExpectancyDistribution.setType("Normal Distribution");
+            spouseLifeExpectancyDistribution.setNormalMean(
+              String(sle.mean || "")
+            );
+            spouseLifeExpectancyDistribution.setNormalVariance(
+              String(sle.stdev || "")
+            ); // Assuming stdev maps to variance in UI state
+          } else if (sle.type === "uniform") {
+            spouseLifeExpectancyDistribution.setType("Uniform Distribution");
+            spouseLifeExpectancyDistribution.setUniformStart(
+              String(sle.lower || "")
+            );
+            spouseLifeExpectancyDistribution.setUniformEnd(
+              String(sle.upper || "")
+            );
+          }
         }
 
         // Handle inflation assumption
@@ -244,10 +272,10 @@ export default function UpdateScenario() {
             
             // Format them for the UI
             const formattedInvestments = scenarioInvestments.map((inv, index) => ({
-              id: Date.now() + index, // Generate unique ids
-              investmentType: inv.investmentType,
-              value: inv.value ? inv.value.toString() : "0",
-              taxStatus: inv.taxStatus,
+                id: Date.now() + index, // Generate unique ids
+                investmentType: inv.investmentType,
+                value: inv.value ? inv.value.toString() : "0",
+                taxStatus: inv.taxStatus,
             }));
             
             console.log("Loaded investments:", formattedInvestments);
@@ -302,6 +330,13 @@ export default function UpdateScenario() {
 
     fetchInvestmentTypes();
   }, []);
+
+  useEffect(() => {
+    if (investments.length > 0 && investmentTypes.length > 0) {
+      console.log("Available investment types:", investmentTypes.map(t => ({id: String(t._id), name: t.name})));
+      console.log("Investment types being looked up:", investments.map(inv => String(inv.investmentType)));
+    }
+  }, [investments, investmentTypes]);
 
   // Handle YAML file upload
   const handleYamlFileUpload = (event) => {
@@ -598,17 +633,33 @@ export default function UpdateScenario() {
     }
 
     try {
+      // Step 1: Create Investment documents for each investment
+      const investmentPromises = investments.map(async (inv) => {
+        // If it's an existing investment with an _id, just use that
+        if (inv._id && typeof inv._id === 'string') {
+          return inv._id;
+        }
+
+        // Otherwise create a new Investment document
+        const response = await axios.post("http://localhost:8000/test/Investment", {
+            investmentType: inv.investmentType,
+            value: parseFloat(inv.value),
+            taxStatus: inv.taxStatus,
+        });
+
+        return response.data._id;
+      });
+
+      const investmentIds = await Promise.all(investmentPromises);
+
+      // Step 2: Update the Scenario with just the investment IDs
       const scenarioData = {
         name,
         maritalStatus: isMarried ? "married" : "single",
         birthYear: parseInt(birthYear),
         financialGoal: parseInt(financialGoal),
         residenceState: selectedState,
-        investments: investments.map((inv) => ({
-          investmentType: inv.investmentType,
-          value: parseFloat(inv.value),
-          taxStatus: inv.taxStatus,
-        })),
+        investments: investmentIds, // Now using IDs instead of objects
         eventSeries: eventSeries.map((series) => series._id),
         rothConversionOpt: rothEnabled,
         rothMaxConversion: rothEnabled
@@ -619,19 +670,49 @@ export default function UpdateScenario() {
         rothEndAge: rothEnabled ? parseInt(rothEndAge) || 0 : undefined,
       };
 
-      if (userLifeExpectancy && userLifeExpectancyValue) {
+      if (lifeExpectancyDistribution.type === "Fixed Value") {
         scenarioData.lifeExpectancy = {
           type: "fixed",
-          value: parseInt(userLifeExpectancyValue),
+          value: parseFloat(lifeExpectancyDistribution.fixedValue) || 0,
+        };
+      } else if (lifeExpectancyDistribution.type === "Normal Distribution") {
+        scenarioData.lifeExpectancy = {
+          type: "normal",
+          mean: parseFloat(lifeExpectancyDistribution.normalMean) || 0,
+          stdev: parseFloat(lifeExpectancyDistribution.normalVariance) || 0, // Map variance back to stdev if needed by backend
+        };
+      } else if (lifeExpectancyDistribution.type === "Uniform Distribution") {
+        scenarioData.lifeExpectancy = {
+          type: "uniform",
+          lower: parseFloat(lifeExpectancyDistribution.uniformStart) || 0,
+          upper: parseFloat(lifeExpectancyDistribution.uniformEnd) || 0,
         };
       }
 
       if (isMarried) {
         scenarioData.spouseBirthYear = parseInt(spouseBirthYear);
-        if (spouseLifeExpectancy && spouseLifeExpectancyValue) {
+        if (spouseLifeExpectancyDistribution.type === "Fixed Value") {
           scenarioData.spouseLifeExpectancy = {
             type: "fixed",
-            value: parseInt(spouseLifeExpectancyValue),
+            value: parseFloat(spouseLifeExpectancyDistribution.fixedValue) || 0,
+          };
+        } else if (
+          spouseLifeExpectancyDistribution.type === "Normal Distribution"
+        ) {
+          scenarioData.spouseLifeExpectancy = {
+            type: "normal",
+            mean: parseFloat(spouseLifeExpectancyDistribution.normalMean) || 0,
+            stdev:
+              parseFloat(spouseLifeExpectancyDistribution.normalVariance) || 0, // Map variance back to stdev if needed by backend
+          };
+        } else if (
+          spouseLifeExpectancyDistribution.type === "Uniform Distribution"
+        ) {
+          scenarioData.spouseLifeExpectancy = {
+            type: "uniform",
+            lower:
+              parseFloat(spouseLifeExpectancyDistribution.uniformStart) || 0,
+            upper: parseFloat(spouseLifeExpectancyDistribution.uniformEnd) || 0,
           };
         }
       }
@@ -757,90 +838,37 @@ export default function UpdateScenario() {
 
             <div style={{ marginTop: "20px" }}>
               <div className="form-label">Life Expectancy</div>
-              <div className="input-row">
-                <select
-                  value={
-                    userLifeExpectancy ? "Fixed Value" : "Uniform Distribution"
-                  }
-                  onChange={(e) =>
-                    setUserLifeExpectancy(e.target.value === "Fixed Value")
-                  }
-                  className="input-field"
-                >
-                  <option>Uniform Distribution</option>
-                  <option>Normal Distribution</option>
-                  <option>Fixed Value</option>
-                </select>
-
-                {userLifeExpectancy && (
-                  <>
-                    <label> Age </label>
-                    <input
-                      value={userLifeExpectancyValue}
-                      onChange={(e) =>
-                        setUserLifeExpectancyValue(e.target.value)
-                      }
-                      className="input-field"
-                    />
-                  </>
-                )}
-              </div>
+              <DistributionSelector state={lifeExpectancyDistribution} />
             </div>
 
             <div style={{ marginTop: "20px" }}>
               <div className="form-label">Marital Status</div>
-              <div className="vertical-centered">
-                <select
-                  value={isMarried ? "Married" : "Single"}
-                  onChange={(e) => {
-                    setIsMarried(e.target.value === "Married");
-                  }}
-                  className="input-field"
-                >
-                  <option>Single</option>
-                  <option>Married</option>
-                </select>
-                {isMarried && (
-                  <div
-                    className="input-row"
-                    style={{ marginTop: "8px", flex: 1 }}
-                  >
-                    <input
-                      placeholder="Spouse's Year of Birth"
-                      value={spouseBirthYear}
-                      onChange={(e) => setSpouseBirthYear(e.target.value)}
-                      className="input-field flex"
-                    />
-                    <select
-                      value={
-                        spouseLifeExpectancy
-                          ? "Fixed Value"
-                          : "Uniform Distribution"
-                      }
-                      onChange={(e) =>
-                        setSpouseLifeExpectancy(
-                          e.target.value === "Fixed Value"
-                        )
-                      }
-                      className="input-field flex"
-                    >
-                      <option>Uniform Distribution</option>
-                      <option>Normal Distribution</option>
-                      <option>Fixed Value</option>
-                    </select>
-                    {spouseLifeExpectancy && (
-                      <input
-                        placeholder="Spouse Life Expectancy"
-                        value={spouseLifeExpectancyValue}
-                        onChange={(e) =>
-                          setSpouseLifeExpectancyValue(e.target.value)
-                        }
-                        className="input-field flex"
-                      />
-                    )}
-                  </div>
-                )}
-              </div>
+                            <div className="form-group">
+                              <select
+                                onChange={(e) => {
+                                  setIsMarried(e.target.value === "Married");
+                                }}
+                                className="input-field"
+                              >
+                                <option>Single</option>
+                                <option>Married</option>
+                              </select>
+                            </div>
+                            {isMarried && (
+                              <div>
+                                <div className="form-label">Spouse's Year of Birth</div>
+                                <input
+                                  placeholder="Spouse's Year of Birth"
+                                  value={spouseBirthYear}
+                                  onChange={(e) => setSpouseBirthYear(e.target.value)}
+                                  className="input-field flex"
+                                />
+                                <div className="form-label">Spouse's Life Expectancy</div>
+                                <DistributionSelector
+                                  state={spouseLifeExpectancyDistribution}
+                                />
+                              </div>
+                            )}
             </div>
 
             <div style={{ marginTop: "20px" }}>
@@ -967,7 +995,9 @@ export default function UpdateScenario() {
                       <div>
                         <strong>
                           {investmentTypes.find(
-                            (t) => t._id === investment.investmentType
+                            (t) =>
+                              String(t._id) ===
+                              String(investment.investmentType._id)
                           )?.name || "Unknown Type"}
                         </strong>
                         <div>

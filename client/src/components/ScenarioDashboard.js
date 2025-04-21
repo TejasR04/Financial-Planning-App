@@ -22,6 +22,51 @@ const ScenarioDashboard = () => {
     fetchScenarios();
   }, []);
 
+  const handleImportYaml = async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    const formData = new FormData();
+    formData.append("file", file);
+
+    try {
+      const response = await axios.post(
+        "http://localhost:8000/api/scenario/import",
+        formData,
+        { headers: { "Content-Type": "multipart/form-data" } }
+      );
+      alert("Scenario imported successfully!");
+      // Optionally, navigate or refresh scenarios
+      navigate("/scenariodashboard");
+    } catch (error) {
+      alert(
+        "Failed to import scenario: " + error.response?.data?.error ||
+          error.message
+      );
+    }
+  };
+
+  const handleExportYaml = async (scenarioId) => {
+    try {
+      const response = await axios.get(
+        `http://localhost:8000/api/scenario/${scenarioId}/export`,
+        { responseType: "blob" }
+      );
+      // Download the YAML file
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "scenario.yaml");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      alert(
+        "Failed to export scenario: " + error.response?.data?.error ||
+          error.message
+      );
+    }
+  };
+
   if (loading) return <p>Loading scenarios...</p>;
 
   return (
@@ -51,6 +96,25 @@ const ScenarioDashboard = () => {
         className="button secondary"
       >
         Create New Scenario
+      </button>
+      <div style={{ marginTop: "20px" }}>
+        <label htmlFor="import-yaml" className="form-label">
+          Import Scenario from YAML
+        </label>
+        <input
+          type="file"
+          id="import-yaml"
+          accept=".yaml,.yml"
+          onChange={handleImportYaml}
+          className="input-field"
+        />
+      </div>
+      <button
+        type="button"
+        onClick={() => handleExportYaml(currentScenarioId)}
+        className="button secondary"
+      >
+        Export Scenario as YAML
       </button>
     </div>
   );

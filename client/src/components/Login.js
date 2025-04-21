@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
 import { jwtDecode } from "jwt-decode";
-import axios from 'axios';
+import axios from "axios";
 import "../stylesheets/Login.css";
 
 const Login = () => {
@@ -18,7 +18,7 @@ const Login = () => {
     const response = await axios.post("http://localhost:8000/test/User", {
       name: decoded.name,
       email: decoded.email,
-    })
+    });
     user = response.data;
 
     navigate("/home");

@@ -5,7 +5,7 @@ import "../stylesheets/Scenario.css";
 
 import DistributionSelector, {
   createDistributionState,
-  validateDistributionState
+  validateDistributionState,
 } from "./DistributionSelector";
 import CreateEventSeries from "./EventSeries";
 
@@ -89,7 +89,8 @@ export default function CreateScenario() {
   const [stateTaxData, setStateTaxData] = useState(null);
   const [taxBrackets, setTaxBrackets] = useState(null);
   const [selectedState, setSelectedState] = useState("");
-  const [rothConversionStrategyState, setRothConversionStrategyState] = useState([]);
+  const [rothConversionStrategyState, setRothConversionStrategyState] =
+    useState([]);
   const [rmdStrategyState, setRmdStrategyState] = useState([]);
 
   const lifeExpectancyDistribution = createDistributionState();
@@ -124,9 +125,10 @@ export default function CreateScenario() {
   const durationDistribution = createDistributionState();
   const incomeESExpectedChangeDistribution = createDistributionState();
   const expenseESExpectedChangeDistribution = createDistributionState();
-  const [incomeESExpectedChangeFixed, setIncomeESExpectedChangeFixed] = useState(false);
-  const [expenseESExpectedChangeFixed, setExpenseESExpectedChangeFixed] = useState(false);
-
+  const [incomeESExpectedChangeFixed, setIncomeESExpectedChangeFixed] =
+    useState(false);
+  const [expenseESExpectedChangeFixed, setExpenseESExpectedChangeFixed] =
+    useState(false);
 
   // Handle YAML file upload
   const handleYamlFileUpload = (event) => {
@@ -326,36 +328,36 @@ export default function CreateScenario() {
   // eventseries state
   const [eventSeries, setEventSeries] = useState([]);
   const [newEventSeries, setNewEventSeries] = useState({
-      name: '',
-      description: '',
+    name: "",
+    description: "",
     start: {
-        type: '',
+      type: "",
       distribution: null,
-        event: null
+      event: null,
     },
     duration: null,
-      type: '',
+    type: "",
     specifications: null,
     // Income-specific fields
     incomeDetails: {
-        initialAmount: '',
+      initialAmount: "",
       expectedChange: {
-          type: 'fixed',
-          value: {}
+        type: "fixed",
+        value: {},
       },
       inflationAdjusted: false,
-        userPercent: '',
-        isSocialSecurity: false
+      userPercent: "",
+      isSocialSecurity: false,
     },
     expenseDetails: {
-        initialAmount: '',
+      initialAmount: "",
       expectedChange: {
-          type: 'fixed',
-          value: {}
+        type: "fixed",
+        value: {},
       },
       inflationAdjusted: false,
-        userPercent: '',
-        isDiscretionary: false
+      userPercent: "",
+      isDiscretionary: false,
     },
     investDetails: {
       isGlidePath: false,
@@ -363,7 +365,7 @@ export default function CreateScenario() {
       fixedPercentages: [],
       glidePathStart: [],
       glidePathEnd: [],
-        maximumCash: ''
+      maximumCash: "",
     },
     rebalanceDetails: {
       isGlidePath: false,
@@ -373,7 +375,6 @@ export default function CreateScenario() {
       glidePathEnd: [],
     },
   });
-    
 
   // Strategies state
   const [spendingStrategy, setSpendingStrategy] = useState([]);
@@ -382,19 +383,18 @@ export default function CreateScenario() {
 
   // RMD Settings
   const [rmdsEnabled, setRmdsEnabled] = useState(true);
-    const [rmdsStartAge, setRmdsStartAge] = useState('73');
+  const [rmdsStartAge, setRmdsStartAge] = useState("73");
 
   // Roth Settings
-    const [rothMaxConversion, setRothMaxConversion] = useState('');
-    const [rothTaxBracket, setRothTaxBracket] = useState('22%');
-    const [rothStartAge, setRothStartAge] = useState('');
-    const [rothEndAge, setRothEndAge] = useState('');
-
+  const [rothMaxConversion, setRothMaxConversion] = useState("");
+  const [rothTaxBracket, setRothTaxBracket] = useState("22%");
+  const [rothStartAge, setRothStartAge] = useState("");
+  const [rothEndAge, setRothEndAge] = useState("");
 
   useEffect(() => {
-    setWithdrawalStrategy(investments.map(inv => inv.id));
+    setWithdrawalStrategy(investments.map((inv) => inv.id));
   }, [investments]);
-  
+
   // Get investment types **NOT IMPLEMENTED IN SERVER**
   useEffect(() => {
     const fetchInvestmentTypes = async () => {
@@ -489,22 +489,45 @@ export default function CreateScenario() {
       return;
     }
 
-    if (inflationAssumption.type === "Fixed Value" && (inflationAssumption.fixedValue === "" || isNaN(parseFloat(inflationAssumption.fixedValue)))) {
-        alert("Please enter a valid fixed value for inflation assumption.");
-        return;
-    } else if (inflationAssumption.type === "Uniform Distribution" && (inflationAssumption.uniformStart === "" || isNaN(parseFloat(inflationAssumption.uniformStart)) || inflationAssumption.uniformEnd === "" || isNaN(parseFloat(inflationAssumption.uniformEnd)) || parseFloat(inflationAssumption.uniformStart) >= parseFloat(inflationAssumption.uniformEnd))) {
-        alert("Please enter valid start and end values for uniform inflation assumption, ensuring start is less than end.");
-        return;
-    } else if (inflationAssumption.type === "Normal Distribution" && (inflationAssumption.normalMean === "" || isNaN(parseFloat(inflationAssumption.normalMean)) || inflationAssumption.normalStdDev === "" || isNaN(parseFloat(inflationAssumption.normalStdDev)) || parseFloat(inflationAssumption.normalStdDev) <= 0)) {
-        alert("Please enter valid mean and positive standard deviation for normal inflation assumption.");
-        return;
+    if (
+      inflationAssumption.type === "Fixed Value" &&
+      (inflationAssumption.fixedValue === "" ||
+        isNaN(parseFloat(inflationAssumption.fixedValue)))
+    ) {
+      alert("Please enter a valid fixed value for inflation assumption.");
+      return;
+    } else if (
+      inflationAssumption.type === "Uniform Distribution" &&
+      (inflationAssumption.uniformStart === "" ||
+        isNaN(parseFloat(inflationAssumption.uniformStart)) ||
+        inflationAssumption.uniformEnd === "" ||
+        isNaN(parseFloat(inflationAssumption.uniformEnd)) ||
+        parseFloat(inflationAssumption.uniformStart) >=
+          parseFloat(inflationAssumption.uniformEnd))
+    ) {
+      alert(
+        "Please enter valid start and end values for uniform inflation assumption, ensuring start is less than end."
+      );
+      return;
+    } else if (
+      inflationAssumption.type === "Normal Distribution" &&
+      (inflationAssumption.normalMean === "" ||
+        isNaN(parseFloat(inflationAssumption.normalMean)) ||
+        inflationAssumption.normalStdDev === "" ||
+        isNaN(parseFloat(inflationAssumption.normalStdDev)) ||
+        parseFloat(inflationAssumption.normalStdDev) <= 0)
+    ) {
+      alert(
+        "Please enter valid mean and positive standard deviation for normal inflation assumption."
+      );
+      return;
     }
 
     try {
       const embeddedInvestmentsData = investments.map((inv) => ({
         id: inv.id,
-        investmentType: inv.investmentType, 
-        value: parseFloat(inv.value) || 0, 
+        investmentType: inv.investmentType,
+        value: parseFloat(inv.value) || 0,
         taxStatus: inv.taxStatus,
       }));
       const scenarioData = {
@@ -531,21 +554,20 @@ export default function CreateScenario() {
       if (lifeExpectancy.type === "Fixed Value") {
         scenarioData.lifeExpectancy = {
           type: "fixed",
-          value: lifeExpectancy.fixedValue
-        }
+          value: lifeExpectancy.fixedValue,
+        };
       } else if (lifeExpectancy.type === "Normal Distribution") {
         scenarioData.lifeExpectancy = {
           type: "normal",
           mean: lifeExpectancy.normalMean,
-          stdev: lifeExpectancy.normalStdDev
-        }
-
+          stdev: lifeExpectancy.normalStdDev,
+        };
       } else if (lifeExpectancy.type === "Uniform Distribution") {
         scenarioData.lifeExpectancy = {
           type: "uniform",
           lower: lifeExpectancy.uniformStart,
-          upper: lifeExpectancy.uniformEnd
-        }
+          upper: lifeExpectancy.uniformEnd,
+        };
       }
 
       if (isMarried) {
@@ -553,8 +575,8 @@ export default function CreateScenario() {
         if (spouseLifeExpectancy.type === "Fixed Value") {
           scenarioData.spouseLifeExpectancy = {
             type: "fixed",
-            value: spouseLifeExpectancy.fixedValue
-          }
+            value: spouseLifeExpectancy.fixedValue,
+          };
         } else if (spouseLifeExpectancy.type === "Normal Distribution") {
           scenarioData.spouseLifeExpectancy = {
             type: "normal",
@@ -610,29 +632,31 @@ export default function CreateScenario() {
     const getDiscretionaryExpenses = async () => {
       try {
         const expenseResponse = await axios.get("/test/ExpenseEventSeries");
-        const discretionaryEvents = expenseResponse.data.filter(event => event.isDiscretionary === true);
+        const discretionaryEvents = expenseResponse.data.filter(
+          (event) => event.isDiscretionary === true
+        );
         console.log("Discretionary Events: ", discretionaryEvents);
 
         const eventResponse = await axios.get("/test/EventSeries");
         const eventSeries = eventResponse.data;
 
-        const enrichedEvents = discretionaryEvents.map(discretionary => {
-        const matchingSeries = eventSeries.find(
-            series => series.specifications === discretionary._id
-        );
+        const enrichedEvents = discretionaryEvents.map((discretionary) => {
+          const matchingSeries = eventSeries.find(
+            (series) => series.specifications === discretionary._id
+          );
           return {
             ...discretionary,
             eventSeriesName: matchingSeries?.name || "(Unnamed Event Series)",
-              eventSeriesId: matchingSeries?._id
+            eventSeriesId: matchingSeries?._id,
           };
         });
-          setDiscretionaryEvents(enrichedEvents); 
-        } catch (error) {
-          console.error("Error fetching InvestEventSeries:", error);
-        }
-      };
-      getDiscretionaryExpenses();
-    }, []);
+        setDiscretionaryEvents(enrichedEvents);
+      } catch (error) {
+        console.error("Error fetching InvestEventSeries:", error);
+      }
+    };
+    getDiscretionaryExpenses();
+  }, []);
 
   // TP: Used Github Copilot to help with formatting of code below and errors we were running into
   // Prompt was "format the return statement with our css file and fix event series issues"
@@ -998,10 +1022,10 @@ export default function CreateScenario() {
               durationDistribution,
               incomeESExpectedChangeDistribution,
               expenseESExpectedChangeDistribution,
-              incomeESExpectedChangeFixed, 
+              incomeESExpectedChangeFixed,
               setIncomeESExpectedChangeFixed,
-              expenseESExpectedChangeFixed, 
-              setExpenseESExpectedChangeFixed
+              expenseESExpectedChangeFixed,
+              setExpenseESExpectedChangeFixed,
             }}
           />
         )}
@@ -1049,13 +1073,15 @@ export default function CreateScenario() {
                       onChange={(e) => {
                         const newOrder = [...withdrawalStrategy];
                         const newInvId = e.target.value;
-                        const existingIndex = newOrder.findIndex(id => id === newInvId);
+                        const existingIndex = newOrder.findIndex(
+                          (id) => id === newInvId
+                        );
                         if (existingIndex !== -1 && existingIndex !== index) {
-                           const currentIdAtTargetIndex = newOrder[index];
-                           newOrder[index] = newInvId; 
-                           newOrder[existingIndex] = currentIdAtTargetIndex;
+                          const currentIdAtTargetIndex = newOrder[index];
+                          newOrder[index] = newInvId;
+                          newOrder[existingIndex] = currentIdAtTargetIndex;
                         } else {
-                           newOrder[index] = newInvId;
+                          newOrder[index] = newInvId;
                         }
                         setWithdrawalStrategy(newOrder);
                       }}

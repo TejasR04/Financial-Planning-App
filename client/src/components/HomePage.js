@@ -1,16 +1,16 @@
-import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import React from "react";
+import { useNavigate } from "react-router-dom";
 
 const HomePage = () => {
   const navigate = useNavigate();
 
   const handleCreateScenario = () => {
-    navigate('/scenario');
-  }
+    navigate("/scenario");
+  };
 
   return (
     <div>
-      <button onClick = {handleCreateScenario}> Create Scenario </button>
+      <button onClick={handleCreateScenario}> Create Scenario </button>
     </div>
   );
 };

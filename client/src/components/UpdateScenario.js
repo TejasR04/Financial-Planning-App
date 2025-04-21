@@ -77,7 +77,7 @@ export default function UpdateScenario() {
   const [userLifeExpectancyValue, setUserLifeExpectancyValue] = useState("");
   // const [spouseLifeExpectancy, setSpouseLifeExpectancy] = useState(false);
   // const [spouseLifeExpectancyValue, setSpouseLifeExpectancyValue] =
-    useState("");
+  useState("");
   const [fixedInflationAssumption, setFixedInflationAssumption] =
     useState(false);
   const [inflationPercentage, setInflationPercentage] = useState("");
@@ -108,13 +108,13 @@ export default function UpdateScenario() {
     normalStdDev: "",
   });
   const [inflationAssumption, setInflationAssumption] = useState({
-      type: "Fixed Value",
-      fixedValue: "3",
-      uniformStart: "",
-      uniformEnd: "",
-      normalMean: "",
-      normalStdDev: "",
-    });
+    type: "Fixed Value",
+    fixedValue: "3",
+    uniformStart: "",
+    uniformEnd: "",
+    normalMean: "",
+    normalStdDev: "",
+  });
 
   // Investment related state
   const [investmentTypes, setInvestmentTypes] = useState([]);
@@ -179,8 +179,10 @@ export default function UpdateScenario() {
   const durationDistribution = createDistributionState();
   const incomeESExpectedChangeDistribution = createDistributionState();
   const expenseESExpectedChangeDistribution = createDistributionState();
-  const [incomeESExpectedChangeFixed, setIncomeESExpectedChangeFixed] = useState(true);
-  const [expenseESExpectedChangeFixed, setExpenseESExpectedChangeFixed] = useState(true);
+  const [incomeESExpectedChangeFixed, setIncomeESExpectedChangeFixed] =
+    useState(true);
+  const [expenseESExpectedChangeFixed, setExpenseESExpectedChangeFixed] =
+    useState(true);
 
   // Strategies state
   const [spendingStrategy, setSpendingStrategy] = useState([]);
@@ -198,11 +200,11 @@ export default function UpdateScenario() {
   const [rothEndAge, setRothEndAge] = useState("");
 
   useEffect(() => {
-    setWithdrawalStrategy(investments.map(inv => inv.id));
+    setWithdrawalStrategy(investments.map((inv) => inv.id));
   }, [investments]);
 
   useEffect(() => {
-    setSpendingStrategy(discretionaryEvents.map(event => event._id || ""));
+    setSpendingStrategy(discretionaryEvents.map((event) => event._id || ""));
   }, [discretionaryEvents]);
 
   // Fetch the scenario data to pre-fill the form
@@ -302,18 +304,16 @@ export default function UpdateScenario() {
 
         // Handle investments
         if (scenarioData.investments && scenarioData.investments.length > 0) {
-          const formattedInvestments = scenarioData.investments.map(
-            (inv) => ({
-              id: inv.id,
-              investmentType:
-                typeof inv.investmentType === "object" &&
-                inv.investmentType !== null
-                  ? inv.investmentType._id
-                  : inv.investmentType,
-              value: inv.value ? inv.value.toString() : "0",
-              taxStatus: inv.taxStatus,
-            })
-          );
+          const formattedInvestments = scenarioData.investments.map((inv) => ({
+            id: inv.id,
+            investmentType:
+              typeof inv.investmentType === "object" &&
+              inv.investmentType !== null
+                ? inv.investmentType._id
+                : inv.investmentType,
+            value: inv.value ? inv.value.toString() : "0",
+            taxStatus: inv.taxStatus,
+          }));
           setInvestments(formattedInvestments);
         }
 
@@ -365,8 +365,14 @@ export default function UpdateScenario() {
 
   useEffect(() => {
     if (investments.length > 0 && investmentTypes.length > 0) {
-      console.log("Available investment types:", investmentTypes.map(t => ({id: String(t._id), name: t.name})));
-      console.log("Investment types being looked up:", investments.map(inv => String(inv.investmentType)));
+      console.log(
+        "Available investment types:",
+        investmentTypes.map((t) => ({ id: String(t._id), name: t.name }))
+      );
+      console.log(
+        "Investment types being looked up:",
+        investments.map((inv) => String(inv.investmentType))
+      );
     }
   }, [investments, investmentTypes]);
 
@@ -631,15 +637,38 @@ export default function UpdateScenario() {
       return;
     }
 
-    if (inflationAssumption.type === "Fixed Value" && (inflationAssumption.fixedValue === "" || isNaN(parseFloat(inflationAssumption.fixedValue)))) {
-        alert("Please enter a valid fixed value for inflation assumption.");
-        return;
-    } else if (inflationAssumption.type === "Uniform Distribution" && (inflationAssumption.uniformStart === "" || isNaN(parseFloat(inflationAssumption.uniformStart)) || inflationAssumption.uniformEnd === "" || isNaN(parseFloat(inflationAssumption.uniformEnd)) || parseFloat(inflationAssumption.uniformStart) >= parseFloat(inflationAssumption.uniformEnd))) {
-        alert("Please enter valid start and end values for uniform inflation assumption, ensuring start is less than end.");
-        return;
-    } else if (inflationAssumption.type === "Normal Distribution" && (inflationAssumption.normalMean === "" || isNaN(parseFloat(inflationAssumption.normalMean)) || inflationAssumption.normalStdDev === "" || isNaN(parseFloat(inflationAssumption.normalStdDev)) || parseFloat(inflationAssumption.normalStdDev) <= 0)) {
-        alert("Please enter valid mean and positive standard deviation for normal inflation assumption.");
-        return;
+    if (
+      inflationAssumption.type === "Fixed Value" &&
+      (inflationAssumption.fixedValue === "" ||
+        isNaN(parseFloat(inflationAssumption.fixedValue)))
+    ) {
+      alert("Please enter a valid fixed value for inflation assumption.");
+      return;
+    } else if (
+      inflationAssumption.type === "Uniform Distribution" &&
+      (inflationAssumption.uniformStart === "" ||
+        isNaN(parseFloat(inflationAssumption.uniformStart)) ||
+        inflationAssumption.uniformEnd === "" ||
+        isNaN(parseFloat(inflationAssumption.uniformEnd)) ||
+        parseFloat(inflationAssumption.uniformStart) >=
+          parseFloat(inflationAssumption.uniformEnd))
+    ) {
+      alert(
+        "Please enter valid start and end values for uniform inflation assumption, ensuring start is less than end."
+      );
+      return;
+    } else if (
+      inflationAssumption.type === "Normal Distribution" &&
+      (inflationAssumption.normalMean === "" ||
+        isNaN(parseFloat(inflationAssumption.normalMean)) ||
+        inflationAssumption.normalStdDev === "" ||
+        isNaN(parseFloat(inflationAssumption.normalStdDev)) ||
+        parseFloat(inflationAssumption.normalStdDev) <= 0)
+    ) {
+      alert(
+        "Please enter valid mean and positive standard deviation for normal inflation assumption."
+      );
+      return;
     }
 
     try {
@@ -656,7 +685,7 @@ export default function UpdateScenario() {
         birthYear: parseInt(birthYear),
         financialGoal: parseInt(financialGoal),
         residenceState: selectedState,
-        investments: embeddedInvestmentsData, 
+        investments: embeddedInvestmentsData,
         eventSeries: eventSeries.map((series) => series._id),
         spendingStrategy: spendingStrategy,
         withdrawalStrategy: withdrawalStrategy,
@@ -695,22 +724,16 @@ export default function UpdateScenario() {
             type: "fixed",
             value: parseFloat(spouseLifeExpectancy.fixedValue) || 0,
           };
-        } else if (
-          spouseLifeExpectancy.type === "Normal Distribution"
-        ) {
+        } else if (spouseLifeExpectancy.type === "Normal Distribution") {
           scenarioData.spouseLifeExpectancy = {
             type: "normal",
             mean: parseFloat(spouseLifeExpectancy.normalMean) || 0,
-            stdev:
-              parseFloat(spouseLifeExpectancy.normalStdDev) || 0,
+            stdev: parseFloat(spouseLifeExpectancy.normalStdDev) || 0,
           };
-        } else if (
-          spouseLifeExpectancy.type === "Uniform Distribution"
-        ) {
+        } else if (spouseLifeExpectancy.type === "Uniform Distribution") {
           scenarioData.spouseLifeExpectancy = {
             type: "uniform",
-            lower:
-              parseFloat(spouseLifeExpectancy.uniformStart) || 0,
+            lower: parseFloat(spouseLifeExpectancy.uniformStart) || 0,
             upper: parseFloat(spouseLifeExpectancy.uniformEnd) || 0,
           };
         }

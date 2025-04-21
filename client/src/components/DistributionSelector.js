@@ -1,25 +1,37 @@
 import React, { useState } from "react";
 import "../stylesheets/DistributionSelector.css";
 
-export function validateDistributionState(state, message, min=-10000, max=10000) {
-    let isInputValid = false;
-    if (state.type === "Fixed Value") {
-        isInputValid = !isNaN(state.fixedValue) 
-            && state.fixedValue >= min && state.fixedValue <= max;
-    } else if (state.type === "Uniform Distribution") {
-        isInputValid = !isNaN(state.uniformStart) && !isNaN(state.uniformEnd) 
-            && state.uniformStart >= min && state.uniformEnd <= max 
-            && state.uniformStart < state.uniformEnd;
-    } else if (state.type === "Normal Distribution") {
-        isInputValid = !isNaN(state.normalMean) && !isNaN(state.normalStdDev) 
-            && state.normalStdDev > 0 
-            && (state.normalMean - 2*state.normalStdDev) >= min
-            && (state.normalMean + 2*state.normalStdDev) <= max;
-    }
-    if (!isInputValid) {
-        alert(message);
-    }
-    return isInputValid;
+export function validateDistributionState(
+  state,
+  message,
+  min = -10000,
+  max = 10000
+) {
+  let isInputValid = false;
+  if (state.type === "Fixed Value") {
+    isInputValid =
+      !isNaN(state.fixedValue) &&
+      state.fixedValue >= min &&
+      state.fixedValue <= max;
+  } else if (state.type === "Uniform Distribution") {
+    isInputValid =
+      !isNaN(state.uniformStart) &&
+      !isNaN(state.uniformEnd) &&
+      state.uniformStart >= min &&
+      state.uniformEnd <= max &&
+      state.uniformStart < state.uniformEnd;
+  } else if (state.type === "Normal Distribution") {
+    isInputValid =
+      !isNaN(state.normalMean) &&
+      !isNaN(state.normalStdDev) &&
+      state.normalStdDev > 0 &&
+      state.normalMean - 2 * state.normalStdDev >= min &&
+      state.normalMean + 2 * state.normalStdDev <= max;
+  }
+  if (!isInputValid) {
+    alert(message);
+  }
+  return isInputValid;
 }
 
 export function createDistributionState() {
@@ -50,21 +62,20 @@ export function distributionStateToObject(state) {
   if (state.type === "Fixed Value") {
     return {
       type: "fixed",
-      value: state.fixedValue
-    }
+      value: state.fixedValue,
+    };
   } else if (state.type === "Normal Distribution") {
     return {
       type: "normal",
       mean: state.normalMean,
-      stdev: state.normalStdDev
-    }
-
+      stdev: state.normalStdDev,
+    };
   } else if (state.type === "Uniform Distribution") {
     return {
       type: "uniform",
       lower: state.uniformStart,
-      upper: state.uniformEnd
-    }
+      upper: state.uniformEnd,
+    };
   }
 }
 
@@ -74,7 +85,9 @@ export default function DistributionSelector({ state, props }) {
       <div className="distribution-selector-container">
         <select
           value={state.type}
-          onChange={(e) => {state.setType(e.target.value);}}
+          onChange={(e) => {
+            state.setType(e.target.value);
+          }}
           className="distribution-selector-control"
         >
           <option>Uniform Distribution</option>

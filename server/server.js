@@ -1,5 +1,7 @@
 const cors = require("cors");
 const app = require("./app");
+const { spawn } = require("child_process");
+const path = require("path");
 
 module.exports = app;
 const PORT = 8000;
@@ -10,8 +12,6 @@ const { runSimulation } = require("./simulation");
 
 const mongoose = require("mongoose");
 const mongoDB = "mongodb://127.0.0.1:27017/test";
-
-mongoose.connect(mongoDB);
 
 const InvestmentType = require("./models/InvestmentType");
 const Investment = require("./models/Investment");
@@ -27,6 +27,93 @@ const models = {
 };
 
 app.use(cors());
+
+function runPythonScript(scriptName) {
+  return new Promise((resolve, reject) => {
+    const projectRoot = path.join(__dirname, "..");
+    const scriptPath = path.join(projectRoot, scriptName);
+    const pythonExecutable = "python";
+    console.log(`Executing: ${pythonExecutable} ${scriptPath} in ${projectRoot}...`); // Log execution details including cwd
+
+    const pythonProcess = spawn(pythonExecutable, [scriptPath], { cwd: projectRoot });
+
+    let stdout = "";
+    let stderr = "";
+
+    pythonProcess.stdout.on("data", (data) => {
+      stdout += data.toString();
+      console.log(`[${scriptName} stdout]: ${data.toString().trim()}`);
+    });
+
+    pythonProcess.stderr.on("data", (data) => {
+      stderr += data.toString();
+      console.error(`[${scriptName} stderr]: ${data.toString().trim()}`);
+    });
+    pythonProcess.on("close", (code) => {
+      console.log(`[${scriptName}] exited with code ${code}`);
+      if (code === 0) {
+        resolve(stdout);
+      } else {
+        reject(
+          new Error(
+            `Script ${scriptName} failed with code ${code}.\nStderr: ${stderr}`
+          )
+        );
+      }
+    });
+
+    pythonProcess.on("error", (err) => {
+      console.error(`Failed to start script ${scriptName}:`, err);
+      reject(err);
+    });
+  });
+}
+
+async function ensureDataExists() {
+  try {
+    if (mongoose.connection.readyState !== 1) {
+      console.log("Connecting to MongoDB for data check...");
+      await mongoose.connect(mongoDB);
+      console.log("MongoDB connected for data check.");
+    } else {
+      console.log("MongoDB connection already established.");
+    }
+
+    const db = mongoose.connection.db;
+    const fedYear = new Date().getFullYear() - 1;
+    console.log(`Checking for data for year: ${fedYear}`);
+
+    const federalTaxesCollection = db.collection("federal_taxes");
+    const taxDataExists = await federalTaxesCollection.findOne({
+      year: fedYear,
+    });
+    if (!taxDataExists) {
+      console.log(
+        `Federal tax data for ${fedYear} not found. Running scraper...`
+      );
+      await runPythonScript("federal_tax_scraper.py");
+      console.log(`Federal tax scraper finished.`);
+    } else {
+      console.log(`Federal tax data for ${fedYear} already exists.`);
+    }
+    const rmdTableCollection = db.collection("rmd_tables");
+    const rmdYear = new Date().getFullYear();
+    const rmdDataExists = await rmdTableCollection.findOne({
+      year: rmdYear,
+    });
+    if (!rmdDataExists) {
+      console.log(
+        `RMD table data for ${rmdYear} not found. Running scraper...`
+      );
+      await runPythonScript("rmd_table_scraper.py");
+      console.log(`RMD table scraper finished.`);
+    } else {
+      console.log(`RMD table data for ${rmdYear} already exists.`);
+    }
+  } catch (error) {
+    console.error("Error during data check/population:", error);
+  }
+}
 
 app.post("/api/scenario/:id/simulate", async (req, res) => {
   const { id } = req.params;
@@ -382,8 +469,19 @@ app.post("/test/:type", async (req, res) => {
   }
 });
 
-if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-  });
+async function startServer() {
+    await mongoose.connect(mongoDB);
+    await ensureDataExists(); 
+
+    if (require.main === module) {
+        app.listen(PORT, () => {
+            console.log(`Server running on port ${PORT}`);
+        });
+    }
 }
+
+// call the function to start the process
+startServer().catch(err => {
+    console.error("Failed to start server:", err);
+    process.exit(1);
+});

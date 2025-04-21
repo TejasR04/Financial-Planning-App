@@ -507,6 +507,7 @@ export default function CreateScenario() {
         residenceState: selectedState,
         investments: embeddedInvestmentsData,
         eventSeries: eventSeries.map((series) => series._id),
+        spendingStrategy: spendingStrategy,
         withdrawalStrategy: withdrawalStrategy,
         rothConversionStrategy: rothConversionStrategyState || [],
         rmdStrategy: rmdStrategyState || [],

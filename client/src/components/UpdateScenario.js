@@ -195,6 +195,10 @@ export default function UpdateScenario() {
     setWithdrawalStrategy(investments.map(inv => inv.id));
   }, [investments]);
 
+  useEffect(() => {
+    setSpendingStrategy(discretionaryEvents.map(event => event._id || ""));
+  }, [discretionaryEvents]);
+
   // Fetch the scenario data to pre-fill the form
   useEffect(() => {
     const fetchScenario = async () => {
@@ -648,6 +652,7 @@ export default function UpdateScenario() {
         residenceState: selectedState,
         investments: embeddedInvestmentsData, 
         eventSeries: eventSeries.map((series) => series._id),
+        spendingStrategy: spendingStrategy,
         withdrawalStrategy: withdrawalStrategy,
         rothConversionOpt: rothEnabled,
         rothMaxConversion: rothEnabled

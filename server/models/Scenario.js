@@ -26,7 +26,7 @@ const ScenarioSchema = new mongoose.Schema({
   investments: [InvestmentSchema],
   eventSeries: [{ type: mongoose.Schema.Types.ObjectId, ref: "EventSeries" }],
 
-  // TODO: Spending/Withdrawl strategies
+  spendingStrategy: [{ type: String }],
   withdrawalStrategy: [{ type: String }],
 
   inflationAssumption: { type: DistributionSchema },

@@ -381,13 +381,6 @@ export default function CreateScenario() {
   const [withdrawalStrategy, setWithdrawalStrategy] = useState([]);
   const [discretionaryEvents, setDiscretionaryEvents] = useState([]);
 
-  // RMD Settings
-  const [rmdsEnabled, setRmdsEnabled] = useState(true);
-  const [rmdsStartAge, setRmdsStartAge] = useState("73");
-
-  // Roth Settings
-  const [rothMaxConversion, setRothMaxConversion] = useState("");
-  const [rothTaxBracket, setRothTaxBracket] = useState("22%");
   const [rothStartAge, setRothStartAge] = useState("");
   const [rothEndAge, setRothEndAge] = useState("");
 
@@ -543,10 +536,6 @@ export default function CreateScenario() {
         rothConversionStrategy: rothConversionStrategyState || [],
         rmdStrategy: rmdStrategyState || [],
         rothConversionOpt: rothEnabled,
-        rothMaxConversion: rothEnabled
-          ? parseFloat(rothMaxConversion) || 0
-          : undefined,
-        rothTaxBracket: rothEnabled ? rothTaxBracket : undefined,
         rothStartAge: rothEnabled ? parseInt(rothStartAge) || 0 : undefined,
         rothEndAge: rothEnabled ? parseInt(rothEndAge) || 0 : undefined,
       };
@@ -1174,28 +1163,6 @@ export default function CreateScenario() {
 
               {rothEnabled && (
                 <div className="input-row margin-top">
-                  <input
-                    placeholder="Maximum Annual Conversion"
-                    type="number"
-                    value={rothMaxConversion}
-                    onChange={(e) => setRothMaxConversion(e.target.value)}
-                    className="input-field"
-                  />
-                  <div className="input-row margin-top">
-                    <select
-                      value={rothTaxBracket}
-                      onChange={(e) => setRothTaxBracket(e.target.value)}
-                      className="input-field flex"
-                    >
-                      <option value="10%">10% Tax Bracket</option>
-                      <option value="12%">12% Tax Bracket</option>
-                      <option value="22%">22% Tax Bracket</option>
-                      <option value="24%">24% Tax Bracket</option>
-                      <option value="32%">32% Tax Bracket</option>
-                      <option value="35%">35% Tax Bracket</option>
-                      <option value="37%">37% Tax Bracket</option>
-                    </select>
-                  </div>
                   <div className="input-row margin-top">
                     <input
                       placeholder="Start Age"

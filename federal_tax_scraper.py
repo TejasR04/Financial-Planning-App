@@ -1,6 +1,7 @@
 import requests
 import re
 import time
+import platform
 import os
 from dotenv import load_dotenv
 from selenium import webdriver
@@ -12,6 +13,11 @@ from datetime import datetime
 
 load_dotenv('./client/.env')
 
+if platform.system() == "Windows":
+    chromedriver_path = "./chromedriver.exe"
+else:
+    chromedriver_path = "./chromedriver"
+    
 def init_mongo():
     client = MongoClient("mongodb://localhost:27017/")
     db = client["test"]
@@ -217,7 +223,6 @@ capital_gains_tax_rate = scrape_capital_gains()
 
 # insert_data(init_mongo(), datetime.now().year, income_tax_rate, standard_deductions, capital_gains_tax_rate)
 
-chromedriver_path = "./chromedriver.exe"
 brackets = scrape_single_filer_tax_brackets(chromedriver_path)
 insert_data(2024, init_mongo(), brackets, standard_deductions, capital_gains_tax_rate)
 

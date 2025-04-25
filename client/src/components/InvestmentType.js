@@ -1,5 +1,3 @@
-import React, { useState, useRef } from "react";
-import axios from "axios";
 import "../stylesheets/Scenario.css";
 
 import DistributionSelector, {

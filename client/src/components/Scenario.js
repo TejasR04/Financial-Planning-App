@@ -11,6 +11,7 @@ import CreateEventSeries from "./EventSeries";
 
 import yaml from "js-yaml";
 import YAML from "yaml";
+import CreateInvestmentType from "./InvestmentType";
 
 export default function CreateScenario() {
   const navigate = useNavigate();
@@ -316,6 +317,19 @@ export default function CreateScenario() {
     reader.readAsText(file);
   };
 
+  // investment type state
+  const [newInvestmentType, setNewInvestmentType] = useState({
+    name: "",
+    description: "",
+    expenseRatio: "",
+    taxability: "Taxable",
+    expectedAnnualIncome: { isFixed: true, value: {} },
+    expectedAnnualReturn: { isFixed: true, value: {} },
+  });
+
+  const itIncomeDistribution = createDistributionState();
+  const itReturnDistribution = createDistributionState();
+
   // Investment related state
   const [investmentTypes, setInvestmentTypes] = useState([]);
   const [investments, setInvestments] = useState([]);
@@ -394,28 +408,6 @@ export default function CreateScenario() {
   useEffect(() => {
     setWithdrawalStrategy(investments.map((inv) => inv.id));
   }, [investments]);
-
-  // Get investment types **NOT IMPLEMENTED IN SERVER**
-  useEffect(() => {
-    const fetchInvestmentTypes = async () => {
-      try {
-        const response = await axios.get(
-          "http://localhost:8000/test/InvestmentType"
-        );
-        setInvestmentTypes(response.data);
-        if (response.data.length > 0) {
-          setNewInvestment((prev) => ({
-            ...prev,
-            investmentType: response.data[0]._id,
-          }));
-        }
-      } catch (error) {
-        console.error("Error fetching investment types:", error);
-      }
-    };
-
-    fetchInvestmentTypes();
-  }, []);
 
   // Handle adding a new investment
   const handleAddInvestment = () => {
@@ -679,6 +671,14 @@ export default function CreateScenario() {
         </button>
         <button
           className={`button secondary ${
+            activeSection === "investmentTypes" ? "active" : ""
+          }`}
+          onClick={() => changeSection("investmentTypes")}
+        >
+          Investment Types
+        </button>
+        <button
+          className={`button secondary ${
             activeSection === "investments" ? "active" : ""
           }`}
           onClick={() => changeSection("investments")}
@@ -900,6 +900,19 @@ export default function CreateScenario() {
             </div>
           </div>
         )}
+        {/* INVESTMENT TYPES SECTION */}
+        {activeSection === "investmentTypes" && 
+          <CreateInvestmentType
+            props={{
+              newInvestmentType,
+              setNewInvestmentType,
+              itIncomeDistribution,
+              itReturnDistribution,
+              investmentTypes,
+              setInvestmentTypes,
+            }}
+          />
+        }
         {/* INVESTMENTS SECTION */}
         {activeSection === "investments" && (
           <div>

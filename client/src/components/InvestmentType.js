@@ -44,7 +44,7 @@ export default function CreateInvestmentType({props}) {
       returnDistribution,
       "Please input valid return values"
     );
-    data.taxability = data.taxability === "Tax Exempt" ? true : false;
+    data.taxability = data.taxability === "Taxable" ? true : false;
     data.expectedAnnualIncome.metric = data.expectedAnnualIncome.isFixed
       ? "fixed"
       : "percent";

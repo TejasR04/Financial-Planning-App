@@ -37,19 +37,19 @@ export default function createInvestment() {
     }
   };
 
-  useEffect(() => {
-    const fetchInvestmentTypes = async () => {
-      try {
-        const res = await axios.get(
-          "http://localhost:8000/test/InvestmentType"
-        );
-        setInvestmentTypes(res.data);
-      } catch (err) {
-        console.error("Error fetching investment types:", err);
-      }
-    };
-    fetchInvestmentTypes();
-  }, []);
+  // useEffect(() => {
+  //   const fetchInvestmentTypes = async () => {
+  //     try {
+  //       const res = await axios.get(
+  //         "http://localhost:8000/test/InvestmentType"
+  //       );
+  //       setInvestmentTypes(res.data);
+  //     } catch (err) {
+  //       console.error("Error fetching investment types:", err);
+  //     }
+  //   };
+  //   fetchInvestmentTypes();
+  // }, []);
 
   useEffect(() => {
     const fetchScenarioInvestments = async () => {

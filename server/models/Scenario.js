@@ -2,6 +2,7 @@ const mongoose = require("mongoose");
 const DistributionSchema = require("./Distribution");
 const InvestmentSchema = require("./Investment");
 const EventSeriesSchema = require("./EventSeries");
+const InvestmentTypeSchema = require("./InvestmentType");
 
 const ScenarioSchema = new mongoose.Schema({
   // TODO: Users
@@ -20,11 +21,9 @@ const ScenarioSchema = new mongoose.Schema({
   financialGoal: { type: Number, required: true },
   residenceState: { type: String, required: true },
 
-  investmentTypes: [
-    { type: mongoose.Schema.Types.ObjectId, ref: "InvestmentType" },
-  ],
+  investmentTypes: [InvestmentTypeSchema],
   investments: [InvestmentSchema],
-  eventSeries: [{ type: mongoose.Schema.Types.ObjectId, ref: "EventSeries" }],
+  eventSeries: [EventSeriesSchema],
 
   spendingStrategy: [{ type: String }],
   withdrawalStrategy: [{ type: String }],

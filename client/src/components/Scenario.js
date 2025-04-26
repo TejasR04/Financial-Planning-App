@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
+import { ObjectId } from 'bson';
 import "../stylesheets/Scenario.css";
 
 import DistributionSelector, {
@@ -336,7 +337,7 @@ export default function CreateScenario() {
   const [newInvestment, setNewInvestment] = useState({
     investmentType: "",
     value: "",
-    taxStatus: "Non Tax Retirement",
+    taxStatus: "Non Retirement",
   });
 
   // eventseries state
@@ -522,15 +523,31 @@ export default function CreateScenario() {
         value: parseFloat(inv.value) || 0,
         taxStatus: inv.taxStatus,
       }));
+      // append cashinvestment/type to the list
+      const cashInvestmentType = {
+        name: "cash",
+        description: "cash",
+        expenseRatio: 0,
+        taxability: true,
+        expectedAnnualIncome: { metric: "percent", value: {type: "fixed", value: 0} },
+        expectedAnnualReturn: { metric: 'fixed', value: {type: "fixed", value: 0} },
+        _id: new ObjectId().toString(),
+      };
+      const cashInvestment = {
+        id: "cash",
+        investmentType: cashInvestmentType._id,
+        value: 0,
+        taxStatus: "Non Retirement",
+      }
       const scenarioData = {
         name,
         maritalStatus: isMarried ? "married" : "single",
         birthYear: parseInt(birthYear),
         financialGoal: parseInt(financialGoal),
         residenceState: selectedState,
-        investments: embeddedInvestmentsData,
+        investments: [...embeddedInvestmentsData, cashInvestment],
         eventSeries: eventSeries,
-        investmentTypes: investmentTypes,
+        investmentTypes: [...investmentTypes, cashInvestmentType],
         spendingStrategy: spendingStrategy,
         withdrawalStrategy: withdrawalStrategy,
         rothConversionStrategy: rothConversionStrategyState || [],
@@ -929,6 +946,7 @@ export default function CreateScenario() {
                   }
                   className="input-field flex"
                 >
+                  <option value="">Select Investment Type</option>
                   {investmentTypes.map((type) => (
                     <option key={type._id} value={type._id}>
                       {type.name}

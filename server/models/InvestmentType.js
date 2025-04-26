@@ -1,6 +1,5 @@
 const mongoose = require("mongoose");
 const DistributionSchema = require("./Distribution");
-let Schema = mongoose.Schema;
 
 const InvestmentTypeSchema = new mongoose.Schema({
   name: { type: String, required: true },
@@ -17,5 +16,4 @@ const InvestmentTypeSchema = new mongoose.Schema({
   taxability: { type: Boolean, required: true },
 });
 
-delete mongoose.connection.models["InvestmentType"];
-module.exports = mongoose.model("InvestmentType", InvestmentTypeSchema);
+module.exports = InvestmentTypeSchema;

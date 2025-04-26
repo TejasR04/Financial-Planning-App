@@ -529,7 +529,8 @@ export default function CreateScenario() {
         financialGoal: parseInt(financialGoal),
         residenceState: selectedState,
         investments: embeddedInvestmentsData,
-        eventSeries: eventSeries.map((series) => series._id),
+        eventSeries: eventSeries,
+        investmentTypes: investmentTypes,
         spendingStrategy: spendingStrategy,
         withdrawalStrategy: withdrawalStrategy,
         rothConversionStrategy: rothConversionStrategyState || [],
@@ -623,14 +624,11 @@ export default function CreateScenario() {
   useEffect(() => {
     const getDiscretionaryExpenses = async () => {
       try {
-        const expenseResponse = await axios.get("/test/ExpenseEventSeries");
-        const discretionaryEvents = expenseResponse.data.filter(
-          (event) => event.isDiscretionary === true
+        const discretionaryEvents = eventSeries.filter(
+          (event) => event.isDiscretionary === true && event.type === "ExpenseEventSeries"
         );
+        
         console.log("Discretionary Events: ", discretionaryEvents);
-
-        const eventResponse = await axios.get("/test/EventSeries");
-        const eventSeries = eventResponse.data;
 
         const enrichedEvents = discretionaryEvents.map((discretionary) => {
           const matchingSeries = eventSeries.find(
@@ -644,7 +642,7 @@ export default function CreateScenario() {
         });
         setDiscretionaryEvents(enrichedEvents);
       } catch (error) {
-        console.error("Error fetching InvestEventSeries:", error);
+        console.error("Error fetching ExpenseEventSeries:", error);
       }
     };
     getDiscretionaryExpenses();

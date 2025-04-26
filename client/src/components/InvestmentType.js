@@ -1,3 +1,4 @@
+import { ObjectId } from 'bson';
 import "../stylesheets/Scenario.css";
 
 import DistributionSelector, {
@@ -32,9 +33,8 @@ export default function CreateInvestmentType({props}) {
   }
 
   const handleInvestmentType = () => {
-
     let data = props.newInvestmentType;
-    data._id = Date.now();
+    data._id = new ObjectId().toString();
   
     data.expectedAnnualIncome.value = distributionStateToObject(
       incomeDistribution,
@@ -44,6 +44,15 @@ export default function CreateInvestmentType({props}) {
       returnDistribution,
       "Please input valid return values"
     );
+    data.taxability = data.taxability === "Tax Exempt" ? true : false;
+    data.expectedAnnualIncome.metric = data.expectedAnnualIncome.isFixed
+      ? "fixed"
+      : "percent";
+    delete data.expectedAnnualIncome.isFixed;
+    data.expectedAnnualReturn.metric = data.expectedAnnualReturn.isFixed
+      ? "fixed"
+      : "percent";
+    delete data.expectedAnnualReturn.isFixed;
   
     // Error handling
     if (

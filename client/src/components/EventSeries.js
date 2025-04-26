@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect } from "react";
 import axios from "axios";
+import { ObjectId } from 'bson';
 import "../stylesheets/Scenario.css";
 
 import DistributionSelector, {
   createDistributionState,
   distributionStateToObject,
+  resetDistributionState,
   validateDistributionState,
 } from "./DistributionSelector";
 import MetricSelector from "./MetricSelector";
@@ -16,24 +18,10 @@ export default function CreateEventSeries({ props }) {
     addEventSeries();
   };
   const handleRemoveEventSeries = async (id) => {
-    try {
-      // Remove it from the local state
-      props.setEventSeries((prevSeries) =>
-        prevSeries.filter((series) => series._id !== id && series.id !== id)
-      );
-
-      // Then, delete it from the database if it has an _id
-      if (id && id.length > 10) {
-        console.log("Deleting event series from database:", id);
-        await axios.delete(`http://localhost:8000/test/EventSeries/${id}`);
-        console.log("Event series deleted from database");
-      }
-    } catch (error) {
-      console.error("Error deleting event series:", error);
-      alert(
-        "Error removing event series. The item was removed from this scenario but may still exist in the database."
-      );
-    }
+    // Remove it from the local state
+    props.setEventSeries((prevSeries) =>
+      prevSeries.filter((series) => series._id !== id && series.id !== id)
+    );
   };
 
   // TODO: error checking for start year
@@ -99,79 +87,75 @@ export default function CreateEventSeries({ props }) {
       specData = rebalanceDetails;
     }
 
-    try {
-      const eventSeriesData = {
-        name: props.newEventSeries.name,
-        description: props.newEventSeries.description || "",
-        start: props.newEventSeries.start,
-        duration: props.newEventSeries.duration,
-        type: type,
-        specifications: specData,
-      };
+    const eventSeriesData = {
+      name: props.newEventSeries.name,
+      description: props.newEventSeries.description || "",
+      start: {
+        ...props.newEventSeries.start, 
+        distribution: distributionStateToObject(startYearDistribution)
+      },
+      duration: distributionStateToObject(durationDistribution),
+      type: type,
+      specifications: specData,
+      _id: new ObjectId().toString(),
+    };
 
-      console.log("Sending event series data:", eventSeriesData);
+    props.setEventSeries((prev) => [...prev, eventSeriesData]);
+    console.log("Event Series added to list:", eventSeriesData);
 
-      const response = await axios.post(
-        "http://localhost:8000/test/EventSeries",
-        eventSeriesData
-      );
-      const newSeries = response.data;
-      props.setEventSeries((prev) => [...prev, newSeries]);
-      console.log("Event Series created:", response.data);
-
-      // Reset the form
-      props.setNewEventSeries({
-        name: "",
-        description: "",
-        start: {
-          type: "",
-          distribution: null,
-          event: null,
-        },
-        duration: null,
+    // Reset the form
+    props.setNewEventSeries({
+      name: "",
+      description: "",
+      start: {
         type: "",
-        specifications: null,
-        // Income-specific fields
-        incomeDetails: {
-          initialAmount: "",
-          expectedChange: {
-            type: "fixed",
-            value: {},
-          },
-          inflationAdjusted: false,
-          userPercent: "",
-          isSocialSecurity: false,
+        distribution: null,
+        event: null,
+      },
+      duration: null,
+      type: "",
+      specifications: null,
+      // Income-specific fields
+      incomeDetails: {
+        initialAmount: "",
+        expectedChange: {
+          type: "fixed",
+          value: {},
         },
-        expenseDetails: {
-          initialAmount: "",
-          expectedChange: {
-            type: "fixed",
-            value: {},
-          },
-          inflationAdjusted: false,
-          userPercent: "",
-          isDiscretionary: false,
+        inflationAdjusted: false,
+        userPercent: "",
+        isSocialSecurity: false,
+      },
+      expenseDetails: {
+        initialAmount: "",
+        expectedChange: {
+          type: "fixed",
+          value: {},
         },
-        investDetails: {
-          isGlidePath: false,
-          strategy: [],
-          fixedPercentages: [],
-          glidePathStart: [],
-          glidePathEnd: [],
-          maximumCash: "",
-        },
-        rebalanceDetails: {
-          isGlidePath: false,
-          strategy: [],
-          fixedPercentages: [],
-          glidePathStart: [],
-          glidePathEnd: [],
-        },
-      });
-    } catch (error) {
-      console.error("Error creating Event Series:", error);
-      alert(`Error creating event series: ${error.message}`);
-    }
+        inflationAdjusted: false,
+        userPercent: "",
+        isDiscretionary: false,
+      },
+      investDetails: {
+        isGlidePath: false,
+        strategy: [],
+        fixedPercentages: [],
+        glidePathStart: [],
+        glidePathEnd: [],
+        maximumCash: "",
+      },
+      rebalanceDetails: {
+        isGlidePath: false,
+        strategy: [],
+        fixedPercentages: [],
+        glidePathStart: [],
+        glidePathEnd: [],
+      },
+    });
+    resetDistributionState(startYearDistribution);
+    resetDistributionState(durationDistribution);
+    resetDistributionState(props.incomeESExpectedChangeDistribution);
+    resetDistributionState(props.expenseESExpectedChangeDistribution);
   };
 
   return (

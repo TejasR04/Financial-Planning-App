@@ -733,29 +733,12 @@ export default function CreateScenario() {
             <div className="section-header">Basic Information</div>
 
             <div className="form-group">
-              <label htmlFor="scenario-name" className="form-label">
-                Scenario Name
-              </label>
-              <input
-                placeholder="Name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="input-field"
-                required
-              />
+              <label htmlFor="scenario-name" className="form-label"> Scenario Name</label>
+              <input value={name} onChange={(e) => setName(e.target.value)} className="input-field" required/>
             </div>
             <div className="form-group">
-              <label htmlFor="birth-year" className="form-label">
-                Year of Birth
-              </label>
-              <input
-                placeholder="Year of Birth"
-                value={birthYear}
-                onChange={(e) => setBirthYear(e.target.value)}
-                type="number"
-                className="input-field"
-                required
-              />
+              <label htmlFor="birth-year" className="form-label"> Year of Birth </label>
+              <input value={birthYear} onChange={(e) => setBirthYear(e.target.value)} type="number" className="input-field" required/>
             </div>
 
             <div style={{ marginTop: "20px" }}>
@@ -868,18 +851,8 @@ export default function CreateScenario() {
 
             <div style={{ marginTop: "20px" }}>
               <div className="form-label"> Financial Goal Amount </div>
-              <div
-                className="input-row"
-                style={{ display: "flex", justifyContent: "center" }}
-              >
-                <input
-                  type="number"
-                  placeholder="Amount"
-                  value={financialGoal}
-                  onChange={(e) => setFinancialGoal(e.target.value)}
-                  className="input-field"
-                  required
-                />
+              <div className="input-row" style={{ display: "flex", justifyContent: "center" }}>
+                <input type="number" value={financialGoal} onChange={(e) => setFinancialGoal(e.target.value)} className="input-field" required/>
               </div>
             </div>
 

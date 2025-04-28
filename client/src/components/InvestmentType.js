@@ -1,96 +1,167 @@
-import React, {useState, useRef} from 'react';
-import { useNavigate } from 'react-router-dom';
-import axios from 'axios';
+import { ObjectId } from 'bson';
 import "../stylesheets/Scenario.css";
 
 import DistributionSelector, {
-    createDistributionState,
-    validateDistributionState,
-    distributionStateToObject
-    
+  validateDistributionState,
+  distributionStateToObject,
+  resetDistributionState,
 } from "./DistributionSelector";
-import MetricSelector from './MetricSelector';
+import MetricSelector from "./MetricSelector";
 
-// TODO: add percent/fixed
-// TODO: remove navigate
-export default function CreateInvestmentType() {
-    const navigate = useNavigate()
-    const [fixedAnnualReturn, setFixedAnnualReturn] = useState(false);
-    const [fixedAnnualIncome, setFixedAnnualIncome] = useState(false);
+export default function CreateInvestmentType({props}) {
+  const incomeDistribution = props.itIncomeDistribution;
+  const returnDistribution = props.itReturnDistribution;
 
-    const nameRef = useRef(null);
-    const descriptionRef = useRef(null);
-    const expenseRatioRef = useRef(null);
-    const taxabilityRef = useRef(null);
+  const setIncomeFixed = () => {
+    props.setNewInvestmentType({
+      ...props.newInvestmentType,
+      expectedAnnualIncome: {
+        ...props.newInvestmentType.expectedAnnualIncome,
+        isFixed: !props.newInvestmentType.expectedAnnualIncome.isFixed,
+      }
+    });
+  }
 
-    const incomeDistribution = createDistributionState();
-    const returnDistribution = createDistributionState();
-    const [incomeFixed, setIncomeFixed] = useState(false);
-    const [returnFixed, setReturnFixed] = useState(false);
+  const setReturnFixed = () => {
+    props.setNewInvestmentType({
+      ...props.newInvestmentType,
+      expectedAnnualReturn: {
+        ...props.newInvestmentType.expectedAnnualReturn,
+        isFixed: !props.newInvestmentType.expectedAnnualReturn.isFixed,
+      }
+    });
+  }
 
-    const handleInvestmentType = async () => {
-        let data = {
-            name: nameRef.current.value,
-            description: descriptionRef.current.value,
-            expenseRatio: parseFloat(expenseRatioRef.current.value),
-            expectedAnnualIncome: {
-                value: {},
-                metric: incomeFixed ? "fixed" : "percent"
-            },
-            expectedAnnualReturn: {
-                value: {}, 
-                metric: returnFixed ? "fixed" : "percent"
-            },
-            taxability: taxabilityRef.current.value === "Taxable",
-        }
+  const handleInvestmentType = () => {
+    let data = props.newInvestmentType;
+    data._id = new ObjectId().toString();
+  
+    data.expectedAnnualIncome.value = distributionStateToObject(
+      incomeDistribution,
+      "Please input valid income values"
+    );
+    data.expectedAnnualReturn.value = distributionStateToObject(
+      returnDistribution,
+      "Please input valid return values"
+    );
+    data.taxability = data.taxability === "Taxable" ? true : false;
+    data.expectedAnnualIncome.metric = data.expectedAnnualIncome.isFixed
+      ? "fixed"
+      : "percent";
+    delete data.expectedAnnualIncome.isFixed;
+    data.expectedAnnualReturn.metric = data.expectedAnnualReturn.isFixed
+      ? "fixed"
+      : "percent";
+    delete data.expectedAnnualReturn.isFixed;
+  
+    // Error handling
+    if (
+      !data.name ||
+      !data.description ||
+      !data.expenseRatio
+    ) {
+      alert("Please fill in all required fields");
+      return;
+    }
+    if (
+      !validateDistributionState(incomeDistribution) ||
+      !validateDistributionState(returnDistribution)
+    ) {
+      return;
+    }
+  
+    // reset new investment type
+    props.setNewInvestmentType({
+      name: "",
+      description: "",
+      expenseRatio: "",
+      taxability: "Taxable",
+      expectedAnnualIncome: { isFixed: true, value: {} },
+      expectedAnnualReturn: { isFixed: true, value: {} },
+    });
+    resetDistributionState(incomeDistribution);
+    resetDistributionState(returnDistribution);
+    // append data to investment types
+    props.setInvestmentTypes([...props.investmentTypes, data]);
+    console.log("Investment Type created successfully", data);
+    console.log(props.investmentTypes);
+  };
+  
+  
+  return (
+    <div >
+      <div className="section-header"> Investment Type Management </div>
 
-        data.expectedAnnualIncome.value = distributionStateToObject(incomeDistribution, "Please input valid income values");
-        data.expectedAnnualReturn.value = distributionStateToObject(returnDistribution, "Please input valid return values");       
+      <div className="form-group">
+        <div className="form-label"> Name </div>
+        <input 
+          className="input-field" 
+          placeholder="Name" 
+          value={props.newInvestmentType.name} 
+          onChange={(e)=>props.setNewInvestmentType({...props.newInvestmentType, name: e.target.value})} 
+        />
+      </div>
 
-        try {
-            if (!nameRef.current.value || !descriptionRef.current.value || !expenseRatioRef.current.value) {
-                alert("Please fill in all required fields");
-                return;
-            }
-            if (!validateDistributionState(incomeDistribution) || !validateDistributionState(returnDistribution)) {
-                return;
-            }
+      <div className="form-group">
+        <div className="form-label"> Description </div>
+        <input
+          className="input-field"
+          placeholder="Description"
+          value={props.newInvestmentType.description}
+          onChange={(e)=>props.setNewInvestmentType({...props.newInvestmentType, description: e.target.value})}
+        />
+      </div>
 
-            let investmentType = null;
-            const response = await axios.post("/test/InvestmentType", data);
-            investmentType = response.data;
-            navigate('./investment');
-        } catch (error) {
-            console.error("Error creating investment type:", error);
-            console.log(data)
-            alert("Failed to create investment type. Please try again.");
-        }
-    };
+      <div className="form-group">
+        <div className="form-label"> Expense Ratio </div>
+        <input
+          className="input-field"
+          placeholder="Expense Ratio"
+          type="number"
+          step="any"
+          value={props.newInvestmentType.expenseRatio}
+          onChange={(e)=>props.setNewInvestmentType({...props.newInvestmentType, expenseRatio: e.target.value})}
+        />
+      </div>
 
-    return (
-        <div className = "form-container"> 
-            <h2> Investment Type </h2>
-            <div className='form-label'> Name </div>
-            <input className="input-field" placeholder = "Name" ref = {nameRef}/>
-            <div className='form-label'> Description </div>
-            <input className="input-field" placeholder = "Description" ref = {descriptionRef}/> 
-            <div className='form-label'> Expense Ratio </div>
-            <input className="input-field" placeholder = "Expense Ratio" type="number" step="any" ref = {expenseRatioRef}/>
+      <div className="form-group">
+        <div className="form-label"> Expected Annual Income </div>
+        <MetricSelector 
+          fixed={props.newInvestmentType.expectedAnnualIncome.isFixed} 
+          setFixed={setIncomeFixed}
+        />
+        <DistributionSelector state={incomeDistribution} />
+      </div>
 
-            <div className='form-label'> Expected Annual Income </div>
-            <MetricSelector fixed={incomeFixed} setFixed={setIncomeFixed} />
-            <DistributionSelector state={incomeDistribution}/>
-            
-            <div className='form-label'> Expected Annual Return </div>
-            <MetricSelector fixed={returnFixed} setFixed={setReturnFixed} />
-            <DistributionSelector state={returnDistribution}/>
+      <div className="form-group">
+        <div className="form-label"> Expected Annual Return </div>
+        <MetricSelector 
+          fixed={props.newInvestmentType.expectedAnnualReturn.isFixed} 
+          setFixed={setReturnFixed}
+        />
+        <DistributionSelector state={returnDistribution} />
+      </div>
+      
+      <div className="form-group">
+        <div className="form-label"> Taxability </div>
+        <select 
+        value={props.newInvestmentType.taxability} 
+        onChange={(e)=>props.setNewInvestmentType({...props.newInvestmentType, taxability: e.target.value})}
+        className="input-field"
+        >
+          <option> Tax Exempt </option>
+          <option> Taxable </option>
+        </select>
+      </div>
 
-            <div className='form-label'> Taxability </div>
-            <select ref = {taxabilityRef} className="input-field">
-                <option> Tax Exempt </option>
-                <option> Taxable </option>
-            </select>
-            <button type="button" className="button secondary" onClick = {handleInvestmentType}> Create Investment Type </button>
-        </div>
-    )
+      <button
+        type="button"
+        className="button secondary"
+        onClick={handleInvestmentType}
+      >
+        {" "}
+        Create Investment Type{" "}
+      </button>
+    </div>
+  );
 }

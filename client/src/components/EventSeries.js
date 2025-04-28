@@ -1,40 +1,27 @@
 import React, { useState, useRef, useEffect } from "react";
 import axios from "axios";
+import { ObjectId } from 'bson';
 import "../stylesheets/Scenario.css";
 
 import DistributionSelector, {
   createDistributionState,
   distributionStateToObject,
+  resetDistributionState,
   validateDistributionState,
 } from "./DistributionSelector";
 import MetricSelector from "./MetricSelector";
 
 export default function CreateEventSeries({ props }) {
-
   const startYearDistribution = props.startYearDistribution;
   const durationDistribution = props.durationDistribution;
   const handleAddEventSeries = () => {
     addEventSeries();
   };
   const handleRemoveEventSeries = async (id) => {
-    try {
-      // Remove it from the local state
-      props.setEventSeries((prevSeries) =>
-        prevSeries.filter((series) => series._id !== id && series.id !== id)
-      );
-
-      // Then, delete it from the database if it has an _id
-      if (id && id.length > 10) {
-        console.log("Deleting event series from database:", id);
-        await axios.delete(`http://localhost:8000/test/EventSeries/${id}`);
-        console.log("Event series deleted from database");
-      }
-    } catch (error) {
-      console.error("Error deleting event series:", error);
-      alert(
-        "Error removing event series. The item was removed from this scenario but may still exist in the database."
-      );
-    }
+    // Remove it from the local state
+    props.setEventSeries((prevSeries) =>
+      prevSeries.filter((series) => series._id !== id && series.id !== id)
+    );
   };
 
   // TODO: error checking for start year
@@ -46,11 +33,19 @@ export default function CreateEventSeries({ props }) {
       incomeDetails,
       rebalanceDetails,
     } = props.newEventSeries;
-    
-    incomeDetails.expectedChange.value = distributionStateToObject(props.incomeESExpectedChangeDistribution);
-    incomeDetails.expectedChange.type = props.incomeESExpectedChangeFixed ? "fixed" : "percent";
-    expenseDetails.expectedChange.value = distributionStateToObject(props.expenseESExpectedChangeDistribution);
-    expenseDetails.expectedChange.type = props.expenseESExpectedChangeFixed ? "fixed" : "percent";
+
+    incomeDetails.expectedChange.value = distributionStateToObject(
+      props.incomeESExpectedChangeDistribution
+    );
+    incomeDetails.expectedChange.type = props.incomeESExpectedChangeFixed
+      ? "fixed"
+      : "percent";
+    expenseDetails.expectedChange.value = distributionStateToObject(
+      props.expenseESExpectedChangeDistribution
+    );
+    expenseDetails.expectedChange.type = props.expenseESExpectedChangeFixed
+      ? "fixed"
+      : "percent";
     console.log(expenseDetails);
 
     // Validate required fields
@@ -68,93 +63,99 @@ export default function CreateEventSeries({ props }) {
 
     if (type === "ExpenseEventSeries") {
       specData = expenseDetails;
-      if (!validateDistributionState(props.expenseESExpectedChangeDistribution, "Please enter valid expected change")) {
+      if (
+        !validateDistributionState(
+          props.expenseESExpectedChangeDistribution,
+          "Please enter valid expected change"
+        )
+      ) {
         return;
       }
     } else if (type === "InvestEventSeries") {
       specData = investDetails;
     } else if (type === "IncomeEventSeries") {
       specData = incomeDetails;
-      if (!validateDistributionState(props.incomeESExpectedChangeDistribution, "Please enter valid expected change")) {
+      if (
+        !validateDistributionState(
+          props.incomeESExpectedChangeDistribution,
+          "Please enter valid expected change"
+        )
+      ) {
         return;
       }
     } else if (type === "RebalanceEventSeries") {
       specData = rebalanceDetails;
     }
 
-    try {
-      const eventSeriesData = {
-        name: props.newEventSeries.name,
-        description: props.newEventSeries.description || "",
-        start: props.newEventSeries.start,
-        duration: props.newEventSeries.duration,
-        type: type,
-        specifications: specData,
-      };
+    const eventSeriesData = {
+      name: props.newEventSeries.name,
+      description: props.newEventSeries.description || "",
+      start: {
+        ...props.newEventSeries.start, 
+        distribution: distributionStateToObject(startYearDistribution)
+      },
+      duration: distributionStateToObject(durationDistribution),
+      type: type,
+      specifications: specData,
+      _id: new ObjectId().toString(),
+    };
 
-      console.log("Sending event series data:", eventSeriesData);
+    props.setEventSeries((prev) => [...prev, eventSeriesData]);
+    console.log("Event Series added to list:", eventSeriesData);
 
-      const response = await axios.post(
-        "http://localhost:8000/test/EventSeries",
-        eventSeriesData
-      );
-      const newSeries = response.data;
-      props.setEventSeries((prev) => [...prev, newSeries]);
-      console.log("Event Series created:", response.data);
-
-      // Reset the form
-      props.setNewEventSeries({
-          name: '',
-          description: '',
-        start: {
-            type: '',
-          distribution: null,
-            event: null
+    // Reset the form
+    props.setNewEventSeries({
+      name: "",
+      description: "",
+      start: {
+        type: "",
+        distribution: null,
+        event: null,
+      },
+      duration: null,
+      type: "",
+      specifications: null,
+      // Income-specific fields
+      incomeDetails: {
+        initialAmount: "",
+        expectedChange: {
+          type: "fixed",
+          value: {},
         },
-        duration: null,
-          type: '',
-        specifications: null,
-        // Income-specific fields
-        incomeDetails: {
-            initialAmount: '',
-          expectedChange: {
-              type: 'fixed',
-              value: {}
-          },
-          inflationAdjusted: false,
-            userPercent: '',
-            isSocialSecurity: false
+        inflationAdjusted: false,
+        userPercent: "",
+        isSocialSecurity: false,
+      },
+      expenseDetails: {
+        initialAmount: "",
+        expectedChange: {
+          type: "fixed",
+          value: {},
         },
-        expenseDetails: {
-            initialAmount: '',
-          expectedChange: {
-              type: 'fixed',
-              value: {}
-          },
-          inflationAdjusted: false,
-            userPercent: '',
-            isDiscretionary: false
-        },
-        investDetails: {
-          isGlidePath: false,
-          strategy: [],
-          fixedPercentages: [],
-          glidePathStart: [],
-          glidePathEnd: [],
-            maximumCash: ''
-        },
-        rebalanceDetails: {
-          isGlidePath: false,
-          strategy: [],
-          fixedPercentages: [],
-          glidePathStart: [],
-          glidePathEnd: [],
-        },
-      });
-    } catch (error) {
-      console.error("Error creating Event Series:", error);
-      alert(`Error creating event series: ${error.message}`);
-    }
+        inflationAdjusted: false,
+        userPercent: "",
+        isDiscretionary: false,
+      },
+      investDetails: {
+        isGlidePath: false,
+        strategy: [],
+        fixedPercentages: [],
+        glidePathStart: [],
+        glidePathEnd: [],
+        maximumCash: "",
+      },
+      rebalanceDetails: {
+        isGlidePath: false,
+        strategy: [],
+        fixedPercentages: [],
+        glidePathStart: [],
+        glidePathEnd: [],
+      },
+    });
+    resetDistributionState(startYearDistribution);
+    resetDistributionState(durationDistribution);
+    resetDistributionState(props.incomeESExpectedChangeDistribution);
+    resetDistributionState(props.expenseESExpectedChangeDistribution);
   };
 
   return (
@@ -179,70 +180,70 @@ export default function CreateEventSeries({ props }) {
         {/* Description Input (Optional) */}
         <div className="form-group">
           <div className="form-label">Description (Optional)</div>
-            <input
-              placeholder="Description (Optional)"
-              type="text"
-                      value={props.newEventSeries.description || ''}
-              onChange={(e) =>
-                props.setNewEventSeries({
-                  ...props.newEventSeries,
-                  description: e.target.value,
-                })
-              }
-              className="input-field flex"
-            />
+          <input
+            placeholder="Description (Optional)"
+            type="text"
+            value={props.newEventSeries.description || ""}
+            onChange={(e) =>
+              props.setNewEventSeries({
+                ...props.newEventSeries,
+                description: e.target.value,
+              })
+            }
+            className="input-field flex"
+          />
         </div>
 
         {/* Start Type Selector */}
         <div className="form-group">
           <div className="form-label">Start Type</div>
-            <select
-              value={props.newEventSeries.start?.type || ''}
-              onChange={(e) =>
-                props.setNewEventSeries({
-                  ...props.newEventSeries,
-                  start: {
-                    ...props.newEventSeries.start,
-                    type: e.target.value,
-                  },
-                })
-              }
-              className="input-field flex margin-bottom"
-            >
-              <option value="">Select Start Year</option>
-              <option value="Distribution">Distribution</option>
-              <option value="EventStart">Event Start</option>
-              <option value="EventEnd">Event End</option>
-            </select>
-          
-            {props.newEventSeries.start?.type === "Distribution" && (
-              <DistributionSelector state={startYearDistribution} />
-            )}
-            {(props.newEventSeries.start?.type === "EventStart" ||
-              props.newEventSeries.start?.type === "EventEnd") && (
-              <div className="input-row" style={{ marginBottom: "10px" }}>
-                <select
-                            value={props.newEventSeries.start.event || ''}
-                  onChange={(e) =>
-                    props.setNewEventSeries({
-                      ...props.newEventSeries,
-                      start: {
-                        ...props.newEventSeries.start,
-                        event: e.target.value,
-                      },
-                    })
-                  }
-                  className="input-field flex"
-                >
-                  <option value="">Select Event Series</option>
-                  {props.eventSeries.map((series) => (
-                    <option key={series._id} value={series._id}>
-                      {series.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+          <select
+            value={props.newEventSeries.start?.type || ""}
+            onChange={(e) =>
+              props.setNewEventSeries({
+                ...props.newEventSeries,
+                start: {
+                  ...props.newEventSeries.start,
+                  type: e.target.value,
+                },
+              })
+            }
+            className="input-field flex margin-bottom"
+          >
+            <option value="">Select Start Year</option>
+            <option value="Distribution">Distribution</option>
+            <option value="EventStart">Event Start</option>
+            <option value="EventEnd">Event End</option>
+          </select>
+
+          {props.newEventSeries.start?.type === "Distribution" && (
+            <DistributionSelector state={startYearDistribution} />
+          )}
+          {(props.newEventSeries.start?.type === "EventStart" ||
+            props.newEventSeries.start?.type === "EventEnd") && (
+            <div className="input-row" style={{ marginBottom: "10px" }}>
+              <select
+                value={props.newEventSeries.start.event || ""}
+                onChange={(e) =>
+                  props.setNewEventSeries({
+                    ...props.newEventSeries,
+                    start: {
+                      ...props.newEventSeries.start,
+                      event: e.target.value,
+                    },
+                  })
+                }
+                className="input-field flex"
+              >
+                <option value="">Select Event Series</option>
+                {props.eventSeries.map((series) => (
+                  <option key={series._id} value={series._id}>
+                    {series.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         <div className="form-group">
@@ -250,10 +251,10 @@ export default function CreateEventSeries({ props }) {
           <DistributionSelector state={durationDistribution} />
         </div>
         {/* Event Series Type Selector */}
-        <div className="form-group" >
-        <div className="form-label">Start Type</div>
+        <div className="form-group">
+          <div className="form-label">Start Type</div>
           <select
-                    value={props.newEventSeries.type || ''}
+            value={props.newEventSeries.type || ""}
             onChange={(e) =>
               props.setNewEventSeries({
                 ...props.newEventSeries,
@@ -296,8 +297,13 @@ export default function CreateEventSeries({ props }) {
             <div className="form-group">
               {/* Expected Change Type */}
               <div className="form-label">Expected Annual Change</div>
-              <MetricSelector fixed={props.incomeESExpectedChangeFixed} setFixed={props.setIncomeESExpectedChangeFixed}/>
-              <DistributionSelector state={props.incomeESExpectedChangeDistribution}/>
+              <MetricSelector
+                fixed={props.incomeESExpectedChangeFixed}
+                setFixed={props.setIncomeESExpectedChangeFixed}
+              />
+              <DistributionSelector
+                state={props.incomeESExpectedChangeDistribution}
+              />
             </div>
 
             <div className="input-row" style={{ marginBottom: "10px" }}>
@@ -388,8 +394,13 @@ export default function CreateEventSeries({ props }) {
             <div className="form-group">
               {/* Expected Change Type */}
               <div className="form-label">Expected Annual Change</div>
-              <MetricSelector fixed={props.expenseESExpectedChangeFixed} setFixed={props.setExpenseESExpectedChangeFixed}/>
-              <DistributionSelector state={props.expenseESExpectedChangeDistribution}/>
+              <MetricSelector
+                fixed={props.expenseESExpectedChangeFixed}
+                setFixed={props.setExpenseESExpectedChangeFixed}
+              />
+              <DistributionSelector
+                state={props.expenseESExpectedChangeDistribution}
+              />
             </div>
 
             <div className="input-row" style={{ marginBottom: "10px" }}>

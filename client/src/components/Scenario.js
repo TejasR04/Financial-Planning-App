@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
+import { ObjectId } from 'bson';
 import "../stylesheets/Scenario.css";
 
 import DistributionSelector, {
@@ -11,6 +12,7 @@ import CreateEventSeries from "./EventSeries";
 
 import yaml from "js-yaml";
 import YAML from "yaml";
+import CreateInvestmentType from "./InvestmentType";
 
 export default function CreateScenario() {
   const navigate = useNavigate();
@@ -316,13 +318,26 @@ export default function CreateScenario() {
     reader.readAsText(file);
   };
 
+  // investment type state
+  const [newInvestmentType, setNewInvestmentType] = useState({
+    name: "",
+    description: "",
+    expenseRatio: "",
+    taxability: "Taxable",
+    expectedAnnualIncome: { isFixed: true, value: {} },
+    expectedAnnualReturn: { isFixed: true, value: {} },
+  });
+
+  const itIncomeDistribution = createDistributionState();
+  const itReturnDistribution = createDistributionState();
+
   // Investment related state
   const [investmentTypes, setInvestmentTypes] = useState([]);
   const [investments, setInvestments] = useState([]);
   const [newInvestment, setNewInvestment] = useState({
     investmentType: "",
     value: "",
-    taxStatus: "Non Tax Retirement",
+    taxStatus: "Non Retirement",
   });
 
   // eventseries state
@@ -387,28 +402,6 @@ export default function CreateScenario() {
   useEffect(() => {
     setWithdrawalStrategy(investments.map((inv) => inv.id));
   }, [investments]);
-
-  // Get investment types **NOT IMPLEMENTED IN SERVER**
-  useEffect(() => {
-    const fetchInvestmentTypes = async () => {
-      try {
-        const response = await axios.get(
-          "http://localhost:8000/test/InvestmentType"
-        );
-        setInvestmentTypes(response.data);
-        if (response.data.length > 0) {
-          setNewInvestment((prev) => ({
-            ...prev,
-            investmentType: response.data[0]._id,
-          }));
-        }
-      } catch (error) {
-        console.error("Error fetching investment types:", error);
-      }
-    };
-
-    fetchInvestmentTypes();
-  }, []);
 
   // Handle adding a new investment
   const handleAddInvestment = () => {
@@ -523,14 +516,31 @@ export default function CreateScenario() {
         value: parseFloat(inv.value) || 0,
         taxStatus: inv.taxStatus,
       }));
+      // append cashinvestment/type to the list
+      const cashInvestmentType = {
+        name: "cash",
+        description: "cash",
+        expenseRatio: 0,
+        taxability: true,
+        expectedAnnualIncome: { metric: "percent", value: {type: "fixed", value: 0} },
+        expectedAnnualReturn: { metric: 'fixed', value: {type: "fixed", value: 0} },
+        _id: new ObjectId().toString(),
+      };
+      const cashInvestment = {
+        id: "cash",
+        investmentType: cashInvestmentType._id,
+        value: 0,
+        taxStatus: "Non Retirement",
+      }
       const scenarioData = {
         name,
         maritalStatus: isMarried ? "married" : "single",
         birthYear: parseInt(birthYear),
         financialGoal: parseInt(financialGoal),
         residenceState: selectedState,
-        investments: embeddedInvestmentsData,
-        eventSeries: eventSeries.map((series) => series._id),
+        investments: [...embeddedInvestmentsData, cashInvestment],
+        eventSeries: eventSeries,
+        investmentTypes: [...investmentTypes, cashInvestmentType],
         spendingStrategy: spendingStrategy,
         withdrawalStrategy: withdrawalStrategy,
         rothConversionStrategy: rothConversionStrategyState || [],
@@ -620,14 +630,11 @@ export default function CreateScenario() {
   useEffect(() => {
     const getDiscretionaryExpenses = async () => {
       try {
-        const expenseResponse = await axios.get("/test/ExpenseEventSeries");
-        const discretionaryEvents = expenseResponse.data.filter(
-          (event) => event.isDiscretionary === true
+        const discretionaryEvents = eventSeries.filter(
+          (event) => event.isDiscretionary === true && event.type === "ExpenseEventSeries"
         );
+        
         console.log("Discretionary Events: ", discretionaryEvents);
-
-        const eventResponse = await axios.get("/test/EventSeries");
-        const eventSeries = eventResponse.data;
 
         const enrichedEvents = discretionaryEvents.map((discretionary) => {
           const matchingSeries = eventSeries.find(
@@ -641,7 +648,7 @@ export default function CreateScenario() {
         });
         setDiscretionaryEvents(enrichedEvents);
       } catch (error) {
-        console.error("Error fetching InvestEventSeries:", error);
+        console.error("Error fetching ExpenseEventSeries:", error);
       }
     };
     getDiscretionaryExpenses();
@@ -665,6 +672,14 @@ export default function CreateScenario() {
           onClick={() => changeSection("basic")}
         >
           Basic Info
+        </button>
+        <button
+          className={`button secondary ${
+            activeSection === "investmentTypes" ? "active" : ""
+          }`}
+          onClick={() => changeSection("investmentTypes")}
+        >
+          Investment Types
         </button>
         <button
           className={`button secondary ${
@@ -889,6 +904,19 @@ export default function CreateScenario() {
             </div>
           </div>
         )}
+        {/* INVESTMENT TYPES SECTION */}
+        {activeSection === "investmentTypes" && 
+          <CreateInvestmentType
+            props={{
+              newInvestmentType,
+              setNewInvestmentType,
+              itIncomeDistribution,
+              itReturnDistribution,
+              investmentTypes,
+              setInvestmentTypes,
+            }}
+          />
+        }
         {/* INVESTMENTS SECTION */}
         {activeSection === "investments" && (
           <div>
@@ -907,6 +935,7 @@ export default function CreateScenario() {
                   }
                   className="input-field flex"
                 >
+                  <option value="">Select Investment Type</option>
                   {investmentTypes.map((type) => (
                     <option key={type._id} value={type._id}>
                       {type.name}

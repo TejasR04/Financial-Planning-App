@@ -5,7 +5,6 @@ import Login from "./components/Login";
 import Profile from "./components/Profile";
 import Register from "./components/Register";
 import Settings from "./components/Settings";
-import Investment from "./components/Investment";
 import InvestmentType from "./components/InvestmentType";
 import ScenarioDashboard from "./components/ScenarioDashboard";
 import Scenario from "./components/Scenario";
@@ -35,7 +34,6 @@ const App = () => {
             <Route path="/settings" element={<Settings />} />
             <Route path="/scenario" element={<Scenario />} />
             <Route path="/investmenttype" element={<InvestmentType />} />
-            <Route path="/investment" element={<Investment />} />
             <Route path="/scenariodashboard" element={<ScenarioDashboard />} />
             <Route path="/simulation" element={<Simulation />} />
             <Route path="/updatescenario/:id" element={<UpdateScenario />} />

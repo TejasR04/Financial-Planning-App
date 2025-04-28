@@ -79,6 +79,15 @@ export function distributionStateToObject(state) {
   }
 }
 
+export function resetDistributionState(state) {
+  state.setType("Fixed Value");
+  state.setFixedValue(0);
+  state.setUniformStart(0);
+  state.setUniformEnd(1);
+  state.setNormalMean(0);
+  state.setnormalStdDev(1);
+}
+
 export default function DistributionSelector({ state, props }) {
   return (
     <div className="distribution-selector">

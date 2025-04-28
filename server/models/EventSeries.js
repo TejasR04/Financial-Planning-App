@@ -19,4 +19,4 @@ const EventSeriesSchema = new mongoose.Schema({
   specifications: { type: mongoose.Schema.Types.Mixed, required: true },
 });
 
-module.exports = mongoose.model("EventSeries", EventSeriesSchema);
+module.exports = EventSeriesSchema;

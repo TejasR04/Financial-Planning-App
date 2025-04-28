@@ -350,9 +350,6 @@ async function step5_roth_optimizer(scenario) {
       : fedTaxDoc.standard_deductions?.single || 0;
   console.log("[RothOptimizer] standardDeduction:", standardDeduction);
   let rc = u - (curYearFedTaxableIncome - standardDeduction);
-  if (scenario.rothMaxConversion) {
-    rc = Math.min(rc, scenario.rothMaxConversion);
-  }
   if (rc <= 0) {
     console.log("[RothOptimizer] rc <= 0, skipping conversion. rc:", rc);
     return;

@@ -31,8 +31,6 @@ const ScenarioSchema = new mongoose.Schema({
   inflationAssumption: { type: DistributionSchema },
   rmdStrategy: [{ type: String }],
   rothConversionOpt: { type: Boolean, default: false },
-  rothMaxConversion: { type: Number },
-  rothTaxBracket: { type: String },
   rothStartAge: { type: Number },
   rothEndAge: { type: Number },
   rothConversionStrategy: [{ type: String }],

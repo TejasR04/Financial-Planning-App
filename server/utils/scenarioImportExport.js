@@ -294,8 +294,6 @@ exports.importScenario = async (req, res) => {
       expenseWithdrawalStrategy,
       rmdStrategy,
       rothConversionOpt: obj.RothConversionOpt,
-      rothMaxConversion: obj.RothMaxConversion,
-      rothTaxBracket: obj.RothTaxBracket,
       rothStartAge: obj.RothConversionStart
         ? obj.RothConversionStart - birthYear
         : undefined,

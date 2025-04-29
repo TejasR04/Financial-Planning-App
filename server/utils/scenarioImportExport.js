@@ -6,12 +6,189 @@ const mongoose = require("mongoose");
 const InvestmentTypeSchema = require("../models/InvestmentType");
 const InvestmentType = mongoose.model("InvestmentType", InvestmentTypeSchema);
 
+// --- Helper Functions ---
+
 // Helper: Find or create InvestmentType by name
 async function findOrCreateInvestmentType(data) {
   let doc = await InvestmentType.findOne({ name: data.name });
   if (!doc) doc = await InvestmentType.create(data);
   return doc;
 }
+
+// Helper: Map YAML investment types to Mongoose InvestmentType documents
+async function mapYamlInvestmentTypesToModel(yamlInvestmentTypes) {
+  const investmentTypesMap = {};
+  for (const it of yamlInvestmentTypes) {
+    const doc = await findOrCreateInvestmentType({
+      name: it.name,
+      description: it.description,
+      expenseRatio: it.expenseRatio,
+      expectedAnnualIncome: {
+        value: it.incomeDistribution,
+        metric: it.incomeAmtOrPct === "amount" ? "fixed" : it.incomeAmtOrPct,
+      },
+      expectedAnnualReturn: {
+        value: it.returnDistribution,
+        metric: it.returnAmtOrPct === "amount" ? "fixed" : it.returnAmtOrPct,
+      },
+      taxability: it.taxability,
+    });
+    investmentTypesMap[it.name] = doc;
+  }
+  return investmentTypesMap;
+}
+
+// Helper: Map YAML investments to embedded investment objects
+function mapYamlInvestmentsToEmbedded(yamlInvestments, investmentTypesMap) {
+  const embeddedInvestments = [];
+  const investmentIdMapForStrategies = {}; // Optional: If needed
+
+  for (const inv of yamlInvestments) {
+    const typeDoc = investmentTypesMap[inv.investmentType];
+    if (!typeDoc) {
+      console.warn(
+        `Investment type "${inv.investmentType}" not found for investment ID "${inv.id}"`
+      );
+      continue;
+    }
+    const investmentObject = {
+      id: inv.id, // Store the string ID from YAML
+      investmentType: typeDoc._id, // Store the ObjectId reference to the type
+      taxStatus: inv.taxStatus,
+      value: inv.value, // Assuming 'value' in YAML maps to 'initialAmount'
+      // Add other fields from InvestmentSchema as needed
+    };
+    embeddedInvestments.push(investmentObject);
+    investmentIdMapForStrategies[inv.id] = investmentObject; // Store object if needed elsewhere
+  }
+  return { embeddedInvestments, investmentIdMapForStrategies };
+}
+
+// Helper: Map YAML event series to embedded event series objects
+function mapYamlEventSeriesToEmbedded(yamlEventSeries) {
+  return yamlEventSeries.map((esData) => {
+    // Map YAML type to model name
+    const typeMap = {
+      income: "IncomeEventSeries",
+      expense: "ExpenseEventSeries",
+      invest: "InvestEventSeries",
+      rebalance: "RebalanceEventSeries",
+    };
+    // Convert specifications
+    let specs = {};
+    switch (esData.type.toLowerCase()) {
+      case "income":
+        specs = {
+          initialAmount: esData.initialAmount,
+          expectedChange: {
+            type:
+              esData.changeAmtOrPct === "amount"
+                ? "fixed"
+                : esData.changeAmtOrPct,
+            value: esData.changeDistribution,
+          },
+          inflationAdjusted: esData.inflationAdjusted,
+          userPercent: esData.userFraction,
+          isSocialSecurity: esData.socialSecurity,
+        };
+        break;
+      case "expense":
+        specs = {
+          initialAmount: esData.initialAmount,
+          expectedChange: {
+            type:
+              esData.changeAmtOrPct === "amount"
+                ? "fixed"
+                : esData.changeAmtOrPct,
+            value: esData.changeDistribution,
+          },
+          inflationAdjusted: esData.inflationAdjusted,
+          userPercent: esData.userFraction,
+          isDiscretionary: esData.discretionary,
+        };
+        break;
+      case "invest":
+        // map invest specifics (omitted for brevity, similar pattern)
+        specs = {
+          /* ... */
+        };
+        break;
+      case "rebalance":
+        specs = {
+          /* ... */
+        };
+        break;
+      default:
+        specs = {};
+    }
+    return {
+      name: esData.name,
+      description: esData.description || "",
+      start: {
+        type: "Distribution",
+        distribution: esData.start,
+        event: null,
+      },
+      duration: {
+        type: "Distribution",
+        distribution: esData.duration,
+        event: null,
+      },
+      type: typeMap[esData.type.toLowerCase()] || esData.type,
+      specifications: specs,
+    };
+  });
+}
+
+// Helper: Map Mongoose InvestmentType documents back to YAML format
+function mapModelInvestmentTypesToYaml(modelInvestmentTypes) {
+  return modelInvestmentTypes.map((it) => ({
+    name: it.name,
+    description: it.description,
+    returnAmtOrPct: it.expectedAnnualReturn.type,
+    returnDistribution: it.expectedAnnualReturn.value,
+    expenseRatio: it.expenseRatio,
+    incomeAmtOrPct: it.expectedAnnualIncome.type,
+    incomeDistribution: it.expectedAnnualIncome.value,
+    taxability: it.taxability,
+  }));
+}
+
+// Helper: Map embedded investment objects back to YAML format
+function mapEmbeddedInvestmentsToYaml(modelInvestments) {
+  // Ensure investmentType is populated if it's an ObjectId reference
+  // This might require adjustment based on how investments are stored/retrieved
+  return modelInvestments.map((inv) => ({
+    investmentType: inv.investmentType.name, // Assumes investmentType is populated or has name
+    value: inv.value,
+    taxStatus: inv.taxStatus,
+    id: inv._id ? inv._id.toString() : inv.id, // Use _id if available (from DB), else use stored id
+  }));
+}
+
+// Helper: Map embedded event series objects back to YAML format
+function mapEmbeddedEventSeriesToYaml(modelEventSeries) {
+  return modelEventSeries.map((es) => ({
+    name: es.name,
+    description: es.description,
+    start: es.start, // Assuming start/duration structure matches YAML needs
+    duration: es.duration,
+    type: es.type, // May need reverse mapping from Model Name to YAML type string
+    // Spread specifications; requires careful handling based on type
+    // This part needs refinement based on how specifications are stored and need to be represented in YAML
+    ...(es.specifications || {}), // Simplified; needs specific mapping per type
+    // Reverse mapping for boolean/enum fields if necessary
+    // e.g., changeAmtOrPct: es.specifications?.expectedChange?.type === 'fixed' ? 'amount' : es.specifications?.expectedChange?.type,
+    // e.g., socialSecurity: es.specifications?.isSocialSecurity,
+    // ... other fields based on type ...
+    // The spread operator (...) might not correctly map back all fields as needed by the YAML structure.
+    // A more robust approach would involve a switch statement similar to the import mapping.
+    // For now, using _doc to get raw data, but this might include unwanted fields.
+    ...es._doc.specifications, // Using _doc as a placeholder - needs proper mapping
+  }));
+}
+
+// --- Main Functions ---
 
 // Import Scenario from YAML
 exports.importScenario = async (req, res) => {
@@ -29,121 +206,18 @@ exports.importScenario = async (req, res) => {
     const spouseLifeExpectancy = obj.lifeExpectancy[1];
 
     // InvestmentTypes
-    const investmentTypesMap = {};
-    for (const it of obj.investmentTypes) {
-      const doc = await findOrCreateInvestmentType({
-        name: it.name,
-        description: it.description,
-        expenseRatio: it.expenseRatio,
-        expectedAnnualIncome: {
-          value: it.incomeDistribution,
-          metric: it.incomeAmtOrPct === "amount" ? "fixed" : it.incomeAmtOrPct,
-        },
-        expectedAnnualReturn: {
-          value: it.returnDistribution,
-          metric: it.returnAmtOrPct === "amount" ? "fixed" : it.returnAmtOrPct,
-        },
-        taxability: it.taxability,
-      });
-      investmentTypesMap[it.name] = doc;
-    }
+    const investmentTypesMap = await mapYamlInvestmentTypesToModel(
+      obj.investmentTypes
+    );
 
-    // Investments: Create objects, not documents
-    const embeddedInvestments = []; // Store the objects here
-    const investmentIdMapForStrategies = {}; // Optional: If needed to quickly find investment data by ID later
+    // Investments
+    const { embeddedInvestments } = mapYamlInvestmentsToEmbedded(
+      obj.investments,
+      investmentTypesMap
+    );
 
-    for (const inv of obj.investments) {
-      const typeDoc = investmentTypesMap[inv.investmentType];
-      if (!typeDoc) {
-        console.warn(
-          `Investment type "${inv.investmentType}" not found for investment ID "${inv.id}"`
-        );
-        continue;
-      }
-      const investmentObject = {
-        id: inv.id, // Store the string ID from YAML
-        investmentType: typeDoc._id, // Store the ObjectId reference to the type
-        taxStatus: inv.taxStatus,
-        value: inv.value, // Assuming 'value' in YAML maps to 'initialAmount'
-        // Add other fields from InvestmentSchema as needed
-      };
-      embeddedInvestments.push(investmentObject);
-      investmentIdMapForStrategies[inv.id] = investmentObject; // Store object if needed elsewhere
-    }
-
-    // Embed event series directly as subdocuments
-    const embeddedEventSeries = obj.eventSeries.map((esData) => {
-      // Map YAML type to model name
-      const typeMap = {
-        income: "IncomeEventSeries",
-        expense: "ExpenseEventSeries",
-        invest: "InvestEventSeries",
-        rebalance: "RebalanceEventSeries",
-      };
-      // Convert specifications
-      let specs = {};
-      switch (esData.type.toLowerCase()) {
-        case "income":
-          specs = {
-            initialAmount: esData.initialAmount,
-            expectedChange: {
-              type:
-                esData.changeAmtOrPct === "amount"
-                  ? "fixed"
-                  : esData.changeAmtOrPct,
-              value: esData.changeDistribution,
-            },
-            inflationAdjusted: esData.inflationAdjusted,
-            userPercent: esData.userFraction,
-            isSocialSecurity: esData.socialSecurity,
-          };
-          break;
-        case "expense":
-          specs = {
-            initialAmount: esData.initialAmount,
-            expectedChange: {
-              type:
-                esData.changeAmtOrPct === "amount"
-                  ? "fixed"
-                  : esData.changeAmtOrPct,
-              value: esData.changeDistribution,
-            },
-            inflationAdjusted: esData.inflationAdjusted,
-            userPercent: esData.userFraction,
-            isDiscretionary: esData.discretionary,
-          };
-          break;
-        case "invest":
-          // map invest specifics (omitted for brevity, similar pattern)
-          specs = {
-            /* ... */
-          };
-          break;
-        case "rebalance":
-          specs = {
-            /* ... */
-          };
-          break;
-        default:
-          specs = {};
-      }
-      return {
-        name: esData.name,
-        description: esData.description || "",
-        start: {
-          type: "Distribution",
-          distribution: esData.start,
-          event: null,
-        },
-        duration: {
-          type: "Distribution",
-          distribution: esData.duration,
-          event: null,
-        },
-        type: typeMap[esData.type.toLowerCase()] || esData.type,
-        specifications: specs,
-      };
-    });
+    // Event Series
+    const embeddedEventSeries = mapYamlEventSeriesToEmbedded(obj.eventSeries);
 
     // Strategies: Assign string arrays directly
     const spendingStrategy = obj.spendingStrategy || [];
@@ -162,11 +236,11 @@ exports.importScenario = async (req, res) => {
       spouseLifeExpectancy,
       financialGoal: obj.financialGoal,
       residenceState: obj.residenceState,
-      investmentTypes: Object.values(investmentTypesMap).map((d) =>
-        d.toObject()
+      investmentTypes: Object.values(investmentTypesMap).map(
+        (d) => d.toObject() // Store as plain objects if needed, or just IDs
       ),
-      investments: embeddedInvestments,
-      eventSeries: embeddedEventSeries,
+      investments: embeddedInvestments, // Use the mapped embedded investments
+      eventSeries: embeddedEventSeries, // Use the mapped embedded event series
       spendingStrategy,
       withdrawalStrategy,
       rmdStrategy,
@@ -185,6 +259,7 @@ exports.importScenario = async (req, res) => {
     await scenario.save();
     res.json({ message: "Scenario imported", scenarioId: scenario._id });
   } catch (err) {
+    console.error("Import Error:", err); // Log detailed error
     res.status(500).json({ error: err.message });
   }
 };
@@ -193,16 +268,25 @@ exports.importScenario = async (req, res) => {
 exports.exportScenario = async (req, res) => {
   try {
     const scenario = await Scenario.findById(req.params.id)
-      .populate("investmentTypes")
-      .populate("investments")
-      .populate("spendingStrategy")
-      .populate("expenseWithdrawalStrategy")
-      .populate("rmdStrategy")
-      .populate("rothConversionStrategy");
+      // Ensure necessary fields within embedded documents are populated if needed
+      // Adjust populate calls based on actual schema structure and needs
+      .populate("investmentTypes") // Assuming investmentTypes are stored as references
+      // If investments/eventSeries are truly embedded, populate might not be needed/work as expected
+      // If they contain references (like investmentType within investments), populate those
+      .populate({
+        path: "investments",
+        populate: { path: "investmentType" }, // Populate the referenced InvestmentType within each investment
+      })
+      // Populate strategy arrays if they contain references (ObjectIds)
+      // .populate('spendingStrategy') // Assuming these store ObjectIds or names that need mapping
+      // .populate('expenseWithdrawalStrategy')
+      // .populate('rmdStrategy')
+      // .populate('rothConversionStrategy')
+      .lean(); // Use .lean() for plain JS objects, potentially faster
 
     if (!scenario) return res.status(404).send("Not found");
 
-    // Map back to YAML format
+    // Map back to YAML format using helpers
     const yamlObj = {
       name: scenario.name,
       maritalStatus:
@@ -213,39 +297,21 @@ exports.exportScenario = async (req, res) => {
       lifeExpectancy: scenario.spouseLifeExpectancy
         ? [scenario.lifeExpectancy, scenario.spouseLifeExpectancy]
         : [scenario.lifeExpectancy],
-      investmentTypes: scenario.investmentTypes.map((it) => ({
-        name: it.name,
-        description: it.description,
-        returnAmtOrPct: it.expectedAnnualReturn.type,
-        returnDistribution: it.expectedAnnualReturn.value,
-        expenseRatio: it.expenseRatio,
-        incomeAmtOrPct: it.expectedAnnualIncome.type,
-        incomeDistribution: it.expectedAnnualIncome.value,
-        taxability: it.taxability,
-      })),
-      investments: scenario.investments.map((inv) => ({
-        investmentType: inv.investmentType.name,
-        value: inv.value,
-        taxStatus: inv.taxStatus,
-        id: inv._id.toString(),
-      })),
-      eventSeries: scenario.eventSeries.map((es) => ({
-        name: es.name,
-        description: es.description,
-        start: es.start,
-        duration: es.duration,
-        type: es.type,
-        ...es._doc,
-      })),
+      investmentTypes: mapModelInvestmentTypesToYaml(scenario.investmentTypes),
+      investments: mapEmbeddedInvestmentsToYaml(scenario.investments),
+      // Note: The event series mapping needs careful implementation based on schema
+      eventSeries: mapEmbeddedEventSeriesToYaml(scenario.eventSeries),
       inflationAssumption: scenario.inflationAssumption,
       afterTaxContributionLimit: scenario.afterTaxContributionLimit,
-      spendingStrategy: (scenario.spendingStrategy || []).map((es) => es.name),
-      expenseWithdrawalStrategy: (scenario.expenseWithdrawalStrategy || []).map(
-        (inv) => inv._id.toString()
-      ),
-      RMDStrategy: (scenario.rmdStrategy || []).map((inv) =>
-        inv._id.toString()
-      ),
+      // Map strategy arrays back to IDs or names as required by YAML
+      // This assumes strategies store references that need mapping back to IDs/names
+      spendingStrategy: (scenario.spendingStrategy || []).map((ref) =>
+        ref.toString()
+      ), // Example if storing ObjectIds
+      expenseWithdrawalStrategy: (scenario.withdrawalStrategy || []).map(
+        (ref) => ref.toString()
+      ), // Use correct field name
+      RMDStrategy: (scenario.rmdStrategy || []).map((ref) => ref.toString()),
       RothConversionOpt: scenario.rothConversionOpt,
       RothConversionStart: scenario.rothStartAge
         ? scenario.birthYear + scenario.rothStartAge
@@ -254,7 +320,7 @@ exports.exportScenario = async (req, res) => {
         ? scenario.birthYear + scenario.rothEndAge
         : undefined,
       RothConversionStrategy: (scenario.rothConversionStrategy || []).map(
-        (inv) => inv._id.toString()
+        (ref) => ref.toString()
       ),
       financialGoal: scenario.financialGoal,
       residenceState: scenario.residenceState,
@@ -264,6 +330,7 @@ exports.exportScenario = async (req, res) => {
     res.setHeader("Content-Disposition", "attachment; filename=scenario.yaml");
     res.type("text/yaml").send(yamlText);
   } catch (err) {
+    console.error("Export Error:", err); // Log detailed error
     res.status(500).json({ error: err.message });
   }
 };

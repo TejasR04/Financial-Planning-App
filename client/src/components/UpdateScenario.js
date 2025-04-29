@@ -380,6 +380,34 @@ export default function UpdateScenario() {
     }
   };
 
+  const handleExportYaml = async () => {
+    if (!id) {
+      alert("Scenario ID is not available.");
+      return;
+    }
+    try {
+      console.log("Exporting scenario with ID:", id);
+      const response = await axios.get(
+        `http://localhost:8000/api/scenario/${id}/export`,
+        { responseType: "blob" }
+      );
+      // Download the YAML file
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `${name || "scenario"}.yaml`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      alert(
+        "Failed to export scenario: " + error.response?.data?.error ||
+          error.message
+      );
+    }
+  };
+
   const findStringInYaml = async (searchString) => {
     try {
       const response = await fetch("/stateTaxBrackets.yaml");
@@ -802,8 +830,17 @@ export default function UpdateScenario() {
 
   return (
     <div className="form-container">
-      <h2>Update Scenario</h2>
-
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+        <h2>Update Scenario</h2>
+        <button
+          type="button"
+          onClick={handleExportYaml} // Call the function without arguments
+          className="button secondary"
+          style={{ marginLeft: "auto" }} // Push button to the right
+        >
+          Export as YAML
+        </button>
+      </div>
       {warningMessage && (
         <div className="warning-message">{warningMessage}</div>
       )}

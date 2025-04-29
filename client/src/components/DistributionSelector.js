@@ -40,7 +40,7 @@ export function createDistributionState() {
   const [uniformStart, setUniformStart] = useState(0);
   const [uniformEnd, setUniformEnd] = useState(1);
   const [normalMean, setNormalMean] = useState(0);
-  const [normalStdDev, setnormalStdDev] = useState(1);
+  const [normalStdDev, setNormalStdDev] = useState(1);
 
   return {
     setType,
@@ -48,7 +48,7 @@ export function createDistributionState() {
     setUniformStart,
     setUniformEnd,
     setNormalMean,
-    setnormalStdDev,
+    setNormalStdDev,
     type,
     fixedValue,
     uniformStart,
@@ -85,7 +85,7 @@ export function resetDistributionState(state) {
   state.setUniformStart(0);
   state.setUniformEnd(1);
   state.setNormalMean(0);
-  state.setnormalStdDev(1);
+  state.setNormalStdDev(1);
 }
 
 export default function DistributionSelector({ state, props }) {

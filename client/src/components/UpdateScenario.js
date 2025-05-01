@@ -190,12 +190,10 @@ export default function UpdateScenario() {
   const [discretionaryEvents, setDiscretionaryEvents] = useState([]);
 
   // RMD Settings
-  const [rmdsEnabled, setRmdsEnabled] = useState(true);
-  const [rmdsStartAge, setRmdsStartAge] = useState("73");
+  const [rmdStrategyState, setRmdStrategyState] = useState([]);
+  
 
   // Roth Settings
-  const [rothMaxConversion, setRothMaxConversion] = useState("");
-  const [rothTaxBracket, setRothTaxBracket] = useState("22%");
   const [rothStartAge, setRothStartAge] = useState("");
   const [rothEndAge, setRothEndAge] = useState("");
 
@@ -292,10 +290,6 @@ export default function UpdateScenario() {
         // Handle Roth conversion settings
         setRothEnabled(scenarioData.rothConversionOpt || false);
         if (scenarioData.rothConversionOpt) {
-          if (scenarioData.rothMaxConversion)
-            setRothMaxConversion(scenarioData.rothMaxConversion.toString());
-          if (scenarioData.rothTaxBracket)
-            setRothTaxBracket(scenarioData.rothTaxBracket);
           if (scenarioData.rothStartAge)
             setRothStartAge(scenarioData.rothStartAge.toString());
           if (scenarioData.rothEndAge)
@@ -383,6 +377,34 @@ export default function UpdateScenario() {
       setYamlFile(file);
       console.log("File uploaded successfully:", file);
       parseYamlFile(file);
+    }
+  };
+
+  const handleExportYaml = async () => {
+    if (!id) {
+      alert("Scenario ID is not available.");
+      return;
+    }
+    try {
+      console.log("Exporting scenario with ID:", id);
+      const response = await axios.get(
+        `http://localhost:8000/api/scenario/${id}/export`,
+        { responseType: "blob" }
+      );
+      // Download the YAML file
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `${name || "scenario"}.yaml`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      alert(
+        "Failed to export scenario: " + error.response?.data?.error ||
+          error.message
+      );
     }
   };
 
@@ -690,10 +712,6 @@ export default function UpdateScenario() {
         spendingStrategy: spendingStrategy,
         withdrawalStrategy: withdrawalStrategy,
         rothConversionOpt: rothEnabled,
-        rothMaxConversion: rothEnabled
-          ? parseFloat(rothMaxConversion) || 0
-          : undefined,
-        rothTaxBracket: rothEnabled ? rothTaxBracket : undefined,
         rothStartAge: rothEnabled ? parseInt(rothStartAge) || 0 : undefined,
         rothEndAge: rothEnabled ? parseInt(rothEndAge) || 0 : undefined,
       };
@@ -812,8 +830,17 @@ export default function UpdateScenario() {
 
   return (
     <div className="form-container">
-      <h2>Update Scenario</h2>
-
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+        <h2>Update Scenario</h2>
+        <button
+          type="button"
+          onClick={handleExportYaml} // Call the function without arguments
+          className="button secondary"
+          style={{ marginLeft: "auto" }} // Push button to the right
+        >
+          Export as YAML
+        </button>
+      </div>
       {warningMessage && (
         <div className="warning-message">{warningMessage}</div>
       )}
@@ -1314,28 +1341,6 @@ export default function UpdateScenario() {
 
               {rothEnabled && (
                 <div className="input-row margin-top">
-                  <input
-                    placeholder="Maximum Annual Conversion"
-                    type="number"
-                    value={rothMaxConversion}
-                    onChange={(e) => setRothMaxConversion(e.target.value)}
-                    className="input-field"
-                  />
-                  <div className="input-row margin-top">
-                    <select
-                      value={rothTaxBracket}
-                      onChange={(e) => setRothTaxBracket(e.target.value)}
-                      className="input-field flex"
-                    >
-                      <option value="10%">10% Tax Bracket</option>
-                      <option value="12%">12% Tax Bracket</option>
-                      <option value="22%">22% Tax Bracket</option>
-                      <option value="24%">24% Tax Bracket</option>
-                      <option value="32%">32% Tax Bracket</option>
-                      <option value="35%">35% Tax Bracket</option>
-                      <option value="37%">37% Tax Bracket</option>
-                    </select>
-                  </div>
                   <div className="input-row margin-top">
                     <input
                       placeholder="Start Age"

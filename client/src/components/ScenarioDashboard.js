@@ -88,28 +88,6 @@ const ScenarioDashboard = () => {
     }
   };
 
-  const handleExportYaml = async (scenarioId) => {
-    try {
-      const response = await axios.get(
-        `http://localhost:8000/api/scenario/${scenarioId}/export`,
-        { responseType: "blob" }
-      );
-      // Download the YAML file
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement("a");
-      link.href = url;
-      link.setAttribute("download", "scenario.yaml");
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-    } catch (error) {
-      alert(
-        "Failed to export scenario: " + error.response?.data?.error ||
-          error.message
-      );
-    }
-  };
-
   if (loading) return <p>Loading scenarios...</p>;
 
   return (
@@ -161,13 +139,6 @@ const ScenarioDashboard = () => {
           className="input-field"
         />
       </div>
-      <button
-        type="button"
-        onClick={() => handleExportYaml(currentScenarioId)}
-        className="button secondary"
-      >
-        Export Scenario as YAML
-      </button>
     </div>
   );
 };

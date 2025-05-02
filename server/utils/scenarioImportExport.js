@@ -66,6 +66,10 @@ function mapYamlInvestmentsToEmbedded(yamlInvestments, investmentTypesMap) {
 
 // Helper: Map YAML event series to embedded event series objects
 function mapYamlEventSeriesToEmbedded(yamlEventSeries) {
+  const nameToId = {};
+  yamlEventSeries.forEach((es) => {
+    nameToId[es.name] = new mongoose.Types.ObjectId();
+  });
   return yamlEventSeries.map((esData) => {
     // Map YAML type to model name
     const typeMap = {
@@ -122,18 +126,24 @@ function mapYamlEventSeriesToEmbedded(yamlEventSeries) {
         specs = {};
     }
     return {
+      _id: nameToId[esData.name],
       name: esData.name,
       description: esData.description || "",
-      start: {
-        type: "Distribution",
-        distribution: esData.start,
-        event: null,
-      },
-      duration: {
-        type: "Distribution",
-        distribution: esData.duration,
-        event: null,
-      },
+      start:
+        esData.start.type === "startWith"
+          ? {
+              type: "EventStart",
+              distribution: { type: "fixed", value: 0 },
+              event: nameToId[esData.start.eventSeries],
+            }
+          : esData.start.type === "startAfter"
+          ? {
+              type: "EventEnd",
+              distribution: { type: "fixed", value: 0 },
+              event: nameToId[esData.start.eventSeries],
+            }
+          : { type: "Distribution", distribution: esData.start, event: null },
+      duration: esData.duration,
       type: typeMap[esData.type.toLowerCase()] || esData.type,
       specifications: specs,
     };

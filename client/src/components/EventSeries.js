@@ -15,7 +15,6 @@ import MetricSelector from "./MetricSelector";
 export default function CreateEventSeries({ props }) {
   const [investmentTypes, setInvestmentTypes] = useState([]);
 
-
   const nonPreTaxInvestments = props.investments.filter(
     (inv) => inv.taxStatus !== "Pre Tax Retirement"
   );
@@ -26,14 +25,8 @@ export default function CreateEventSeries({ props }) {
     addEventSeries();
   };
 
-  useEffect(()=>{
-    axios.get("http://localhost:8000/test/investmentType")
-    .then(res => setInvestmentTypes(res.data))
-    .catch(err => console.error("Failed to fetch investment types", err));
-  }, []);
-
   const getInvestmentTypeName = (id) => {
-    const type = investmentTypes.find(t => t._id === id);
+    const type = props.investmentTypes.find(t => t._id === id);
     return type ? type.name : id
   }
 
@@ -501,7 +494,7 @@ export default function CreateEventSeries({ props }) {
         {props.newEventSeries.type === "InvestEventSeries" && (
           <div>
             <div className="section-header">Invest Series Field</div>
-
+            
             {/* render all investments not in pre-tax accounts */}
             <div className="form-group" style= {{marginBottom: "10px"}}> Select Investments (Non-Pre-Tax Accounts)
               {nonPreTaxInvestments.map((investment) => (
@@ -663,45 +656,6 @@ export default function CreateEventSeries({ props }) {
                     </div>
                   );
                 })}
-                {/* {props.newEventSeries.investDetails.strategy.map((investmentId, index) => {
-                  const investment = nonPreTaxInvestments.find(
-                    (inv) => inv._id === investmentId
-                  );
-                  return (
-                    <div key={investmentId} className="input-row" style={{ marginBottom: "10px" }}>
-                      <input
-                        placeholder={`${investment?.name || "Investment"} Final Percentage`}
-                        type="number"
-                        value={props.newEventSeries.investDetails.glidePathEnd[index] || ""}
-                        onChange={(e) => {
-                          const newEndPercentages = [
-                            ...(props.newEventSeries.investDetails.glidePathEnd || []),
-                          ];
-                          newEndPercentages[index] = Number(e.target.value);
-
-                          props.setNewEventSeries({
-                            ...props.newEventSeries,
-                            investDetails: {
-                              ...props.newEventSeries.investDetails,
-                              glidePathEnd: newEndPercentages,
-                            },
-                          });
-                        }}
-                        className="input-field flex"
-                        min="0"
-                        max="100"
-                      />
-                    </div>
-                  );
-                })} */}
-
-                {/* <div className="form-label">
-                  Total Final Percentage:{" "}
-                  {(props.newEventSeries.investDetails.glidePathEnd || [])
-                    .reduce((sum, p) => sum + (Number(p) || 0), 0)
-                    .toFixed(2)}
-                  %
-                </div> */}
               </div>
             )}
           </div>
@@ -711,205 +665,75 @@ export default function CreateEventSeries({ props }) {
           <div>
             <div className="section-header">Rebalance Series Fields</div>
             <div>
-              {/* Glide Path Toggle */}
-              <div className="input-row" style={{ marginBottom: "10px" }}>
-                <label className="checkbox-container flex">
+              {/* render all investments not in pre-tax accounts */}
+              <div className="form-group" style= {{marginBottom: "10px"}}> Select Investments (Non-Pre-Tax Accounts)
+              {nonPreTaxInvestments.map((investment) => (
+                <div key={investment.id} style={{marginBottom: "8px"}}>
+                  <label className="checkbox-container flex" style={{ marginRight: "10px", display: "block"}}>
                   <input
+                    style={{marginRight: "3px"}}
                     type="checkbox"
-                    checked={props.newEventSeries.rebalanceDetails.isGlidePath}
+                    checked={props.newEventSeries.rebalanceDetails.strategy.includes(investment.id)}
                     onChange={(e) =>
                       props.setNewEventSeries({
                         ...props.newEventSeries,
                         rebalanceDetails: {
                           ...props.newEventSeries.rebalanceDetails,
-                          isGlidePath: e.target.checked,
-                          // Reset opposite type's percentages when switching
-                          ...(e.target.checked
-                            ? { fixedPercentages: [] }
-                            : { glidePathStart: [], glidePathEnd: [] }),
+                          strategy: e.target.checked
+                            ? [...props.newEventSeries.rebalanceDetails.strategy, investment.id]
+                            : props.newEventSeries.rebalanceDetails.strategy.filter(
+                                (invId) => invId !== investment.id
+                              ),
                         },
                       })
                     }
-                    style={{ marginRight: "3px" }}
                   />
-                  Use Glide Path
+                  {getInvestmentTypeName(investment.investmentType)}
                 </label>
-              </div>
+                </div>
+              ))}
+            </div>
 
-              {/* Investment Strategy Selection */}
+              {/* Fixed Percentages */}
               <div className="form-group">
-                <div className="form-label"> Select Investments for Strategy</div>
-                <div className="input-row" style={{ marginBottom: "10px", flexWrap: "wrap" }}>
-                  {props.investments.map((investment) => (
-                    <label key={investment.id} className="checkbox-container flex" style={{ marginRight: "10px" }}>
-                      <input
-                        type="checkbox"
-                        checked={props.newEventSeries.rebalanceDetails.strategy.some(
-                          (strategyInv) => strategyInv === investment.id
-                        )}
-                        onChange={(e) =>
-                          props.setNewEventSeries({
-                            ...props.newEventSeries,
-                            rebalanceDetails: {
-                              ...props.newEventSeries.rebalanceDetails,
-                              strategy: e.target.checked
-                                ? [
-                                    ...props.newEventSeries.rebalanceDetails
-                                      .strategy,
-                                    investment.id,
-                                  ]
-                                : props.newEventSeries.rebalanceDetails.strategy.filter(
-                                    (invId) => invId !== investment.id
-                                  ),
-                            },
-                          })
-                        }
-                      />
-                      {investment.name}
-                    </label>
-                  ))}
-                </div>
+                <div className="form-label"> Fixed Percentages for Selected Investments </div>
+                {props.newEventSeries.rebalanceDetails.strategy.map(
+                  (investmentId, index) => {
+                    const investment = props.investments.find(
+                      (inv) => inv._id === investmentId
+                    );
+                    return (
+                      <div key={investmentId} className="input-row" style={{ marginBottom: "10px" }}>
+                        <input
+                          type="number"
+                          value={
+                            props.newEventSeries.rebalanceDetails
+                              .fixedPercentages[index] || ""
+                          }
+                          onChange={(e) => {
+                            const newPercentages = [
+                              ...(props.newEventSeries.rebalanceDetails
+                                .fixedPercentages || []),
+                            ];
+                            newPercentages[index] = Number(e.target.value);
+
+                            props.setNewEventSeries({
+                              ...props.newEventSeries,
+                              rebalanceDetails: {
+                                ...props.newEventSeries.rebalanceDetails,
+                                fixedPercentages: newPercentages,
+                              },
+                            });
+                          }}
+                          className="input-field flex"
+                          min="0"
+                          max="100"
+                        />
+                      </div>
+                    );
+                  }
+                )}
               </div>
-
-              {/* Fixed Percentages or Glide Path Inputs */}
-              {!props.newEventSeries.rebalanceDetails.isGlidePath ? (
-                <div className="form-group">
-                  <div className="form-label"> Fixed Percentages for Selected Investments </div>
-                  {props.newEventSeries.rebalanceDetails.strategy.map(
-                    (investmentId, index) => {
-                      const investment = props.investments.find(
-                        (inv) => inv._id === investmentId
-                      );
-                      return (
-                        <div key={investmentId} className="input-row" style={{ marginBottom: "10px" }}>
-                          <input
-                            placeholder={`${investment.name} Percentage`}
-                            type="number"
-                            value={
-                              props.newEventSeries.rebalanceDetails
-                                .fixedPercentages[index] || ""
-                            }
-                            onChange={(e) => {
-                              const newPercentages = [
-                                ...(props.newEventSeries.rebalanceDetails
-                                  .fixedPercentages || []),
-                              ];
-                              newPercentages[index] = Number(e.target.value);
-
-                              props.setNewEventSeries({
-                                ...props.newEventSeries,
-                                rebalanceDetails: {
-                                  ...props.newEventSeries.rebalanceDetails,
-                                  fixedPercentages: newPercentages,
-                                },
-                              });
-                            }}
-                            className="input-field flex"
-                            min="0"
-                            max="100"
-                          />
-                        </div>
-                      );
-                    }
-                  )}
-                  <div className="form-label">
-                    Total Percentage:{" "}
-                    {(props.newEventSeries.rebalanceDetails.fixedPercentages || [])
-                      .reduce((sum, p) => sum + (Number(p) || 0), 0)
-                      .toFixed(2)}
-                    %
-                  </div>
-                </div>
-              ) : (
-                <div className="form-group">
-                  <div className="form-label">Glide Path Percentages</div>
-                  {/* Start Year Percentages */}
-                  <div className="form-label">Initial Percentages</div>
-                  {props.newEventSeries.rebalanceDetails.strategy.map(
-                    (investmentId, index) => {
-                      const investment = props.investments.find(
-                        (inv) => inv._id === investmentId
-                      );
-                      return (
-                        <div key={investmentId} className="input-row" style={{ marginBottom: "10px" }}>
-                          <input placeholder={`${investment.name} Initial Percentage`} type="number" value={props.newEventSeries.rebalanceDetails.glidePathStart[index] || ""}
-                            onChange={(e) => {
-                              const newStartPercentages = [
-                                ...(props.newEventSeries.rebalanceDetails
-                                  .glidePathStart || []),
-                              ];
-                              newStartPercentages[index] = Number(
-                                e.target.value
-                              );
-
-                              props.setNewEventSeries({
-                                ...props.newEventSeries,
-                                rebalanceDetails: {
-                                  ...props.newEventSeries.rebalanceDetails,
-                                  glidePathStart: newStartPercentages,
-                                },
-                              });
-                            }}
-                            className="input-field flex"
-                            min="0"
-                            max="100"
-                          />
-                        </div>
-                      );
-                    }
-                  )}
-                  <div className="form-label">
-                    Total Initial Percentage:{" "}
-                    {(props.newEventSeries.rebalanceDetails.glidePathStart || [])
-                      .reduce((sum, p) => sum + (Number(p) || 0), 0)
-                      .toFixed(2)}
-                    {/* End Year Percentages */}
-                    <div className="form-label">Final Percentages</div>
-                    {props.newEventSeries.rebalanceDetails.strategy.map(
-                      (investmentId, index) => {
-                        const investment = props.investments.find(
-                          (inv) => inv._id === investmentId
-                        );
-                        return (
-                          <div key={investmentId} className="input-row" style={{ marginBottom: "10px" }}>
-                            <input placeholder={`${investment.name} Final Percentage`} type="number" value={props.newEventSeries.rebalanceDetails.glidePathEnd[index] || ""}
-                              onChange={(e) => {
-                                const newEndPercentages = [
-                                  ...(props.newEventSeries.rebalanceDetails
-                                    .glidePathEnd || []),
-                                ];
-                                newEndPercentages[index] = Number(
-                                  e.target.value
-                                );
-
-                                props.setNewEventSeries({
-                                  ...props.newEventSeries,
-                                  rebalanceDetails: {
-                                    ...props.newEventSeries.rebalanceDetails,
-                                    glidePathEnd: newEndPercentages,
-                                  },
-                                });
-                              }}
-                              className="input-field flex"
-                              min="0"
-                              max="100"
-                            />
-                          </div>
-                        );
-                      }
-                    )}
-                    <div className="form-label">
-                      Total Final Percentage:{" "}
-                      {(
-                        props.newEventSeries.rebalanceDetails.glidePathEnd || []
-                      )
-                        .reduce((sum, p) => sum + (Number(p) || 0), 0)
-                        .toFixed(2)}
-                      %
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         )}

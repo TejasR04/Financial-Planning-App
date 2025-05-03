@@ -307,8 +307,21 @@ export default function UpdateScenario() {
                 : inv.investmentType,
             value: inv.value ? inv.value.toString() : "0",
             taxStatus: inv.taxStatus,
+            originalTypeName: inv.investmentType?.name || null,
           }));
           setInvestments(formattedInvestments);
+        }
+
+        // Use the investment types directly from the scenario
+        if (
+          scenarioData.investmentTypes &&
+          scenarioData.investmentTypes.length > 0
+        ) {
+          console.log(
+            "Setting investment types from scenario:",
+            scenarioData.investmentTypes
+          );
+          setInvestmentTypes(scenarioData.investmentTypes);
         }
 
         // Fetch the complete event series data if IDs exist
@@ -708,7 +721,12 @@ export default function UpdateScenario() {
         financialGoal: parseInt(financialGoal),
         residenceState: selectedState,
         investments: embeddedInvestmentsData,
-        eventSeries: eventSeries.map((series) => series._id),
+        // Ensure we're sending proper MongoDB ObjectIds
+        eventSeries: eventSeries
+          .filter((series) => series && series._id) // Filter out any invalid series
+          .map((series) =>
+            typeof series._id === "string" ? series._id : String(series._id)
+          ),
         spendingStrategy: spendingStrategy,
         withdrawalStrategy: withdrawalStrategy,
         rothConversionOpt: rothEnabled,
@@ -776,7 +794,10 @@ export default function UpdateScenario() {
         };
       }
 
-      console.log("Sending updated scenario data:", scenarioData);
+      console.log(
+        "Sending scenario data with event series:",
+        scenarioData.eventSeries
+      );
 
       // Use PUT to update the scenario
       const response = await axios.put(
@@ -788,7 +809,17 @@ export default function UpdateScenario() {
       navigate("/scenariodashboard");
     } catch (error) {
       console.error("Error updating scenario:", error);
-      alert("Failed to update scenario. Please try again.");
+      // Show more detailed error information
+      if (error.response && error.response.data) {
+        console.error("Server error details:", error.response.data);
+        alert(
+          `Failed to update scenario: ${
+            error.response.data.message || error.message
+          }`
+        );
+      } else {
+        alert("Failed to update scenario. Please try again.");
+      }
     }
   };
 
@@ -1142,11 +1173,22 @@ export default function UpdateScenario() {
                     >
                       <div>
                         <strong>
-                          {investmentTypes.find(
-                            (t) =>
-                              String(t._id) ===
-                              String(investment.investmentType)
-                          )?.name || "Unknown Type"}
+                          {(() => {
+                            // Try to find in loaded investment types first
+                            const typeId =
+                              investment.investmentType?._id ||
+                              investment.investmentType;
+                            const matchingType = investmentTypes.find(
+                              (type) => String(type._id) === String(typeId)
+                            );
+
+                            // If type not found in state but we have its original name from the scenario data
+                            if (!matchingType && investment.originalTypeName) {
+                              return investment.originalTypeName;
+                            }
+
+                            return matchingType?.name || "Unknown Type";
+                          })()}
                         </strong>
                         <div>
                           ${investment.value} - {investment.taxStatus}

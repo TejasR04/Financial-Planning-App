@@ -15,6 +15,7 @@ import YAML from "yaml";
 import CreateInvestmentType from "./InvestmentType";
 
 export default function CreateScenario() {
+  const user = JSON.parse(localStorage.getItem("user"));
   const navigate = useNavigate();
   const statesList = [
     "AL",
@@ -533,6 +534,7 @@ export default function CreateScenario() {
         taxStatus: "Non Retirement",
       }
       const scenarioData = {
+        owner: user?.email,
         name,
         maritalStatus: isMarried ? "married" : "single",
         birthYear: parseInt(birthYear),

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useUser } from "../UserContext";
 import axios from "axios";
 
 const ScenarioDashboard = () => {
-  const [scenarios, setScenarios] = useState([]);
+  const { scenarios, setScenarios } = useUser();
   const [loading, setLoading] = useState(true);
   const [simulating, setSimulating] = useState(null);
   const navigate = useNavigate();

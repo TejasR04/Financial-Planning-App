@@ -15,7 +15,7 @@ function getNormalDistributionValue(mean, stdDev) {
 }
 
 function getUniformDistributionValue(lower, upper) {
-  return Math.random() * (upper + 1 - lower) + lower;
+  return Math.random() * (upper - lower) + lower;
 }
 
 function getDistributionValue(distribution) {

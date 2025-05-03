@@ -4,6 +4,8 @@ const mongoose = require("mongoose");
 // Define a simple model for the federal_taxes collection
 const FederalTaxSchema = new mongoose.Schema({}, { strict: false });
 const FederalTax = mongoose.model("federal_taxes", FederalTaxSchema);
+const RMDTableSchema = new mongoose.Schema({}, { strict: false });
+const RMDTable = mongoose.model("rmd_tables", RMDTableSchema);
 
 // SOURCE: https://stackoverflow.com/questions/25582882/javascript-math-random-normal-distribution-gaussian-bell-curve
 // using Box-Muller transform
@@ -210,40 +212,57 @@ function step2_income(scenario, output) {
   }
 }
 
-function step3_rmd(scenario) {
+async function step3_rmd(scenario) {
   let currentYear = scenario.cache.year;
-  if (!scenario.RMDStrategy) {
-    console.log("RMD strategy: ", scenario.RMDStrategy);
+  if (!scenario.rmdStrategy) {
     return;
   }
+  console.log("RMD strategy: ", scenario.rmdStrategy);
 
   //checking that this step should be run
   // returns a new array that contains the pre-tax investments from the previous year
   const previousYearPreTax = scenario.investments.filter((investment) => {
+    console.log("investment: ", investment.taxStatus);
     return investment.taxStatus === "pre-tax";
   });
-
-  hasPositiveInvestment = previousYearPreTax.some((i) => i > 0);
-  if (!(currentYear - scenario.birthYear >= 74) && hasPositiveInvestment) {
-    return;
-  }
+  // hasPositiveInvestment = previousYearPreTax.some((i) => i > 0);
+  // if (!(currentYear - scenario.birthYear >= 74) || !hasPositiveInvestment) {
+  //   return;
+  // }
 
   // b and c
   // TO DO: scrape divisor from RMD table based on the user's age
-  let d = 26.5;
-  let s = 0;
+  let distributionPeriod;
+  console.log("age: ", currentYear - scenario.birthYear);
+  try {
+    const rmdTable = await RMDTable.findOne({ year: 2025 });
+    if (!rmdTable) {
+      throw new Error("RMD table not found for the current year.");
+    }
+    ageEntry = rmdTable.rmd_table.find(e => e.age === (currentYear - scenario.birthYear));
+    if (!ageEntry) {
+      throw new Error("Age entry not found in RMD table.");
+    } else {
+      distributionPeriod = ageEntry.distribution_period;
+    }
+  } catch (error) {
+    console.error(error);
+    distributionPeriod = 26.5; // default
+  }
+  console.log("distribution period: ", distributionPeriod);
+  let sumInvestments = 0;
 
   for (investment of previousYearPreTax) {
-    s += scenario.cache.investments[investment._id].value;
+    sumInvestments += scenario.cache.investments[investment._id].value;
   }
 
   // d
-  rmd = s / d;
+  rmd = sumInvestments / distributionPeriod;
   // e
   scenario.cache.currYearIncome += rmd;
 
   // TODO: populate rmd strategy in initiate simulation
-  for (source of scenario.RMDStrategy) {
+  for (source of scenario.rmdStrategy) {
     const sourceCache = scenario.cache.investments[source._id];
     if (!sourceCache || sourceCache.currentValue <= 0) {
       continue;
@@ -787,7 +806,6 @@ async function simulateYear(scenario) {
   };
 
   step2_income(scenario, output);
-  console.log(scenario.cache);
 
   step3_rmd(scenario);
   console.log("step 3"); 

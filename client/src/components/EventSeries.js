@@ -286,7 +286,7 @@ export default function CreateEventSeries({ props }) {
                     ...props.newEventSeries,
                     incomeDetails: {
                       ...props.newEventSeries.incomeDetails,
-                      initialAmount: e.target.value,
+                      initialAmount: Number(e.target.value),
                     },
                   })
                 }
@@ -337,7 +337,7 @@ export default function CreateEventSeries({ props }) {
                       ...props.newEventSeries,
                       incomeDetails: {
                         ...props.newEventSeries.incomeDetails,
-                        userPercent: e.target.value,
+                        userPercent: Number(e.target.value),
                       },
                     })
                   }
@@ -382,7 +382,7 @@ export default function CreateEventSeries({ props }) {
                     ...props.newEventSeries,
                     expenseDetails: {
                       ...props.newEventSeries.expenseDetails,
-                      initialAmount: e.target.value,
+                      initialAmount: Number(e.target.value),
                     },
                   })
                 }
@@ -436,7 +436,7 @@ export default function CreateEventSeries({ props }) {
                       ...props.newEventSeries,
                       expenseDetails: {
                         ...props.newEventSeries.expenseDetails,
-                        userPercent: e.target.value,
+                        userPercent: Number(e.target.value),
                       },
                     })
                   }
@@ -498,13 +498,13 @@ export default function CreateEventSeries({ props }) {
                 <input
                   placeholder="Maximum Cash Amount"
                   type="number"
-                  value={props.newEventSeries.rebalanceDetails.maximumCash}
+                  value={props.newEventSeries.investDetails.maximumCash}
                   onChange={(e) =>
                     props.setNewEventSeries({
                       ...props.newEventSeries,
-                      rebalanceDetails: {
-                        ...props.newEventSeries.rebalanceDetails,
-                        maximumCash: e.target.value,
+                      investDetails: {
+                        ...props.newEventSeries.investDetails,
+                        maximumCash: Number(e.target.value),
                       },
                     })
                   }

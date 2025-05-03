@@ -43,11 +43,17 @@ async function initiateSimulation(scenarioId) {
   };
 
   for (const eventseries of scenario.eventSeries) {
-    scenario.cache.eventSeries[eventseries._id] = {
-      start: getDistributionValue(eventseries.start.distribution),
-      duration: getDistributionValue(eventseries.duration),
-    };
-
+    if (eventseries.start.type === "Distribution") {
+      scenario.cache.eventSeries[eventseries._id] = {
+        start: getDistributionValue(eventseries.start.distribution),
+        duration: getDistributionValue(eventseries.duration),
+      };
+    } else {
+      scenario.cache.eventSeries[eventseries._id] = {
+        duration: getDistributionValue(eventseries.duration),
+        start: null,
+      };
+    }
     if (
       eventseries.type === "IncomeEventSeries" ||
       eventseries.type === "ExpenseEventSeries"
@@ -57,6 +63,40 @@ async function initiateSimulation(scenarioId) {
     }
     // figure out initialization of invest/rebalance event series
   }
+  for (const eventseries of scenario.eventSeries) {
+    if (eventseries.start.type === "EventStart") {
+      const referencedId = eventseries.start.event;
+      if (scenario.cache.eventSeries[referencedId] && 
+          scenario.cache.eventSeries[referencedId].start !== null) {
+        scenario.cache.eventSeries[eventseries._id].start = 
+          scenario.cache.eventSeries[referencedId].start;
+      } else {
+        console.warn(`Referenced event series ${referencedId} not found or has no start value`);
+        scenario.cache.eventSeries[eventseries._id].start = new Date().getFullYear();
+      }
+    } else if (eventseries.start.type === "EventEnd") {
+      const referencedId = eventseries.start.event;
+      if (scenario.cache.eventSeries[referencedId] && 
+          scenario.cache.eventSeries[referencedId].start !== null) {
+        scenario.cache.eventSeries[eventseries._id].start = 
+          scenario.cache.eventSeries[referencedId].start + 
+          scenario.cache.eventSeries[referencedId].duration;
+      } else {
+        console.warn(`Referenced event series ${referencedId} not found or has no start value`);
+        scenario.cache.eventSeries[eventseries._id].start = new Date().getFullYear();
+      }
+    }
+  }
+
+  // round start years to avoid decimal years
+  for (const eventSeriesId in scenario.cache.eventSeries) {
+    if (scenario.cache.eventSeries[eventSeriesId].start !== null) {
+      scenario.cache.eventSeries[eventSeriesId].start = Math.round(
+        scenario.cache.eventSeries[eventSeriesId].start
+      );
+    }
+  }
+  console.log(scenario.cache.eventSeries)
   for (investment of scenario.investments) {
     scenario.cache.investments[investment._id] = {
       value: investment.value,
@@ -104,7 +144,6 @@ function eventSeriesInRange(scenario, eventseries) {
 
 function step1_preliminaries(scenario) {
   // TODO: inflation adjusted tax brackets
-  console.log("step1")
   scenario.cache.inflationRate = getDistributionValue(
     scenario.inflationAssumption
   );
@@ -222,7 +261,6 @@ async function step3_rmd(scenario) {
   //checking that this step should be run
   // returns a new array that contains the pre-tax investments from the previous year
   const previousYearPreTax = scenario.investments.filter((investment) => {
-    console.log("investment: ", investment.taxStatus);
     return investment.taxStatus === "pre-tax";
   });
   // hasPositiveInvestment = previousYearPreTax.some((i) => i > 0);
@@ -236,18 +274,23 @@ async function step3_rmd(scenario) {
   console.log("age: ", currentYear - scenario.birthYear);
   try {
     const rmdTable = await RMDTable.findOne({ year: 2025 });
-    if (!rmdTable) {
-      throw new Error("RMD table not found for the current year.");
-    }
-    ageEntry = rmdTable.rmd_table.find(e => e.age === (currentYear - scenario.birthYear));
-    if (!ageEntry) {
-      throw new Error("Age entry not found in RMD table.");
+    if (rmdTable) {
+      ageEntry = rmdTable.rmd_table.find(
+        (e) => e.age === currentYear - scenario.birthYear
+      );
+      if (ageEntry) {
+        distributionPeriod = ageEntry.distribution_period;
+      } else {
+        console.error("Age entry not found in RMD table for year 2025");
+        distributionPeriod = 26.5; // default value
+      }
     } else {
-      distributionPeriod = ageEntry.distribution_period;
+      console.error("RMD table not found for year 2025");
+      distributionPeriod = 26.5;
     }
   } catch (error) {
     console.error(error);
-    distributionPeriod = 26.5; // default
+    distributionPeriod = 26.5;
   }
   console.log("distribution period: ", distributionPeriod);
   let sumInvestments = 0;
@@ -804,41 +847,42 @@ async function simulateYear(scenario) {
     currYearIncome: 0,
     currYearGains: 0,
   };
-
+  
+  console.log("step 2");
   step2_income(scenario, output);
 
-  step3_rmd(scenario);
-  console.log("step 3"); 
-  console.log(scenario.cache);
+  // function must await because of rmd data from DB
+  console.log("step 3");
+  await step3_rmd(scenario);
 
+  console.log("step 4");
   step4_updateInvestments(scenario, output);
-  console.log("step 4"); 
   console.log(scenario.cache);
 
-  // function must await because of tax data from DB
-  await step5_roth_optimizer(scenario);
-  console.log("step 5"); 
-  console.log(scenario.cache);
+  // // function must await because of tax data from DB
+  // await step5_roth_optimizer(scenario);
+  // console.log("step 5"); 
+  // console.log(scenario.cache);
 
-  await step6_nondiscretionary(scenario);
-  console.log("step 6"); 
-  console.log(scenario.cache);
+  // await step6_nondiscretionary(scenario);
+  // console.log("step 6"); 
+  // console.log(scenario.cache);
 
-  await step7_discretionary(scenario);
-  console.log("step 7"); 
-  console.log(scenario.cache);
+  // await step7_discretionary(scenario);
+  // console.log("step 7"); 
+  // console.log(scenario.cache);
 
-  step8_investEvent(scenario);
-  console.log("step 8"); 
-  console.log(scenario.cache);
+  // step8_investEvent(scenario);
+  // console.log("step 8"); 
+  // console.log(scenario.cache);
 
-  step9_rebalance(scenario, output);
-  console.log("step 9"); 
-  console.log(scenario.cache);
+  // step9_rebalance(scenario, output);
+  // console.log("step 9"); 
+  // console.log(scenario.cache);
 
-  step10_updatePrevious(scenario);
-  console.log("step 10"); 
-  console.log(scenario.cache);
+  // step10_updatePrevious(scenario);
+  // console.log("step 10"); 
+  // console.log(scenario.cache);
 
 
   return output;

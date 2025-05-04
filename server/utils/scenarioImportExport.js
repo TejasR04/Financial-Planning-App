@@ -51,10 +51,18 @@ function mapYamlInvestmentsToEmbedded(yamlInvestments, investmentTypesMap) {
       );
       continue;
     }
+    let mappedTaxStatus = inv.taxStatus;
+    if (inv.taxStatus === "non-retirement") {
+      mappedTaxStatus = "Non Retirement";
+    } else if (inv.taxStatus === "pre-tax") {
+      mappedTaxStatus = "Pre Tax Retirement";
+    } else if (inv.taxStatus === "after-tax") {
+      mappedTaxStatus = "After Tax Retirement";
+    }
     const investmentObject = {
       id: inv.id, // Store the string ID from YAML
       investmentType: typeDoc._id, // Store the ObjectId reference to the type
-      taxStatus: inv.taxStatus,
+      taxStatus: mappedTaxStatus,
       value: inv.value, // Assuming 'value' in YAML maps to 'initialAmount'
       // Add other fields from InvestmentSchema as needed
     };
@@ -166,12 +174,18 @@ function mapModelInvestmentTypesToYaml(modelInvestmentTypes) {
 
 // Helper: Map embedded investment objects back to YAML format
 function mapEmbeddedInvestmentsToYaml(modelInvestments) {
-  // Ensure investmentType is populated if it's an ObjectId reference
-  // This might require adjustment based on how investments are stored/retrieved
+  let mappedTaxStatus = inv.taxStatus;
+  if (inv.taxStatus === "Non Retirement") {
+    mappedTaxStatus = "non-retirement";
+  } else if (inv.taxStatus === "Pre Tax Retirement") {
+    mappedTaxStatus = "pre-tax";
+  } else if (inv.taxStatus === "After Tax Retirement") {
+    mappedTaxStatus = "after-tax";
+  }
   return modelInvestments.map((inv) => ({
     investmentType: inv.investmentType.name, // Assumes investmentType is populated or has name
     value: inv.value,
-    taxStatus: inv.taxStatus,
+    taxStatus: mappedTaxStatus,
     id: inv._id ? inv._id.toString() : inv.id, // Use _id if available (from DB), else use stored id
   }));
 }

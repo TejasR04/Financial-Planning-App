@@ -263,10 +263,10 @@ async function step3_rmd(scenario) {
   const previousYearPreTax = scenario.investments.filter((investment) => {
     return investment.taxStatus === "Pre Tax Retirement";
   });
-  // hasPositiveInvestment = previousYearPreTax.some((i) => i > 0);
-  // if (!(currentYear - scenario.birthYear >= 74) || !hasPositiveInvestment) {
-  //   return;
-  // }
+  hasPositiveInvestment = previousYearPreTax.some((i) => i > 0);
+  if (!(currentYear - scenario.birthYear >= 74) || !hasPositiveInvestment) {
+    return;
+  }
 
   // b and c
   // TO DO: scrape divisor from RMD table based on the user's age
@@ -865,30 +865,30 @@ async function simulateYear(scenario) {
   step4_updateInvestments(scenario, output);
   console.log(scenario.cache);
 
-  // // function must await because of tax data from DB
-  // await step5_roth_optimizer(scenario);
-  // console.log("step 5"); 
-  // console.log(scenario.cache);
+  // function must await because of tax data from DB
+  await step5_roth_optimizer(scenario);
+  console.log("step 5"); 
+  console.log(scenario.cache);
 
-  // await step6_nondiscretionary(scenario);
-  // console.log("step 6"); 
-  // console.log(scenario.cache);
+  await step6_nondiscretionary(scenario);
+  console.log("step 6"); 
+  console.log(scenario.cache);
 
-  // await step7_discretionary(scenario);
-  // console.log("step 7"); 
-  // console.log(scenario.cache);
+  await step7_discretionary(scenario);
+  console.log("step 7"); 
+  console.log(scenario.cache);
 
-  // step8_investEvent(scenario);
-  // console.log("step 8"); 
-  // console.log(scenario.cache);
+  step8_investEvent(scenario);
+  console.log("step 8"); 
+  console.log(scenario.cache);
 
-  // step9_rebalance(scenario, output);
-  // console.log("step 9"); 
-  // console.log(scenario.cache);
+  step9_rebalance(scenario, output);
+  console.log("step 9"); 
+  console.log(scenario.cache);
 
-  // step10_updatePrevious(scenario);
-  // console.log("step 10"); 
-  // console.log(scenario.cache);
+  step10_updatePrevious(scenario);
+  console.log("step 10"); 
+  console.log(scenario.cache);
 
 
   return output;

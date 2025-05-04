@@ -85,6 +85,7 @@ export default function CreateEventSeries({ props }) {
         return;
       }
     } else if (type === "InvestEventSeries") {
+      specData = investDetails;
       console.log("invest details: ", investDetails)
       /* check glide path percentage sum to 100 */
       if (investDetails.isGlidePath) {

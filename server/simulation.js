@@ -4,6 +4,8 @@ const mongoose = require("mongoose");
 // Define a simple model for the federal_taxes collection
 const FederalTaxSchema = new mongoose.Schema({}, { strict: false });
 const FederalTax = mongoose.model("federal_taxes", FederalTaxSchema);
+const RMDTableSchema = new mongoose.Schema({}, { strict: false });
+const RMDTable = mongoose.model("rmd_tables", RMDTableSchema);
 
 // SOURCE: https://stackoverflow.com/questions/25582882/javascript-math-random-normal-distribution-gaussian-bell-curve
 // using Box-Muller transform
@@ -41,11 +43,17 @@ async function initiateSimulation(scenarioId) {
   };
 
   for (const eventseries of scenario.eventSeries) {
-    scenario.cache.eventSeries[eventseries._id] = {
-      start: getDistributionValue(eventseries.start.distribution),
-      duration: getDistributionValue(eventseries.duration),
-    };
-
+    if (eventseries.start.type === "Distribution") {
+      scenario.cache.eventSeries[eventseries._id] = {
+        start: getDistributionValue(eventseries.start.distribution),
+        duration: getDistributionValue(eventseries.duration),
+      };
+    } else {
+      scenario.cache.eventSeries[eventseries._id] = {
+        duration: getDistributionValue(eventseries.duration),
+        start: null,
+      };
+    }
     if (
       eventseries.type === "IncomeEventSeries" ||
       eventseries.type === "ExpenseEventSeries"
@@ -55,6 +63,40 @@ async function initiateSimulation(scenarioId) {
     }
     // figure out initialization of invest/rebalance event series
   }
+  for (const eventseries of scenario.eventSeries) {
+    if (eventseries.start.type === "EventStart") {
+      const referencedId = eventseries.start.event;
+      if (scenario.cache.eventSeries[referencedId] && 
+          scenario.cache.eventSeries[referencedId].start !== null) {
+        scenario.cache.eventSeries[eventseries._id].start = 
+          scenario.cache.eventSeries[referencedId].start;
+      } else {
+        console.warn(`Referenced event series ${referencedId} not found or has no start value`);
+        scenario.cache.eventSeries[eventseries._id].start = new Date().getFullYear();
+      }
+    } else if (eventseries.start.type === "EventEnd") {
+      const referencedId = eventseries.start.event;
+      if (scenario.cache.eventSeries[referencedId] && 
+          scenario.cache.eventSeries[referencedId].start !== null) {
+        scenario.cache.eventSeries[eventseries._id].start = 
+          scenario.cache.eventSeries[referencedId].start + 
+          scenario.cache.eventSeries[referencedId].duration;
+      } else {
+        console.warn(`Referenced event series ${referencedId} not found or has no start value`);
+        scenario.cache.eventSeries[eventseries._id].start = new Date().getFullYear();
+      }
+    }
+  }
+
+  // round start years to avoid decimal years
+  for (const eventSeriesId in scenario.cache.eventSeries) {
+    if (scenario.cache.eventSeries[eventSeriesId].start !== null) {
+      scenario.cache.eventSeries[eventSeriesId].start = Math.round(
+        scenario.cache.eventSeries[eventSeriesId].start
+      );
+    }
+  }
+  console.log(scenario.cache.eventSeries)
   for (investment of scenario.investments) {
     scenario.cache.investments[investment._id] = {
       value: investment.value,
@@ -102,7 +144,6 @@ function eventSeriesInRange(scenario, eventseries) {
 
 function step1_preliminaries(scenario) {
   // TODO: inflation adjusted tax brackets
-  console.log("step1")
   scenario.cache.inflationRate = getDistributionValue(
     scenario.inflationAssumption
   );
@@ -210,40 +251,61 @@ function step2_income(scenario, output) {
   }
 }
 
-function step3_rmd(scenario) {
+async function step3_rmd(scenario) {
   let currentYear = scenario.cache.year;
-  if (!scenario.RMDStrategy) {
-    console.log("RMD strategy: ", scenario.RMDStrategy);
+  if (!scenario.rmdStrategy) {
     return;
   }
+  console.log("RMD strategy: ", scenario.rmdStrategy);
 
   //checking that this step should be run
   // returns a new array that contains the pre-tax investments from the previous year
   const previousYearPreTax = scenario.investments.filter((investment) => {
-    return investment.taxStatus === "pre-tax";
+    return investment.taxStatus === "Pre Tax Retirement";
   });
-
   hasPositiveInvestment = previousYearPreTax.some((i) => i > 0);
-  if (!(currentYear - scenario.birthYear >= 74) && hasPositiveInvestment) {
+  if (!(currentYear - scenario.birthYear >= 74) || !hasPositiveInvestment) {
     return;
   }
 
   // b and c
   // TO DO: scrape divisor from RMD table based on the user's age
-  let d = 26.5;
-  let s = 0;
+  let distributionPeriod;
+  console.log("age: ", currentYear - scenario.birthYear);
+  try {
+    const rmdTable = await RMDTable.findOne({ year: 2025 });
+    if (rmdTable) {
+      ageEntry = rmdTable.rmd_table.find(
+        (e) => e.age === currentYear - scenario.birthYear
+      );
+      if (ageEntry) {
+        distributionPeriod = ageEntry.distribution_period;
+      } else {
+        console.error("Not old enough for RMD");
+        distributionPeriod = 26.5; // default value
+      }
+    } else {
+      console.error("RMD table not found for year 2025");
+      distributionPeriod = 26.5;
+    }
+  } catch (error) {
+    console.error(error);
+    distributionPeriod = 26.5;
+  }
+  console.log("distribution period: ", distributionPeriod);
+  let sumInvestments = 0;
 
   for (investment of previousYearPreTax) {
-    s += scenario.cache.investments[investment._id].value;
+    sumInvestments += scenario.cache.investments[investment._id].value;
   }
 
   // d
-  rmd = s / d;
+  rmd = sumInvestments / distributionPeriod;
   // e
   scenario.cache.currYearIncome += rmd;
 
   // TODO: populate rmd strategy in initiate simulation
-  for (source of scenario.RMDStrategy) {
+  for (source of scenario.rmdStrategy) {
     const sourceCache = scenario.cache.investments[source._id];
     if (!sourceCache || sourceCache.currentValue <= 0) {
       continue;
@@ -256,14 +318,14 @@ function step3_rmd(scenario) {
     let target = scenario.investments.find(
       (inv) =>
         inv.investmentType.toString() === source.investmentType.toString() &&
-        inv.taxStatus === "non-retirement"
+        inv.taxStatus === "Non Retirement"
     );
 
     if (!target) {
       target = {
         _id: `generated-${Date.now()}-${Math.random()}`, // fake ID for new object
         investmentType: source.investmentType,
-        taxStatus: "non-retirement",
+        taxStatus: "Non Retirement",
         value: 0,
       };
       scenario.investments.push(target);
@@ -295,40 +357,46 @@ function getInvestmentType(scenario, id) {
 // TODO: figure out tax
 function step4_updateInvestments(scenario, output) {
   for (investment of scenario.investments) {
-    let investmentType = getInvestmentType(scenario, investment._id);
-    if (!investmentType) continue;
+    let investmentType = scenario.investmentTypes.find(
+      (type) => type._id.toString() === investment.investmentType.toString()
+    );
+    if (!investmentType) {
+      console.error("Investment type not found for investment:", investment._id);
+      continue;
+    }
     let investmentTypeCache =
       scenario.cache.investmentTypes[investment.investmentType];
-    // console.log(investmentTypeCache)
     let investmentCache = scenario.cache.investments[investment._id];
-    // console.log(investment._id)
     let generatedIncome;
     // a calculate generated income
-    if (investmentType.expectedAnnualIncome.type === "fixed") {
-      generatedIncome = investmentTypeCache.expectedAnnualIncome.value;
+    if (investmentType.expectedAnnualIncome.metric === "fixed") {
+      generatedIncome = investmentTypeCache.expectedAnnualIncome;
     } else {
       generatedIncome =
-        (investmentTypeCache.expectedAnnualIncome.value *
+        (investmentTypeCache.expectedAnnualIncome *
           investmentCache.value);
     }
+    console.log("generated income: ", generatedIncome);
 
     // b update current year income
-    scenario.cache.currYearIncome += generatedIncome;
-
-    // d calculate return
-    if (investmentType.expectedAnnualReturn.type === "fixed") {
-      investmentCache.value += investmentTypeCache.expectedAnnualReturn.value;
-    } else {
-      investmentCache.value *=
-        investmentTypeCache.expectedAnnualReturn.value;
+    if (investment.taxStatus === "Non Retirement" && investmentType.taxability) {
+      scenario.cache.currYearIncome += generatedIncome;
     }
 
+    // d calculate return
+    if (investmentType.expectedAnnualReturn.metric === "fixed") {
+      investmentCache.value += investmentTypeCache.expectedAnnualReturn;
+    } else {
+      investmentCache.value += investmentCache.value *
+        investmentTypeCache.expectedAnnualReturn;
+    }
+    console.log("investmentcache: ", investmentCache.value);
     // c add income to value
     investmentCache.value += generatedIncome;
 
     // e calculate expenses
     let expense =
-      ((investmentType.expenseRatio / 100) *
+      ((investmentType.expenseRatio) *
         (investmentCache.value - investmentCache.previousValue)) /
       2;
     investmentCache.value -= expense;
@@ -580,7 +648,7 @@ async function step6_nondiscretionary(scenario, output) {
 
       const fraction = withdrawAmount / invCache.value;
 
-      if (inv.taxStatus === "Non Tax Retirement") {
+      if (inv.taxStatus === "Non Retirement") {
         const gain = withdrawAmount - fraction * invCache.purchasePrice;
         output.currYearGains += gain;
 
@@ -739,7 +807,7 @@ function step9_rebalance(scenario, output) {
       if (currentValues[i] > targetValues[i]) {
         const sellAmount = currentValues[i] - targetValues[i];
         invCache.value -= sellAmount;
-        if (inv.taxStatus === "Non Tax Retirement") {
+        if (inv.taxStatus === "Non Retirement") {
           output.curYearGains = (output.curYearGains || 0) + sellAmount;
         }
       }
@@ -785,16 +853,16 @@ async function simulateYear(scenario) {
     currYearIncome: 0,
     currYearGains: 0,
   };
-
+  
+  console.log("step 2");
   step2_income(scenario, output);
-  console.log(scenario.cache);
 
-  step3_rmd(scenario);
-  console.log("step 3"); 
-  console.log(scenario.cache);
+  // function must await because of rmd data from DB
+  console.log("step 3");
+  await step3_rmd(scenario);
 
+  console.log("step 4");
   step4_updateInvestments(scenario, output);
-  console.log("step 4"); 
   console.log(scenario.cache);
 
   // function must await because of tax data from DB

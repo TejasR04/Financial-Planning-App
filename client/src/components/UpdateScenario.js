@@ -191,7 +191,7 @@ export default function UpdateScenario() {
 
   // RMD Settings
   const [rmdStrategyState, setRmdStrategyState] = useState([]);
-  
+
 
   // Roth Settings
   const [rothStartAge, setRothStartAge] = useState("");
@@ -326,18 +326,33 @@ export default function UpdateScenario() {
 
         // Fetch the complete event series data if IDs exist
         if (scenarioData.eventSeries && scenarioData.eventSeries.length > 0) {
-            const eventSeriesResponse = await axios.get(
-            "http://localhost:8000/test/EventSeries"
-            );
-          const allEventSeries = eventSeriesResponse.data;
-
-            // Filter to only include the event series belonging to this scenario
-            const scenarioEventSeries = allEventSeries.filter((series) =>
-            scenarioData.eventSeries.includes(series._id)
+          try {
+            // Log more details about event series for debugging
+            console.log(
+              "Raw event series from scenario:",
+              scenarioData.eventSeries
             );
 
-          console.log("Loaded event series:", scenarioEventSeries);
-          setEventSeries(scenarioEventSeries);
+            // Since the raw event series data already contains full objects, use it directly
+            const rawEventSeries = Array.isArray(scenarioData.eventSeries)
+              ? scenarioData.eventSeries
+              : [scenarioData.eventSeries];
+
+            // Format the data with consistent id property for UI components
+            const formattedEventSeries = rawEventSeries.map((series) => ({
+              ...series,
+              id: series._id || series.id, // Ensure id property exists for the UI component
+            }));
+
+            console.log(
+              "Formatted event series for display:",
+              formattedEventSeries
+            );
+
+            setEventSeries(formattedEventSeries);
+          } catch (error) {
+            console.error("Error processing event series:", error);
+          }
         }
       } catch (error) {
         console.error("Error fetching scenario:", error);
@@ -620,60 +635,70 @@ export default function UpdateScenario() {
   const updateScenarioWithEventSeries = async (scenarioId) => {
     try {
       console.log("=== EVENT SERIES UPDATE DEBUG ===");
-      
+
       // 1. First get the CURRENT scenario to see what series are already there
       const currentScenarioResponse = await axios.get(
         `http://localhost:8000/test/Scenario/${scenarioId}`
       );
       const currentScenario = currentScenarioResponse.data;
-      
-      console.log("Current scenario event series IDs:", currentScenario.eventSeries);
-      console.log("Local state event series:", eventSeries.map(es => ({ id: es._id, name: es.name })));
-      
+
+      console.log(
+        "Current scenario event series IDs:",
+        currentScenario.eventSeries
+      );
+      console.log(
+        "Local state event series:",
+        eventSeries.map((es) => ({ id: es._id, name: es.name }))
+      );
+
       // 2. Extract full event series objects, not just IDs
       // This is the key change - we need the full objects, not just IDs
-      const localEventSeriesObjects = eventSeries.filter(series => series && series._id);
-      
+      const localEventSeriesObjects = eventSeries.filter(
+        (series) => series && series._id
+      );
+
       // 3. Combine existing event series with new ones
       // First, convert existing event series to a map for easy lookup
       const existingSeriesMap = {};
-      currentScenario.eventSeries.forEach(item => {
+      currentScenario.eventSeries.forEach((item) => {
         if (item._id) {
           existingSeriesMap[item._id] = item;
         }
       });
-      
+
       // Add new event series objects that don't already exist
-      localEventSeriesObjects.forEach(series => {
+      localEventSeriesObjects.forEach((series) => {
         if (!existingSeriesMap[series._id]) {
           existingSeriesMap[series._id] = series;
         }
       });
-      
+
       // Convert back to array
       const combinedEventSeries = Object.values(existingSeriesMap);
-      
+
       console.log("Combined event series count:", combinedEventSeries.length);
-      
+
       // 4. Update with the COMBINED set of full event series objects
       const result = await axios.put(
         `http://localhost:8000/test/Scenario/${scenarioId}`,
         { eventSeries: combinedEventSeries }
       );
-      
+
       console.log("Update response:", result.data);
-      console.log("Updated event series count:", result.data.eventSeries.length);
+      console.log(
+        "Updated event series count:",
+        result.data.eventSeries.length
+      );
       console.log("=== END EVENT SERIES UPDATE ===");
-      
     } catch (error) {
       console.error("=== EVENT SERIES UPDATE ERROR ===");
       console.error("Error updating event series:", error);
-      
+
       if (error.response) {
         console.error("Status:", error.response.status);
         console.error("Response data:", error.response.data);
       }
-      
+
       alert("Failed to update event series. Other scenario data was saved.");
       console.error("=== END ERROR ===");
     }
@@ -892,13 +917,17 @@ export default function UpdateScenario() {
   useEffect(() => {
     const getDiscretionaryExpenses = async () => {
       try {
-        const expenseResponse = await axios.get("/test/ExpenseEventSeries");
+        const expenseResponse = await axios.get(
+          "http://localhost:8000/test/ExpenseEventSeries"
+        );
         const discretionaryEvents = expenseResponse.data.filter(
           (event) => event.isDiscretionary === true
         );
         console.log("Discretionary Events: ", discretionaryEvents);
 
-        const eventResponse = await axios.get("/test/EventSeries");
+        const eventResponse = await axios.get(
+          "http://localhost:8000/test/EventSeries"
+        );
         const eventSeries = eventResponse.data;
 
         const enrichedEvents = discretionaryEvents.map((discretionary) => {
@@ -921,7 +950,14 @@ export default function UpdateScenario() {
 
   return (
     <div className="form-container">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: "20px",
+        }}
+      >
         <h2>Update Scenario</h2>
         <button
           type="button"

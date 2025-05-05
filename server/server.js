@@ -17,7 +17,10 @@ const InvestmentType = require("./models/InvestmentType");
 const Investment = require("./models/Investment");
 const Scenario = require("./models/Scenario");
 const User = require("./models/User");
-const EventSeries = require("./models/EventSeries");
+const EventSeriesSchema = require("./models/EventSeries");
+
+// Register EventSeries as a model
+const EventSeries = mongoose.model("EventSeries", EventSeriesSchema);
 
 const models = {
   ExpenseEventSeries: require("./models/ExpenseEventSeries"),
@@ -361,11 +364,16 @@ app.post("/test/EventSeries", async (req, res) => {
 
 app.get("/test/EventSeries", async (req, res) => {
   try {
+    console.log("Fetching event series data...");
     const eventSeries = await EventSeries.find();
+    console.log(`Found ${eventSeries.length} event series records`);
     res.json(eventSeries);
   } catch (error) {
     console.error("Error fetching event series:", error);
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({
+      message: "Error fetching event series",
+      error: error.message,
+    });
   }
 });
 
@@ -470,18 +478,18 @@ app.post("/test/:type", async (req, res) => {
 });
 
 async function startServer() {
-    await mongoose.connect(mongoDB);
-    await ensureDataExists(); 
+  await mongoose.connect(mongoDB);
+  await ensureDataExists();
 
-    if (require.main === module) {
-        app.listen(PORT, () => {
-            console.log(`Server running on port ${PORT}`);
-        });
-    }
+  if (require.main === module) {
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  }
 }
 
 // call the function to start the process
-startServer().catch(err => {
-    console.error("Failed to start server:", err);
-    process.exit(1);
+startServer().catch((err) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
 });

@@ -400,8 +400,13 @@ export default function CreateScenario() {
   const [rothStartAge, setRothStartAge] = useState("");
   const [rothEndAge, setRothEndAge] = useState("");
 
+  // useEffect(() => {
+  //   setWithdrawalStrategy(investments.map((inv) => inv.id));
+  // }, [investments]);
+
   useEffect(() => {
-    setWithdrawalStrategy(investments.map((inv) => inv.id));
+    setWithdrawalStrategy(investments.map((inv) => inv._id));
+    console.log("Updated withdrawalStrategy:", investments.map((inv) => inv._id));
   }, [investments]);
 
   // Handle adding a new investment
@@ -411,7 +416,7 @@ export default function CreateScenario() {
       return;
     }
 
-    setInvestments([...investments, { ...newInvestment, id: Date.now() }]);
+    setInvestments([...investments, { ...newInvestment, id: Date.now(), _id: new ObjectId().toString() }]);
   };
 
   // Handle removing an investment
@@ -513,6 +518,7 @@ export default function CreateScenario() {
     try {
       const embeddedInvestmentsData = investments.map((inv) => ({
         id: inv.id,
+        _id: inv._id,
         investmentType: inv.investmentType,
         value: parseFloat(inv.value) || 0,
         taxStatus: inv.taxStatus,
@@ -1066,7 +1072,7 @@ export default function CreateScenario() {
                       value={selectedInvId || ""}
                       onChange={(e) => {
                         const newOrder = [...withdrawalStrategy];
-                        const newInvId = e.target.value;
+                        const newInvId = e.target._id;
                         const existingIndex = newOrder.findIndex(
                           (id) => id === newInvId
                         );
@@ -1088,7 +1094,7 @@ export default function CreateScenario() {
                             String(t._id) === String(invOption.investmentType)
                         )?.name;
                         return (
-                          <option key={invOption.id} value={invOption.id}>
+                          <option key={invOption._id} value={invOption._id}>
                             {typeName || "Unknown Type"} (${invOption.value} -{" "}
                             {invOption.taxStatus})
                           </option>

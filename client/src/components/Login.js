@@ -12,15 +12,8 @@ const Login = () => {
   const handleLoginSuccess = async (googleResponse) => {
     const token = googleResponse.credential;
     const decoded = jwtDecode(token);
-
     console.log("Decoded JWT:", decoded);
-    let user = null;
-    const response = await axios.post("http://localhost:8000/test/User", {
-      name: decoded.name,
-      email: decoded.email,
-    });
-    user = response.data;
-
+    localStorage.setItem("user", JSON.stringify(decoded));
     navigate("/home");
   };
 

@@ -5,7 +5,9 @@ const EventSeriesSchema = require("./EventSeries");
 const InvestmentTypeSchema = require("./InvestmentType");
 
 const ScenarioSchema = new mongoose.Schema({
-  // TODO: Users
+  owner: { type: String },
+  readAccess: [{ type: String }],
+  writeAccess: [{ type: String }],
 
   name: { type: String, required: true },
   maritalStatus: {

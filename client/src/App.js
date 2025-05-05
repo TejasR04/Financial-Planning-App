@@ -13,6 +13,8 @@ import { GoogleOAuthProvider } from "@react-oauth/google";
 import "./stylesheets/App.css";
 import Sidebar from "./components/Sidebar";
 import UpdateScenario from "./components/UpdateScenario";
+import { UserProvider } from "./UserContext";
+
 const App = () => {
   const googleClientID = process.env.REACT_APP_GOOGLE_CLIENT_ID;
   if (!googleClientID) {
@@ -20,7 +22,8 @@ const App = () => {
   }
 
   return (
-    <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
+    <UserProvider>
+      <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
       <Router>
         <Sidebar />
         <div className="App">
@@ -41,7 +44,8 @@ const App = () => {
           </Routes>
         </div>
       </Router>
-    </GoogleOAuthProvider>
+      </GoogleOAuthProvider>
+    </UserProvider>
   );
 };
 

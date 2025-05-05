@@ -383,7 +383,7 @@ function step4_updateInvestments(scenario, output) {
       continue;
     }
 
-    const expectedIncomeType = investmentType.expectedAnnualIncome.value.type; // "fixed" or "percent"
+    const expectedIncomeType = investmentType.expectedAnnualIncome.metric; // "fixed" or "percent"
     const expectedIncomeValue = investmentTypeCache.expectedAnnualIncome;
     let generatedIncome;
 
@@ -406,7 +406,7 @@ function step4_updateInvestments(scenario, output) {
       scenario.cache.currYearIncome = scenario.cache.prevYearIncome || 0;
     }
 
-    const expectedReturnType = investmentType.expectedAnnualReturn.value.type; // "fixed" or "percent"
+    const expectedReturnType = investmentType.expectedAnnualReturn.value.metric; // "fixed" or "percent"
 
     // d calculate return
     if (investmentType.expectedAnnualReturn.metric === "fixed") {

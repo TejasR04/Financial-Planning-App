@@ -3,15 +3,19 @@ import re
 import time
 import platform
 import os
+import copy
 from dotenv import load_dotenv
 from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.common.by import By
+from selenium.webdriver.support.ui import WebDriverWait
+from selenium.webdriver.support import expected_conditions as EC
 from bs4 import BeautifulSoup
 from pymongo import MongoClient
 from datetime import datetime
 
-load_dotenv('./client/.env')
+load_dotenv('.env')
 
 if platform.system() == "Windows":
     chromedriver_path = "./chromedriver.exe"
@@ -74,6 +78,68 @@ def scrape_single_filer_tax_brackets(chromedriver_path):
 
     return tax_brackets
 
+def scrape_married_filer_tax_brackets(chromedriver_path):
+    """
+    Scrapes the IRS 'Married filing jointly or qualifying surviving spouse' brackets
+    by locating the heading and then parsing the very next <table> in the static HTML.
+    """
+
+    # 1. Spin up headless Chrome
+    options = Options()
+    options.add_argument("--headless")
+    service = Service(chromedriver_path)
+    driver = webdriver.Chrome(service=service, options=options)
+
+    # 2. Load the page
+    url = os.getenv(
+        "IRS_INCOME_TAX_URL",
+        "https://www.irs.gov/filing/federal-income-tax-rates-and-brackets"
+    )
+    driver.get(url)
+    time.sleep(3)   # give the page a moment to load its HTML
+
+    # 3. Grab the HTML and quit
+    soup = BeautifulSoup(driver.page_source, "html.parser")
+    driver.quit()
+
+    # 4. Locate the heading
+    heading = soup.find(
+        lambda tag: tag.name in ("h2", "h3", "h4", "h5")
+        and "Married filing jointly or qualifying surviving spouse" in tag.get_text()
+    )
+    if not heading:
+        raise RuntimeError("Could not find the 'Married filing jointly' section")  # sanity check
+
+    # 5. Grab the very next <table>
+    table = heading.find_next("table")
+    if not table:
+        raise RuntimeError("No <table> found after the 'Married filing jointly' heading")
+
+    # 6. Parse it exactly like your single‐filer code
+    brackets = []
+    for tr in table.find_all("tr")[1:]:    # skip header row
+        tds = [td.get_text(strip=True).replace("%", "") for td in tr.find_all("td")]
+        if len(tds) != 3:
+            continue
+
+        rate_str, low_str, high_str = tds
+        try:
+            rate = float(rate_str)
+            min_income = extract_income(low_str)
+            max_income = extract_income(high_str)
+        except ValueError:
+            continue
+
+        entry = {"rate": rate}
+        if min_income is not None:
+            entry["min_income"] = min_income
+        if max_income is not None:
+            entry["max_income"] = max_income
+
+        brackets.append(entry)
+
+    return brackets
+
 def scrape_income_tax():
     url = os.getenv("IRS_INCOME_TAX_URL")
     response = requests.get(url)
@@ -100,9 +166,7 @@ def scrape_income_tax():
 def insert_data(year, collection, brackets, standard_deductions, capital_gains):
     tax_doc = {
         "year": year,
-        "income_tax_rates": {
-            "single": brackets
-        },
+        "income_tax_rates": brackets,
         "standard_deductions": standard_deductions,
         "capital_gains": capital_gains,
     }
@@ -110,9 +174,9 @@ def insert_data(year, collection, brackets, standard_deductions, capital_gains):
     existing = collection.find_one({"year": year})
     if existing:
         print(f"Document for year {year} already exists. Updating it...")
-        collection.update_one({"year": year}, {"$set": tax_doc})
+        collection.replace_one({"year": year}, tax_doc, upsert=True)
     else:
-        collection.insert_one(tax_doc)
+        collection.replace_one({"year": year}, tax_doc, upsert=True)
         print(f"Inserted new tax doc for year {year}")
 
 def scrape_standard_deductions():
@@ -151,7 +215,7 @@ def scrape_standard_deductions():
             standard_deductions["head_of_household"] = amount
 
     if not standard_deductions:
-        print("⚠️ No standard deductions extracted.")
+        print("No standard deductions extracted.")
 
     return standard_deductions
 
@@ -212,17 +276,49 @@ def scrape_capital_gains():
 def extract_income(value):
     return int(value.replace("$", "").replace(",", "").strip())
 
+def adjust_for_inflation(value, inflation_rate, years=1):
+    return int(round(value * ((1 + inflation_rate) ** years)))
 
-deductions = scrape_standard_deductions()
-standard_deductions = {
-    k: v for k, v in deductions.items()
-    if k in ["single", "married_filing_jointly"]
+def adjust_brackets_for_inflation(brackets, inflation_rate, years=1):
+    new_brackets = []
+    for bracket in brackets:
+        new_bracket = bracket.copy()
+        if "min_income" in new_bracket:
+            new_bracket["min_income"] = adjust_for_inflation(new_bracket["min_income"], inflation_rate, years)
+        if "max_income" in new_bracket:
+            new_bracket["max_income"] = adjust_for_inflation(new_bracket["max_income"], inflation_rate, years)
+        new_brackets.append(new_bracket)
+    return new_brackets
+
+def adjust_standard_deductions_for_inflation(deductions, inflation_rate, years=1):
+    return {k: adjust_for_inflation(v, inflation_rate, years) for k, v in deductions.items()}
+
+def adjust_capital_gains_for_inflation(cap_gains, inflation_rate, years=1):
+    new_cap_gains = {}
+    for status, brackets in cap_gains.items():
+        new_cap_gains[status] = adjust_brackets_for_inflation(brackets, inflation_rate, years)
+    return new_cap_gains
+
+base_year = 2024
+num_years = 100
+# TO DO: adjust inflation rate to user input
+inflation_rate = 0.03
+
+collection = init_mongo()
+
+brackets = {
+    "single": scrape_single_filer_tax_brackets(chromedriver_path),
+    "married_filing_jointly": scrape_married_filer_tax_brackets(chromedriver_path)
 }
-
+deductions = scrape_standard_deductions()
+standard_deductions = { k: v for k, v in deductions.items() if k in ["single", "married_filing_jointly"]}
 capital_gains_tax_rate = scrape_capital_gains()
+insert_data(base_year, collection, brackets, standard_deductions, capital_gains_tax_rate)
 
-# insert_data(init_mongo(), datetime.now().year, income_tax_rate, standard_deductions, capital_gains_tax_rate)
-
-brackets = scrape_single_filer_tax_brackets(chromedriver_path)
-insert_data(2024, init_mongo(), brackets, standard_deductions, capital_gains_tax_rate)
+for i in range(1, num_years + 1):
+    year = base_year + i
+    adj_brackets = { status: adjust_brackets_for_inflation(brackets[status], inflation_rate, i) for status in brackets}
+    adj_deductions = adjust_standard_deductions_for_inflation(standard_deductions, inflation_rate, i)
+    adj_cap_gains = adjust_capital_gains_for_inflation(capital_gains_tax_rate, inflation_rate, i)
+    insert_data(year, collection, adj_brackets, adj_deductions, adj_cap_gains)
 

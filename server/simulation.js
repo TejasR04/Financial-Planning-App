@@ -4,6 +4,8 @@ const mongoose = require("mongoose");
 // Define a simple model for the federal_taxes collection
 const FederalTaxSchema = new mongoose.Schema({}, { strict: false });
 const FederalTax = mongoose.model("federal_taxes", FederalTaxSchema);
+const RMDTableSchema = new mongoose.Schema({}, { strict: false });
+const RMDTable = mongoose.model("rmd_tables", RMDTableSchema);
 
 // SOURCE: https://stackoverflow.com/questions/25582882/javascript-math-random-normal-distribution-gaussian-bell-curve
 // using Box-Muller transform
@@ -15,17 +17,23 @@ function getNormalDistributionValue(mean, stdDev) {
 }
 
 function getUniformDistributionValue(lower, upper) {
-  return Math.random() * (upper + 1 - lower) + lower;
+  return Math.random() * (upper - lower) + lower;
 }
 
 function getDistributionValue(distribution) {
-  console.log("getDistributionValue: ", distribution)
   if (distribution.type === "fixed") return distribution.value;
   else if (distribution.type === "normal")
     return getNormalDistributionValue(distribution.mean, distribution.stdev);
   else if (distribution.type === "uniform")
     return getUniformDistributionValue(distribution.lower, distribution.upper);
   else throw new Error(`Unknown distribution type: ${distribution.type}`);
+}
+
+function getTotalAssets(scenario) {
+  return Object.values(scenario.cache.investments).reduce(
+    (sum, inv) => sum + (inv.value || 0),
+    0
+  );
 }
 
 // TODO: tax data
@@ -41,12 +49,18 @@ async function initiateSimulation(scenarioId) {
     investmentTypes: {},
   };
 
-  for (eventseries of scenario.eventSeries) {
-    scenario.cache.eventSeries[eventseries._id] = {
-      start: getDistributionValue(eventseries.start.distribution),
-      duration: getDistributionValue(eventseries.duration),
-    };
-
+  for (const eventseries of scenario.eventSeries) {
+    if (eventseries.start.type === "Distribution") {
+      scenario.cache.eventSeries[eventseries._id] = {
+        start: getDistributionValue(eventseries.start.distribution),
+        duration: getDistributionValue(eventseries.duration),
+      };
+    } else {
+      scenario.cache.eventSeries[eventseries._id] = {
+        duration: getDistributionValue(eventseries.duration),
+        start: null,
+      };
+    }
     if (
       eventseries.type === "IncomeEventSeries" ||
       eventseries.type === "ExpenseEventSeries"
@@ -56,6 +70,40 @@ async function initiateSimulation(scenarioId) {
     }
     // figure out initialization of invest/rebalance event series
   }
+  for (const eventseries of scenario.eventSeries) {
+    if (eventseries.start.type === "EventStart") {
+      const referencedId = eventseries.start.event;
+      if (scenario.cache.eventSeries[referencedId] && 
+          scenario.cache.eventSeries[referencedId].start !== null) {
+        scenario.cache.eventSeries[eventseries._id].start = 
+          scenario.cache.eventSeries[referencedId].start;
+      } else {
+        console.warn(`Referenced event series ${referencedId} not found or has no start value`);
+        scenario.cache.eventSeries[eventseries._id].start = new Date().getFullYear();
+      }
+    } else if (eventseries.start.type === "EventEnd") {
+      const referencedId = eventseries.start.event;
+      if (scenario.cache.eventSeries[referencedId] && 
+          scenario.cache.eventSeries[referencedId].start !== null) {
+        scenario.cache.eventSeries[eventseries._id].start = 
+          scenario.cache.eventSeries[referencedId].start + 
+          scenario.cache.eventSeries[referencedId].duration;
+      } else {
+        console.warn(`Referenced event series ${referencedId} not found or has no start value`);
+        scenario.cache.eventSeries[eventseries._id].start = new Date().getFullYear();
+      }
+    }
+  }
+
+  // round start years to avoid decimal years
+  for (const eventSeriesId in scenario.cache.eventSeries) {
+    if (scenario.cache.eventSeries[eventSeriesId].start !== null) {
+      scenario.cache.eventSeries[eventSeriesId].start = Math.round(
+        scenario.cache.eventSeries[eventSeriesId].start
+      );
+    }
+  }
+  console.log(scenario.cache.eventSeries)
   for (investment of scenario.investments) {
     scenario.cache.investments[investment._id] = {
       value: investment.value,
@@ -80,7 +128,7 @@ async function initiateSimulation(scenarioId) {
   }
 
   // arbitrary value as default
-  scenario.cache.afterTaxContributionLimit = scenario.afterTaxContributionLimit | 6000;
+  scenario.cache.afterTaxContributionLimit = (scenario.afterTaxContributionLimit || 6000);
 
   scenario.cache.currYearIncome = 0;
   scenario.cache.currYearSS = 0;
@@ -103,20 +151,27 @@ function eventSeriesInRange(scenario, eventseries) {
 
 function step1_preliminaries(scenario) {
   // TODO: inflation adjusted tax brackets
-  console.log("step1")
-  console.log("reading inflation rate")
   scenario.cache.inflationRate = getDistributionValue(
     scenario.inflationAssumption
   );
-  console.log("loading change/income/return for event series and investment types")
+  console.log("inflation rate: ", scenario.cache.inflationRate)
   // initiate values that are sampled yearly
   for (eventseries of scenario.eventSeries) {
     if (
       eventseries.type === "IncomeEventSeries" ||
       eventseries.type === "ExpenseEventSeries"
     ) {
-      scenario.cache.eventSeries[eventseries._id].expectedChange =
-        getDistributionValue(eventseries.specifications.expectedChange.value);
+      scenario.cache.eventSeries[eventseries._id].expectedChange = {
+        type: eventseries.specifications.expectedChange.type,
+        value: getDistributionValue(
+          eventseries.specifications.expectedChange.value
+        ),
+      };
+      if (
+        eventseries.specifications.expectedChange.type === "percent"
+      ) {
+        scenario.cache.eventSeries[eventseries._id].expectedChange.value;
+      }
     }
   }
   for (investmentType of scenario.investmentTypes) {
@@ -124,11 +179,14 @@ function step1_preliminaries(scenario) {
       getDistributionValue(investmentType.expectedAnnualIncome.value);
     scenario.cache.investmentTypes[investmentType._id].expectedAnnualReturn =
       getDistributionValue(investmentType.expectedAnnualReturn.value);
+    
+    console.log("expected investment income: ", scenario.cache.investmentTypes[investmentType._id].expectedAnnualIncome);
+    console.log("expected investment return: ", scenario.cache.investmentTypes[investmentType._id].expectedAnnualReturn);
   }
-
   scenario.cache.afterTaxContributionLimit =
     scenario.cache.afterTaxContributionLimit *
-    (1 + scenario.cache.inflationRate / 100);
+    (1 + scenario.cache.inflationRate);
+  console.log("after tax contribution limit: ", scenario.cache.afterTaxContributionLimit);
 }
 
 function getCashInvestment(scenario) {
@@ -148,6 +206,7 @@ function step2_income(scenario, output) {
     if (eventseries.type !== "IncomeEventSeries") {
       continue;
     }
+    console.log("current amount at beginning of step2: ", scenario.cache.eventSeries[eventseries._id].currentAmount);
     // a update the amount with the annual change
     if (eventSeriesInRange(scenario, eventseries)) {
       if (scenario.cache.year !== scenario.cache.startYear) {
@@ -157,20 +216,23 @@ function step2_income(scenario, output) {
         ) {
           scenario.cache.eventSeries[eventseries._id].currentAmount +=
             scenario.cache.eventSeries[eventseries._id].expectedChange.value;
+          console.log("fixed expected change: ", scenario.cache.eventSeries[eventseries._id].expectedChange.value);
         } else {
           scenario.cache.eventSeries[eventseries._id].currentAmount *=
-            scenario.cache.eventSeries[eventseries._id].expectedChange.value /
-            100;
+            (1 + scenario.cache.eventSeries[eventseries._id].expectedChange.value);
+          console.log("percent expected change: ", scenario.cache.eventSeries[eventseries._id].expectedChange.value);
         }
+        console.log("current amount: ", scenario.cache.eventSeries[eventseries._id].currentAmount);
       }
     }
     // b adjust for inflation
     if (eventseries.specifications.inflationAdjusted) {
       scenario.cache.eventSeries[eventseries._id].currentAmount *=
-        1 + scenario.cache.inflationRate;
+        (1 + scenario.cache.inflationRate);
+      console.log("inflation adjusted current amount: ", scenario.cache.eventSeries[eventseries._id].currentAmount);
     }
 
-    currentAmount = scenario.cache.eventSeries[eventseries._id].currentAmount;
+    currentAmount = Number(scenario.cache.eventSeries[eventseries._id].currentAmount);
     // c remove portion if user or spouse is dead
     if (scenario.maritalStatus === "married") {
       if (scenario.cache.year > scenario.cache.deathYear) {
@@ -180,13 +242,19 @@ function step2_income(scenario, output) {
         currentAmount *= eventseries.specifications.userPercent;
       }
     }
+    console.log("current amount after death adjustment: ", currentAmount);
 
     // d add to to cash investment
     let cashid = getCashInvestment(scenario)._id;
     scenario.cache.investments[cashid].value += currentAmount;
-
+    console.log("cash investment value: ", scenario.cache.investments[cashid].value);
     // e update current year income
     scenario.cache.currYearIncome += currentAmount;
+
+    // if currYearIncome is NaN, set to prevYearIncome
+    if (!isFinite(scenario.cache.currYearIncome)) {
+      scenario.cache.currYearIncome = scenario.cache.prevYearIncome || 0;
+    }
 
     // update current year ss if applicable
     if (eventseries.specifications.isSocialSecurity) {
@@ -195,40 +263,61 @@ function step2_income(scenario, output) {
   }
 }
 
-function step3_rmd(scenario) {
+async function step3_rmd(scenario) {
   let currentYear = scenario.cache.year;
-  if (!scenario.RMDStrategy) {
-    console.log("RMD strategy: ", scenario.RMDStrategy);
+  if (!scenario.rmdStrategy) {
     return;
   }
+  console.log("RMD strategy: ", scenario.rmdStrategy);
 
   //checking that this step should be run
   // returns a new array that contains the pre-tax investments from the previous year
   const previousYearPreTax = scenario.investments.filter((investment) => {
-    return investment.taxStatus === "pre-tax";
+    return investment.taxStatus === "Pre Tax Retirement";
   });
-
   hasPositiveInvestment = previousYearPreTax.some((i) => i > 0);
-  if (!(currentYear - scenario.birthYear >= 74) && hasPositiveInvestment) {
+  if (!(currentYear - scenario.birthYear >= 74) || !hasPositiveInvestment) {
     return;
   }
 
   // b and c
   // TO DO: scrape divisor from RMD table based on the user's age
-  let d = 26.5;
-  let s = 0;
+  let distributionPeriod;
+  console.log("age: ", currentYear - scenario.birthYear);
+  try {
+    const rmdTable = await RMDTable.findOne({ year: 2025 });
+    if (rmdTable) {
+      ageEntry = rmdTable.rmd_table.find(
+        (e) => e.age === currentYear - scenario.birthYear
+      );
+      if (ageEntry) {
+        distributionPeriod = ageEntry.distribution_period;
+      } else {
+        console.error("Not old enough for RMD");
+        distributionPeriod = 26.5; // default value
+      }
+    } else {
+      console.error("RMD table not found for year 2025");
+      distributionPeriod = 26.5;
+    }
+  } catch (error) {
+    console.error(error);
+    distributionPeriod = 26.5;
+  }
+  console.log("distribution period: ", distributionPeriod);
+  let sumInvestments = 0;
 
   for (investment of previousYearPreTax) {
-    s += scenario.cache.investments[investment._id].value;
+    sumInvestments += scenario.cache.investments[investment._id].value;
   }
 
   // d
-  rmd = s / d;
+  rmd = sumInvestments / distributionPeriod;
   // e
   scenario.cache.currYearIncome += rmd;
 
   // TODO: populate rmd strategy in initiate simulation
-  for (source of scenario.RMDStrategy) {
+  for (source of scenario.rmdStrategy) {
     const sourceCache = scenario.cache.investments[source._id];
     if (!sourceCache || sourceCache.currentValue <= 0) {
       continue;
@@ -241,14 +330,14 @@ function step3_rmd(scenario) {
     let target = scenario.investments.find(
       (inv) =>
         inv.investmentType.toString() === source.investmentType.toString() &&
-        inv.taxStatus === "non-retirement"
+        inv.taxStatus === "Non Retirement"
     );
 
     if (!target) {
       target = {
         _id: `generated-${Date.now()}-${Math.random()}`, // fake ID for new object
         investmentType: source.investmentType,
-        taxStatus: "non-retirement",
+        taxStatus: "Non Retirement",
         value: 0,
       };
       scenario.investments.push(target);
@@ -269,7 +358,7 @@ function step3_rmd(scenario) {
 function getInvestmentType(scenario, id) {
   let investmentType = null;
   for (it of scenario.investmentTypes) {
-    if (it._id === investment.investmentType) {
+    if (it._id.equals(investment.investmentType)) {
       investmentType = it;
       break;
     }
@@ -280,44 +369,71 @@ function getInvestmentType(scenario, id) {
 // TODO: figure out tax
 function step4_updateInvestments(scenario, output) {
   for (investment of scenario.investments) {
-    let investmentType = getInvestmentType(scenario, investment._id);
+    let investmentType = getInvestmentType(scenario, investment.investmentType);
+
     if (!investmentType) continue;
-    let investmentTypeCache =
-      scenario.cache.investmentTypes[investment.investmentType];
-    // console.log(investmentTypeCache)
-    let investmentCache = scenario.cache.investments[investment._id];
-    // console.log(investment._id)
-    let generatedIncome;
-    // a calculate generated income
-    if (investmentType.expectedAnnualIncome.type === "fixed") {
-      generatedIncome = investmentTypeCache.expectedAnnualIncome.value;
-    } else {
-      generatedIncome =
-        (investmentTypeCache.expectedAnnualIncome.value *
-          investmentCache.value) /
-        100;
+    let investmentTypeCache = scenario.cache.investmentTypes[investment.investmentType];
+    if (!investmentTypeCache) {
+      console.log("No investmentTypeCache for", investment.investmentType);
+      continue;
     }
+    let investmentCache = scenario.cache.investments[investment._id];
+    if (!investmentCache) {
+      console.log("No investmentCache for", investment._id);
+      continue;
+    }
+
+    const expectedIncomeType = investmentType.expectedAnnualIncome.metric; // "fixed" or "percent"
+    const expectedIncomeValue = investmentTypeCache.expectedAnnualIncome;
+    let generatedIncome;
+
+    // a calculate generated income
+    if (expectedIncomeType === "fixed") {
+      generatedIncome = expectedIncomeValue
+    } else {
+      generatedIncome = (expectedIncomeValue * investmentCache.value) / 100;
+    }
+
+    console.log("Generated Income: ", generatedIncome);
 
     // b update current year income
-    scenario.cache.currYearIncome += generatedIncome;
-
-    // d calculate return
-    if (investmentType.expectedAnnualReturn.type === "fixed") {
-      investmentCache.value += investmentTypeCache.expectedAnnualReturn.value;
-    } else {
-      investmentCache.value *=
-        investmentTypeCache.expectedAnnualReturn.value / 100;
+    if (investment.taxStatus === "Non Retirement" && investmentType.taxability) {
+      scenario.cache.currYearIncome += generatedIncome;
     }
 
+    // if currYearIncome is NaN, set to prevYearIncome
+    if (!isFinite(scenario.cache.currYearIncome)) {
+      scenario.cache.currYearIncome = scenario.cache.prevYearIncome || 0;
+    }
+
+    const expectedReturnType = investmentType.expectedAnnualReturn.value.metric; // "fixed" or "percent"
+
+    // d calculate return
+    if (investmentType.expectedAnnualReturn.metric === "fixed") {
+      investmentCache.value += investmentTypeCache.expectedAnnualReturn;
+    } else {
+      investmentCache.value *= investmentTypeCache.expectedAnnualReturn / 100;
+      investmentCache.value += investmentCache.value *
+        investmentTypeCache.expectedAnnualReturn;
+    }
+    console.log("investmentcache: ", investmentCache.value);
     // c add income to value
     investmentCache.value += generatedIncome;
 
+    // if investmentCache is NaN, set to 0
+    if (!isFinite(investmentCache.value)) {
+      investmentCache.value = 0;
+    }
+
     // e calculate expenses
-    let expense =
-      ((investmentType.expenseRatio / 100) *
-        (investmentCache.value - investmentCache.previousValue)) /
-      2;
+    let expense = ((investmentType.expenseRatio / 100) * (investmentCache.value - investmentCache.previousValue)) / 2;
+
     investmentCache.value -= expense;
+
+    // if investmentCache is NaN, set to 0
+    if (!isFinite(investmentCache.value)) {
+      investmentCache.value = 0;
+    }
   }
 }
 
@@ -425,24 +541,18 @@ async function step6_nondiscretionary(scenario, output) {
   // fed taxes
   const fedTaxDoc = await FederalTax.findOne({ year: year - 1 });
   if (!fedTaxDoc || !fedTaxDoc.income_tax_rates) {
-    console.log(
-      "[Nondiscretionary] No federal tax doc found for year",
-      year - 1
-    );
+    console.log("[Nondiscretionary] No federal tax doc found for year", year - 1);
     return;
   }
 
-  const prevYearIncome = scenario.cache.prevYearIncome;
-  const prevYearSS = scenario.cache.prevYearSS;
+  const prevYearIncome = scenario.cache.prevYearIncome || 0;
+  const prevYearSS = scenario.cache.prevYearSS || 0;
   const taxableIncome = prevYearIncome - 0.15 * prevYearSS;
 
   let standardDeduction, brackets;
   if (scenario.maritalStatus === "married") {
-    standardDeduction =
-      fedTaxDoc.standard_deductions?.married_filing_jointly || 0;
-    brackets =
-      fedTaxDoc.income_tax_rates.married_filing_jointly ||
-      fedTaxDoc.income_tax_rates.single;
+    standardDeduction = fedTaxDoc.standard_deductions?.married_filing_jointly || 0;
+    brackets = fedTaxDoc.income_tax_rates.married_filing_jointly || fedTaxDoc.income_tax_rates.single;
   } else {
     standardDeduction = fedTaxDoc.standard_deductions?.single || 0;
     brackets = fedTaxDoc.income_tax_rates.single;
@@ -455,31 +565,45 @@ async function step6_nondiscretionary(scenario, output) {
   for (let bracket of brackets) {
     if (remainingIncome <= 0) break;
 
-    const taxableInBracket = Math.min(
-      remainingIncome,
-      bracket.upper === Infinity
-        ? remainingIncome
-        : bracket.upper - bracket.lower
-    );
-
+    const bracketRange = (bracket.max_income === Infinity)
+      ? remainingIncome
+      : bracket.max_income - bracket.min_income + 1;
+    
+    const taxableInBracket = Math.min(remainingIncome, bracketRange);
     federalIncomeTax += taxableInBracket * (bracket.rate / 100);
     remainingIncome -= taxableInBracket;
   }
 
-  // Calculate capital gains tax
+  // b calculate capital gains tax
   const prevYearGains = scenario.cache.prevYearGains;
   let capitalGainsTax = 0;
   if (prevYearGains > 0) {
-    // TODO: capital gains tax rate
-    const capitalGainsRate = 0.15;
+    let capitalGainsBrackets;
+    if (scenario.maritalStatus === "married") {
+      capitalGainsBrackets = fedTaxDoc.capital_gains.married_filing_jointly;
+    } else {
+      capitalGainsBrackets = fedTaxDoc.capital_gains.single;
+    }
+
+    const inflationRate = scenario.cache.inflationRate / 100;
+    const adjustedBrackets = capitalGainsBrackets.map(bracket => ({
+      ...bracket,
+      min_income: bracket.min_income * (1+inflationRate),
+      max_income: bracket.max_income ? bracket.max_income * (1+inflationRate) : bracket.max_income,
+    }))
+
+    let applicableBracket = adjustedBrackets.find(bracket =>
+      prevYearIncome >= bracket.min_income &&
+      (bracket.max_income === undefined || prevYearIncome <= bracket.max_income)
+    );
+    
+    const capitalGainsRate = applicableBracket ? applicableBracket.rate / 100 : 0;
     capitalGainsTax = prevYearGains * capitalGainsRate;
   }
 
+  // c early withdrawal tax
   let earlyWithdrawalTax = 0;
-  if (
-    scenario.cache.prevYearEarlyWithdrawals &&
-    scenario.cache.prevYearEarlyWithdrawals > 0
-  ) {
+  if (scenario.cache.prevYearEarlyWithdrawals && scenario.cache.prevYearEarlyWithdrawals > 0) {
     // 10% penalty on early withdrawals
     earlyWithdrawalTax = scenario.cache.prevYearEarlyWithdrawals * 0.1;
   }
@@ -487,24 +611,194 @@ async function step6_nondiscretionary(scenario, output) {
   // TODO: state tax
   const stateIncomeTaxRate = 0.05;
   const stateIncomeTax = taxableIncome * stateIncomeTaxRate;
+  const totalTax = federalIncomeTax + capitalGainsTax + earlyWithdrawalTax + stateIncomeTax;
 
-  const totalTax =
-    federalIncomeTax + capitalGainsTax + earlyWithdrawalTax + stateIncomeTax;
-
-  // calculate non-discretionary expenses
+  // d calculate total payment amount
   let nonDiscretionaryExpenses = 0;
-
   for (const eventseries of scenario.eventSeries) {
-    if (
-      eventseries.type !== "ExpenseEventSeries" ||
-      eventseries.specifications.isDiscretionary ||
-      !eventSeriesInRange(scenario, eventseries)
-    ) {
+    if (eventseries.type !== "ExpenseEventSeries" || eventseries.specifications.isDiscretionary || !eventSeriesInRange(scenario, eventseries)) {
       continue;
     }
 
-    let currentAmount =
-      scenario.cache.eventSeries[eventseries._id].currentAmount;
+    let currentAmount = scenario.cache.eventSeries[eventseries._id].currentAmount;
+
+    if (eventseries.specifications.inflationAdjusted) {
+      currentAmount *= (1 + scenario.cache.inflationRate);
+    }
+
+    if (scenario.maritalStatus === "married") {
+      if (scenario.cache.year > scenario.cache.deathYear) {
+        currentAmount *= 1 - (eventseries.specifications.userPercent || 1);
+      }
+      if (scenario.cache.year > scenario.cache.spouseDeathYear) {
+        currentAmount *= (eventseries.specifications.userPercent || 1);
+      }
+    }
+
+    // update the current amount
+    scenario.cache.eventSeries[eventseries._id].currentAmount = currentAmount;
+    nonDiscretionaryExpenses += currentAmount;
+  }
+
+  // calculate total payment amount and handle withdrawals
+  const totalPaymentAmount = nonDiscretionaryExpenses + totalTax;
+  const cashInvestment = getCashInvestment(scenario);
+  let cashValue = scenario.cache.investments[cashInvestment._id].value;
+
+  let withdrawalNeeded = Math.max(0, totalPaymentAmount - cashValue);
+
+  // Pay what we can from cash
+  scenario.cache.investments[cashInvestment._id].value = Math.max(0, cashValue - totalPaymentAmount);
+
+  // If we need more funds, sell investments
+  if (withdrawalNeeded > 0) {
+    // Check if we have a withdrawalStrategy, if not, use all investments in order
+    const withdrawalStrategy =
+      scenario.withdrawalStrategy ||
+      scenario.investments
+        .map((inv) => inv._id)
+        .filter((id) => id !== cashInvestment._id);
+
+    let remainingWithdrawal = withdrawalNeeded;
+
+    console.log("step 6 withdrawal strategy: ", withdrawalStrategy)
+    console.log("All investment _ids:", scenario.investments.map(i => i._id.toString()));
+    console.log("withdrawalStrategy:", withdrawalStrategy.map(id => id.toString()));
+
+    for (const invId of withdrawalStrategy) {
+      if (remainingWithdrawal <= 0) break;
+
+      const inv = scenario.investments.find((i) => i._id.toString() === (invId).toString());
+      if (!inv || inv._id.equals(cashInvestment._id)) continue;
+
+      const invCache = scenario.cache.investments[inv._id];
+      if (!invCache || invCache.value <= 0) continue;
+
+      const withdrawAmount = Math.min(invCache.value, remainingWithdrawal);
+
+      if (!invCache.purchasePrice) {
+        invCache.purchasePrice = invCache.previousValue;
+      }
+
+      const fraction = withdrawAmount / invCache.value;
+
+      if (inv.taxStatus === "Non Retirement") {
+        const gain = withdrawAmount - fraction * invCache.purchasePrice;
+        output.currYearGains += gain;
+        scenario.cache.currYearGains += gain;
+        invCache.purchasePrice = (1 - fraction) * invCache.purchasePrice;
+      }
+
+      // if this is a pretax retirement account, it counts as income
+      if (inv.taxStatus === "Pre Tax Retirement") {
+        output.currYearIncome += withdrawAmount;
+      }
+
+      // early withdrawal penalties
+      const currentAge = year - scenario.birthYear;
+      if ((inv.taxStatus === "Pre Tax Retirement" || inv.taxStatus === "After Tax Retirement") && currentAge < 59.5) {
+        scenario.cache.currYearEarlyWithdrawals = (scenario.cache.currYearEarlyWithdrawals || 0) + withdrawAmount;
+      }
+
+      invCache.value -= withdrawAmount;
+      remainingWithdrawal -= withdrawAmount;
+    }
+
+    // If we couldn't cover all expenses, log a warning
+    if (remainingWithdrawal > 0) {
+      console.warn(
+        `[Nondiscretionary] Unable to cover all expenses: $${remainingWithdrawal} remains unpaid`
+      );
+    }
+  }
+}
+
+async function step7_discretionary(scenario, output) {
+  const year = scenario.cache.year;
+
+  // fed taxes
+  const fedTaxDoc = await FederalTax.findOne({ year: year - 1 });
+  if (!fedTaxDoc || !fedTaxDoc.income_tax_rates) {
+    console.log("[Nondiscretionary] No federal tax doc found for year", year - 1);
+    return;
+  }
+
+  const prevYearIncome = scenario.cache.prevYearIncome || 0;
+  const prevYearSS = scenario.cache.prevYearSS || 0;
+  const taxableIncome = prevYearIncome - 0.15 * prevYearSS;
+
+  let standardDeduction, brackets;
+  if (scenario.maritalStatus === "married") {
+    standardDeduction = fedTaxDoc.standard_deductions?.married_filing_jointly || 0;
+    brackets = fedTaxDoc.income_tax_rates.married_filing_jointly || fedTaxDoc.income_tax_rates.single;
+  } else {
+    standardDeduction = fedTaxDoc.standard_deductions?.single || 0;
+    brackets = fedTaxDoc.income_tax_rates.single;
+  }
+
+  let federalIncomeTax = 0;
+  let remainingIncome = Math.max(0, taxableIncome - standardDeduction);
+
+  // Calculate tax by bracket
+  for (let bracket of brackets) {
+    if (remainingIncome <= 0) break;
+
+    const bracketRange = (bracket.max_income === Infinity)
+      ? remainingIncome
+      : bracket.max_income - bracket.min_income + 1;
+    
+    const taxableInBracket = Math.min(remainingIncome, bracketRange);
+    federalIncomeTax += taxableInBracket * (bracket.rate / 100);
+    remainingIncome -= taxableInBracket;
+  }
+
+  // b calculate capital gains tax
+  const prevYearGains = scenario.cache.prevYearGains;
+  let capitalGainsTax = 0;
+  if (prevYearGains > 0) {
+    let capitalGainsBrackets;
+    if (scenario.maritalStatus === "married") {
+      capitalGainsBrackets = fedTaxDoc.capital_gains.married_filing_jointly;
+    } else {
+      capitalGainsBrackets = fedTaxDoc.capital_gains.single;
+    }
+
+    const inflationRate = scenario.cache.inflationRate / 100;
+    const adjustedBrackets = capitalGainsBrackets.map(bracket => ({
+      ...bracket,
+      min_income: bracket.min_income * (1+inflationRate),
+      max_income: bracket.max_income ? bracket.max_income * (1+inflationRate) : bracket.max_income,
+    }))
+
+    let applicableBracket = adjustedBrackets.find(bracket =>
+      prevYearIncome >= bracket.min_income &&
+      (bracket.max_income === undefined || prevYearIncome <= bracket.max_income)
+    );
+    
+    const capitalGainsRate = applicableBracket ? applicableBracket.rate / 100 : 0;
+    capitalGainsTax = prevYearGains * capitalGainsRate;
+  }
+
+  // c early withdrawal tax
+  let earlyWithdrawalTax = 0;
+  if (scenario.cache.prevYearEarlyWithdrawals && scenario.cache.prevYearEarlyWithdrawals > 0) {
+    // 10% penalty on early withdrawals
+    earlyWithdrawalTax = scenario.cache.prevYearEarlyWithdrawals * 0.1;
+  }
+
+  // TODO: state tax
+  const stateIncomeTaxRate = 0.05;
+  const stateIncomeTax = taxableIncome * stateIncomeTaxRate;
+  const totalTax = federalIncomeTax + capitalGainsTax + earlyWithdrawalTax + stateIncomeTax;
+
+  let discretionaryExpenses = 0;
+
+  for (const eventseries of scenario.eventSeries) {
+    if (eventseries.type !== "ExpenseEventSeries" || !eventseries.specifications.isDiscretionary || !eventSeriesInRange(scenario, eventseries)) {
+      continue;
+    }
+
+    let currentAmount = scenario.cache.eventSeries[eventseries._id].currentAmount;
 
     if (eventseries.specifications.inflationAdjusted) {
       currentAmount *= 1 + scenario.cache.inflationRate;
@@ -521,89 +815,85 @@ async function step6_nondiscretionary(scenario, output) {
 
     // update the current amount
     scenario.cache.eventSeries[eventseries._id].currentAmount = currentAmount;
+    discretionaryExpenses += currentAmount;
+    const totalPaymentAmount = discretionaryExpenses + totalTax;
+    console.log("total payment amount: ", totalPaymentAmount);
 
-    nonDiscretionaryExpenses += currentAmount;
-  }
+    const cashInvestment = getCashInvestment(scenario);
+    let cashValue = scenario.cache.investments[cashInvestment._id].value;
 
-  // calculate total payment amount and handle withdrawals
-  const totalPaymentAmount = nonDiscretionaryExpenses + totalTax;
-  const cashInvestment = getCashInvestment(scenario);
-  let cashValue = scenario.cache.investments[cashInvestment._id].value;
+    let withdrawalNeeded = Math.max(0, totalPaymentAmount - cashValue);
+    let financialGoal = scenario.financialGoal;
+    let totalAssets = getTotalAssets(scenario);
+    console.log("total assets: ", totalAssets);
 
-  let withdrawalNeeded = Math.max(0, totalPaymentAmount - cashValue);
+    // Pay what we can from cash
+    scenario.cache.investments[cashInvestment._id].value = Math.max(0, cashValue - totalPaymentAmount);
 
-  // Pay what we can from cash
-  scenario.cache.investments[cashInvestment._id].value = Math.max(
-    0,
-    cashValue - totalPaymentAmount
-  );
+    // If we need more funds, sell investments
+    if (withdrawalNeeded > 0) {
+      // Check if we have a spendingStrategy
+      const spendingStrategy = scenario.spendingStrategy || scenario.investments.map((inv) => inv._id).filter((id) => id !== cashInvestment._id);
+      let remainingWithdrawal = withdrawalNeeded;
 
-  // If we need more funds, sell investments
-  if (withdrawalNeeded > 0) {
-    // Check if we have a withdrawalStrategy, if not, use all investments in order
-    const withdrawalStrategy =
-      scenario.withdrawalStrategy ||
-      scenario.investments
-        .map((inv) => inv._id)
-        .filter((id) => id !== cashInvestment._id);
+      for (const invId of spendingStrategy) {
+        if (remainingWithdrawal <= 0) break;
 
-    let remainingWithdrawal = withdrawalNeeded;
+        // finds investment object
+        const inv = scenario.investments.find((i) => i._id.toString() === (invId.toString()));
+        if (!inv || inv._id.equals(cashInvestment._id)) continue;
 
-    for (const invId of withdrawalStrategy) {
-      if (remainingWithdrawal <= 0) break;
+        const invCache = scenario.cache.investments[inv._id];
+        if (!invCache || invCache.value <= 0) continue;
 
-      const inv = scenario.investments.find((i) => i._id.equals(invId));
-      if (!inv || inv._id.equals(cashInvestment._id)) continue;
+        // if paying discretionary expense in full puts total asset below financial goal
+        if (totalAssets - currentAmount < financialGoal) {
+          let maxPayable = Math.max(0, totalAssets - financialGoal);
+          invCache.value -= maxPayable;
+          remainingWithdrawal -= maxPayable;
+          break;
+        }
 
-      const invCache = scenario.cache.investments[inv._id];
-      if (!invCache || invCache.value <= 0) continue;
+        const withdrawAmount = Math.min(invCache.value, remainingWithdrawal);
 
-      const withdrawAmount = Math.min(invCache.value, remainingWithdrawal);
+        if (!invCache.purchasePrice) {
+          invCache.purchasePrice = invCache.previousValue;
+        }
 
-      if (!invCache.purchasePrice) {
-        invCache.purchasePrice = invCache.previousValue;
+        const fraction = withdrawAmount / invCache.value;
+        console.log("Step 7 Capital Gains Test: ", inv)
+
+        if (inv.taxStatus === "Non Retirement") {
+          const gain = withdrawAmount - fraction * invCache.purchasePrice;
+          output.currYearGains += gain;
+          scenario.cache.currYearGains += gain;
+          invCache.purchasePrice = (1 - fraction) * invCache.purchasePrice;
+        }
+
+        // if this is a pretax retirement account, it counts as income
+        if (inv.taxStatus === "Pre Tax Retirement") {
+          output.currYearIncome += withdrawAmount;
+        }
+
+        // early withdrawal penalties
+        const currentAge = year - scenario.birthYear;
+        if ((inv.taxStatus === "Pre Tax Retirement" || inv.taxStatus === "After Tax Retirement") && currentAge < 59.5) {
+          scenario.cache.currYearEarlyWithdrawals = (scenario.cache.currYearEarlyWithdrawals || 0) + withdrawAmount;
+        }
+
+        invCache.value -= withdrawAmount;
+        remainingWithdrawal -= withdrawAmount;
       }
 
-      const fraction = withdrawAmount / invCache.value;
-
-      if (inv.taxStatus === "Non Tax Retirement") {
-        const gain = withdrawAmount - fraction * invCache.purchasePrice;
-        output.currYearGains += gain;
-
-        invCache.purchasePrice = (1 - fraction) * invCache.purchasePrice;
+      // If we couldn't cover all expenses, log a warning
+      if (remainingWithdrawal > 0) {
+        console.warn(
+          `[Nondiscretionary] Unable to cover all expenses: $${remainingWithdrawal} remains unpaid`
+        );
       }
-
-      // if this is a pretax retirement account, it counts as income
-      if (inv.taxStatus === "Pre Tax Retirement") {
-        output.currYearIncome += withdrawAmount;
-      }
-
-      // early withdrawal penalties
-      const currentAge = year - scenario.birthYear;
-      if (
-        (inv.taxStatus === "Pre Tax Retirement" ||
-          inv.taxStatus === "After Tax Retirement") &&
-        currentAge < 59.5
-      ) {
-        scenario.cache.currYearEarlyWithdrawals =
-          (scenario.cache.currYearEarlyWithdrawals || 0) + withdrawAmount;
-      }
-
-      invCache.value -= withdrawAmount;
-
-      remainingWithdrawal -= withdrawAmount;
-    }
-
-    // If we couldn't cover all expenses, log a warning
-    if (remainingWithdrawal > 0) {
-      console.warn(
-        `[Nondiscretionary] Unable to cover all expenses: $${remainingWithdrawal} remains unpaid`
-      );
     }
   }
 }
-
-async function step7_discretionary(scenario) {}
 
 function step8_investEvent(scenario) {
   let eventseries = scenario.eventSeries.find(
@@ -613,6 +903,8 @@ function step8_investEvent(scenario) {
   if (!eventseries) {
     return;
   }
+
+  const strategy = eventseries.specifications.strategy
 
   let excessCash = eventseries.maximumCash - getCashInvestment(scenario).value;
   if (excessCash < 0) {
@@ -633,10 +925,11 @@ function step8_investEvent(scenario) {
 
   let L = scenario.cache.afterTaxContributionLimit;
   let B = 0;
+
   for (let i = 0; i < strategy.length; i++) {
-    if (
-      scenario.investments[strategy[i]].taxStatus !== "After Tax Retirement"
-    ) {
+    const inv = scenario.investments.find(inv => inv._id.toString() === (strategy[i].toString()));
+    if (!inv) continue;
+    if (inv.taxStatus !== "After Tax Retirement") {
       continue;
     }
     B += (percentages[i] / 100) * excessCash;
@@ -647,9 +940,9 @@ function step8_investEvent(scenario) {
     let nonAfterTaxPercent = 0;
     for (let i = 0; i < strategy.length; i++) {
       // add up the non after tax percent to distribute the extra cash
-      if (
-        scenario.investments[strategy[i]].taxStatus !== "After Tax Retirement"
-      ) {
+      const inv = scenario.investments.find(inv => inv._id.toString() === (strategy[i].toString()))
+      if (!inv) continue;
+      if (inv.taxStatus !== "After Tax Retirement") {
         nonAfterTaxPercent += percentages[i];
         continue;
       }
@@ -658,9 +951,9 @@ function step8_investEvent(scenario) {
     }
     // scale up other purchases
     for (let i = 0; i < strategy.length; i++) {
-      if (
-        scenario.investments[strategy[i]].taxStatus === "After Tax Retirement"
-      ) {
+      const inv = scenario.investments.find(inv => inv._id.toString() === (strategy[i].toString()))
+      if (!inv) continue;
+      if (inv.taxStatus === "After Tax Retirement") {
         continue;
       }
       scenario.cache.investments[strategy[i]].value +=
@@ -669,7 +962,9 @@ function step8_investEvent(scenario) {
     }
   } else {
     for (let i = 0; i < strategy.length; i++) {
-      scenario.cache.investments[strategy[i]].value +=
+      const inv = scenario.investments.find(inv => inv._id.toString() === (strategy[i].toString()));
+      if (!inv) continue;
+      inv.value +=
         (percentages[i] / 100) * excessCash;
     }
   }
@@ -717,7 +1012,7 @@ function step9_rebalance(scenario, output) {
     // process the sales
     for (let i = 0; i < strategy.length; i++) {
       const invId = strategy[i];
-      const inv = scenario.investments.find((x) => x._id.equals(invId));
+      const inv = scenario.investments.find((x) => x._id.toString() === (invId.toString()));
       if (!inv || !scenario.cache.investments[invId]) {
         continue;
       }
@@ -725,8 +1020,9 @@ function step9_rebalance(scenario, output) {
       if (currentValues[i] > targetValues[i]) {
         const sellAmount = currentValues[i] - targetValues[i];
         invCache.value -= sellAmount;
-        if (inv.taxStatus === "Non Tax Retirement") {
-          output.curYearGains = (output.curYearGains || 0) + sellAmount;
+        if (inv.taxStatus === "Non Retirement") {
+          output.currYearGains = (output.currYearGains || 0) + sellAmount;
+          scenario.cache.currYearGains += gain;
         }
       }
     }
@@ -770,33 +1066,31 @@ async function simulateYear(scenario) {
     currYearSS: 0,
     currYearIncome: 0,
     currYearGains: 0,
+    totalAssets: 0,
   };
-
-  console.log("step 1"); 
-  console.log(scenario.cache);
-
+  
+  console.log("step 2");
   step2_income(scenario, output);
-  console.log("step 2"); 
-  console.log(scenario.cache);
 
-  step3_rmd(scenario);
-  console.log("step 3"); 
-  console.log(scenario.cache);
+  // function must await because of rmd data from DB
+  console.log("step 3");
+  await step3_rmd(scenario);
 
+  console.log("step 4");
   step4_updateInvestments(scenario, output);
-  console.log("step 4"); 
   console.log(scenario.cache);
+  console.log("After step4_updateInvestments, currYearIncome:", scenario.cache.currYearIncome);
 
   // function must await because of tax data from DB
   await step5_roth_optimizer(scenario);
   console.log("step 5"); 
   console.log(scenario.cache);
 
-  await step6_nondiscretionary(scenario);
+  await step6_nondiscretionary(scenario, output);
   console.log("step 6"); 
   console.log(scenario.cache);
 
-  await step7_discretionary(scenario);
+  await step7_discretionary(scenario, output);
   console.log("step 7"); 
   console.log(scenario.cache);
 
@@ -808,25 +1102,37 @@ async function simulateYear(scenario) {
   console.log("step 9"); 
   console.log(scenario.cache);
 
+  output.currYearIncome = scenario.cache.currYearIncome || 0;
+  output.currYearSS = scenario.cache.currYearSS || 0;
+  output.currYearGains = scenario.cache.currYearGains || 0;
+  output.totalAssets = getTotalAssets(scenario) || 0;
+
   step10_updatePrevious(scenario);
   console.log("step 10"); 
   console.log(scenario.cache);
-
 
   return output;
 }
 
 async function runSimulation(scenarioId) {
-  console.log("run simulate")
   let outputs = [];
   scenario = await initiateSimulation(scenarioId);
+  let year = 0;
   while (scenario.cache.year < scenario.cache.deathYear) {
-    console.log("runsimulate loop")
+    year += 1;
+    console.log("run simulate loop", year)
     output = await simulateYear(scenario);
     outputs.push(output);
     scenario.cache.year++;
   }
+
+  // output.currYearIncome = scenario.cache.currYearIncome;
+  // output.currYearSS = scenario.cache.currYearSS;
+  // output.currYearGains = scenario.cache.currYearGains;
+  // output.totalAssets = getTotalAssets(scenario);
+
   return { scenario, outputs };
 }
 
 module.exports = { runSimulation };
+

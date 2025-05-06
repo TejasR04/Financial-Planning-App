@@ -51,10 +51,18 @@ function mapYamlInvestmentsToEmbedded(yamlInvestments, investmentTypesMap) {
       );
       continue;
     }
+    let mappedTaxStatus = inv.taxStatus;
+    if (inv.taxStatus === "non-retirement") {
+      mappedTaxStatus = "Non Retirement";
+    } else if (inv.taxStatus === "pre-tax") {
+      mappedTaxStatus = "Pre Tax Retirement";
+    } else if (inv.taxStatus === "after-tax") {
+      mappedTaxStatus = "After Tax Retirement";
+    }
     const investmentObject = {
       id: inv.id, // Store the string ID from YAML
       investmentType: typeDoc._id, // Store the ObjectId reference to the type
-      taxStatus: inv.taxStatus,
+      taxStatus: mappedTaxStatus,
       value: inv.value, // Assuming 'value' in YAML maps to 'initialAmount'
       // Add other fields from InvestmentSchema as needed
     };
@@ -66,6 +74,10 @@ function mapYamlInvestmentsToEmbedded(yamlInvestments, investmentTypesMap) {
 
 // Helper: Map YAML event series to embedded event series objects
 function mapYamlEventSeriesToEmbedded(yamlEventSeries) {
+  const nameToId = {};
+  yamlEventSeries.forEach((es) => {
+    nameToId[es.name] = new mongoose.Types.ObjectId();
+  });
   return yamlEventSeries.map((esData) => {
     // Map YAML type to model name
     const typeMap = {
@@ -122,18 +134,24 @@ function mapYamlEventSeriesToEmbedded(yamlEventSeries) {
         specs = {};
     }
     return {
+      _id: nameToId[esData.name],
       name: esData.name,
       description: esData.description || "",
-      start: {
-        type: "Distribution",
-        distribution: esData.start,
-        event: null,
-      },
-      duration: {
-        type: "Distribution",
-        distribution: esData.duration,
-        event: null,
-      },
+      start:
+        esData.start.type === "startWith"
+          ? {
+              type: "EventStart",
+              distribution: { type: "fixed", value: 0 },
+              event: nameToId[esData.start.eventSeries],
+            }
+          : esData.start.type === "startAfter"
+          ? {
+              type: "EventEnd",
+              distribution: { type: "fixed", value: 0 },
+              event: nameToId[esData.start.eventSeries],
+            }
+          : { type: "Distribution", distribution: esData.start, event: null },
+      duration: esData.duration,
       type: typeMap[esData.type.toLowerCase()] || esData.type,
       specifications: specs,
     };
@@ -156,12 +174,18 @@ function mapModelInvestmentTypesToYaml(modelInvestmentTypes) {
 
 // Helper: Map embedded investment objects back to YAML format
 function mapEmbeddedInvestmentsToYaml(modelInvestments) {
-  // Ensure investmentType is populated if it's an ObjectId reference
-  // This might require adjustment based on how investments are stored/retrieved
+  let mappedTaxStatus = inv.taxStatus;
+  if (inv.taxStatus === "Non Retirement") {
+    mappedTaxStatus = "non-retirement";
+  } else if (inv.taxStatus === "Pre Tax Retirement") {
+    mappedTaxStatus = "pre-tax";
+  } else if (inv.taxStatus === "After Tax Retirement") {
+    mappedTaxStatus = "after-tax";
+  }
   return modelInvestments.map((inv) => ({
     investmentType: inv.investmentType.name, // Assumes investmentType is populated or has name
     value: inv.value,
-    taxStatus: inv.taxStatus,
+    taxStatus: mappedTaxStatus,
     id: inv._id ? inv._id.toString() : inv.id, // Use _id if available (from DB), else use stored id
   }));
 }

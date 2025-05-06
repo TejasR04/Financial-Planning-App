@@ -13,6 +13,7 @@ import "./stylesheets/App.css";
 import Sidebar from "./components/Sidebar";
 import UpdateScenario from "./components/UpdateScenario";
 import GenerateReport from "./components/GenerateReport";
+import { UserProvider } from "./UserContext";
 
 const App = () => {
   const googleClientID = process.env.REACT_APP_GOOGLE_CLIENT_ID;
@@ -21,7 +22,8 @@ const App = () => {
   }
 
   return (
-    <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
+    <UserProvider>
+      <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
       <Router>
         <Sidebar />
         <div className="App">
@@ -42,7 +44,8 @@ const App = () => {
           </Routes>
         </div>
       </Router>
-    </GoogleOAuthProvider>
+      </GoogleOAuthProvider>
+    </UserProvider>
   );
 };
 

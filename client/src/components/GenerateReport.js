@@ -179,7 +179,7 @@ export default function GenerateReport() {
       try {
         const response = await axios.post(
           `http://localhost:8000/api/scenario/${id}/simulate`,
-          { numSimulations }
+          { numSimulations: 1 }
         );
         setSimulationCount(count => count+1);
         console.log("Simulation Results:", response.data);
@@ -741,7 +741,7 @@ export default function GenerateReport() {
       {activeSection === "charts" && simulationOutput && scenario && (
           <GenerateChart
             props={{
-              numSimulations: simulationOutput.length,
+              numSimulations: numSimulations,
               simulationOutput,
               financialGoal: scenario.financialGoal
             }}

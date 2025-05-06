@@ -803,7 +803,7 @@ async function step7_discretionary(scenario, output) {
 
     let withdrawalNeeded = Math.max(0, totalPaymentAmount - cashValue);
     let financialGoal = scenario.financialGoal;
-    let totalAssets = getTotalAssets(scenario);
+    let totalInvestments = getTotalAssets(scenario);
 
     // Pay what we can from cash
     scenario.cache.investments[cashInvestment._id].value = Math.max(0, cashValue - totalPaymentAmount);
@@ -825,8 +825,8 @@ async function step7_discretionary(scenario, output) {
         if (!invCache || invCache.value <= 0) continue;
 
         // if paying discretionary expense in full puts total asset below financial goal
-        if (totalAssets - currentAmount < financialGoal) {
-          let maxPayable = Math.max(0, totalAssets - financialGoal);
+        if (totalInvestments - currentAmount < financialGoal) {
+          let maxPayable = Math.max(0, totalInvestments - financialGoal);
           invCache.value -= maxPayable;
           remainingWithdrawal -= maxPayable;
           break;
@@ -1084,7 +1084,7 @@ async function simulateYear(scenario) {
   output = {
     year: scenario.cache.year,
     financialGoal: scenario.financialGoal,
-    totalAssets: 0,
+    totalInvestments: 0,
     totalIncome: 0, 
     totalExpenses: 0,
     totalDiscretionaryExpenses: 0,
@@ -1123,7 +1123,7 @@ async function simulateYear(scenario) {
   step9_rebalance(scenario, output);
 
   output.totalIncome = scenario.cache.currYearIncome || 0;
-  output.totalAssets = getTotalAssets(scenario) || 0;
+  output.totalInvestments = getTotalAssets(scenario) || 0;
   output.earlyWithdrawalTax = scenario.cache.currYearEarlyWithdrawals;
 
   console.log("step 10");

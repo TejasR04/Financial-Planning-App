@@ -36,7 +36,7 @@ const ScenarioDashboard = () => {
       // ===== VALUES FOR CHARTS =====
       const totalIncome = simulationOutput.reduce((sum, yearOutput) => sum + (yearOutput.currYearIncome || 0), 0);
       console.log("total income: ", totalIncome);
-      const totalInvestments = simulationOutput[simulationOutput.length-1].totalAssets
+      const totalInvestments = simulationOutput[simulationOutput.length-1].totalInvestments
       console.log("total investments: ", totalInvestments);
       const totalExpenses = simulationOutput.reduce((sum, yearOutput) => sum + Number((yearOutput.totalExpenses || 0)), 0);
       console.log("total expenses: ", totalExpenses);
@@ -55,7 +55,7 @@ const ScenarioDashboard = () => {
       // Log key metrics from the results
       simulationOutput.forEach((yearOutput) => {
         console.log(
-          `Year ${yearOutput.year}: Total Assets = ${formatNum(yearOutput.totalAssets)},
+          `Year ${yearOutput.year}: Total Assets = ${formatNum(yearOutput.totalInvestments)},
           Total Income = ${formatNum(yearOutput.totalIncome)}`
         );
         // You can add more detailed logging here if needed

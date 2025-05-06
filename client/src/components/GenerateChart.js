@@ -57,7 +57,7 @@ export default function GenerateChart( {props} ) {
     for (let run of runs) {
       for (let y of run) {
         totalCounts[y.year]++;
-        if (y.totalAssets >= financialGoal) {
+        if (y.totalInvestments >= financialGoal) {
           successCounts[y.year]++;
         }
       }

@@ -149,7 +149,7 @@ function eventSeriesInRange(scenario, eventseries) {
   return year >= start && year < start + duration;
 }
 
-function step1_preliminaries(scenario) {
+function step1_preliminaries(scenario, output) {
   // TODO: inflation adjusted tax brackets
   scenario.cache.inflationRate = getDistributionValue(
     scenario.inflationAssumption
@@ -263,7 +263,7 @@ function step2_income(scenario, output) {
   }
 }
 
-async function step3_rmd(scenario) {
+async function step3_rmd(scenario, output) {
   let currentYear = scenario.cache.year;
   if (!scenario.rmdStrategy) {
     return;
@@ -437,7 +437,7 @@ function step4_updateInvestments(scenario, output) {
   }
 }
 
-async function step5_roth_optimizer(scenario) {
+async function step5_roth_optimizer(scenario, output) {
   if (!scenario.rothConversionOpt) return;
   console.log("[RothOptimizer] --- step3_roth_optimizer START ---");
   console.log("[RothOptimizer] scenario.cache:", {
@@ -895,8 +895,8 @@ async function step7_discretionary(scenario, output) {
   }
 }
 
-function step8_investEvent(scenario) {
-  let eventseries = scenario.eventSeries.find(
+function step8_investEvent(scenario, output) {
+  let investEvent = scenario.eventSeries.find(
     (es) => es.type === "InvestEventSeries" && eventSeriesInRange(scenario, es)
   );
 
@@ -1041,7 +1041,7 @@ function step9_rebalance(scenario, output) {
   }
 }
 
-function step10_updatePrevious(scenario) {
+function step10_updatePrevious(scenario, output) {
   scenario.cache.prevYearIncome = scenario.cache.currYearIncome;
   scenario.cache.prevYearSS = scenario.cache.currYearSS;
   scenario.cache.prevYearGains = scenario.cache.currYearGains;
@@ -1058,23 +1058,21 @@ function step10_updatePrevious(scenario) {
 }
 
 async function simulateYear(scenario) {
-  console.log("called simulate year");
-  step1_preliminaries(scenario);
-
   output = {
     year: scenario.cache.year,
-    currYearSS: 0,
-    currYearIncome: 0,
-    currYearGains: 0,
+    financialGoal: scenario.financialGoal,
     totalAssets: 0,
   };
+
+  step1_preliminaries(scenario, output);
   
   console.log("step 2");
   step2_income(scenario, output);
 
   // function must await because of rmd data from DB
   console.log("step 3");
-  await step3_rmd(scenario);
+  await step3_rmd(scenario, output);
+  console.log(scenario.cache);
 
   console.log("step 4");
   step4_updateInvestments(scenario, output);
@@ -1082,33 +1080,27 @@ async function simulateYear(scenario) {
   console.log("After step4_updateInvestments, currYearIncome:", scenario.cache.currYearIncome);
 
   // function must await because of tax data from DB
-  await step5_roth_optimizer(scenario);
-  console.log("step 5"); 
-  console.log(scenario.cache);
+  console.log("step 5");
+  await step5_roth_optimizer(scenario, output);
 
+  console.log("step 6");;
   await step6_nondiscretionary(scenario, output);
-  console.log("step 6"); 
-  console.log(scenario.cache);
 
+  console.log("step 7");
   await step7_discretionary(scenario, output);
-  console.log("step 7"); 
-  console.log(scenario.cache);
 
-  step8_investEvent(scenario);
-  console.log("step 8"); 
-  console.log(scenario.cache);
+  console.log("step 8");
+  step8_investEvent(scenario, output);
 
   step9_rebalance(scenario, output);
   console.log("step 9"); 
   console.log(scenario.cache);
 
   output.currYearIncome = scenario.cache.currYearIncome || 0;
-  output.currYearSS = scenario.cache.currYearSS || 0;
-  output.currYearGains = scenario.cache.currYearGains || 0;
   output.totalAssets = getTotalAssets(scenario) || 0;
 
-  step10_updatePrevious(scenario);
-  console.log("step 10"); 
+  console.log("step 10");
+  step10_updatePrevious(scenario, output);
   console.log(scenario.cache);
 
   return output;

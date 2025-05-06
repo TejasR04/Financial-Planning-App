@@ -28,9 +28,8 @@ const ScenarioDashboard = () => {
     setSimulating(scenarioId); // Indicate simulation start
     console.log(`--- Starting Simulation for Scenario: ${scenarioId} ---`);
     try {
-      const response = await axios.post(
-        `http://localhost:8000/api/scenario/${scenarioId}/simulate`
-      );
+      const response = await axios.post(`http://localhost:8000/api/scenario/${scenarioId}/simulate`);
+      const simulationOutput = response.data;
       console.log(`--- Simulation Results for Scenario: ${scenarioId} ---`);
       console.log("Yearly Outputs:", response.data);
 

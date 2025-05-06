@@ -2,11 +2,16 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import "../stylesheets/Scenario.css";
+import { ObjectId } from "bson";
 
 import DistributionSelector, {
   createDistributionState,
+  validateDistributionState,
+  distributionStateToObject,
+  resetDistributionState,
 } from "./DistributionSelector";
 import CreateEventSeries from "./EventSeries";
+import CreateInvestmentType from "./InvestmentType";
 
 import yaml from "js-yaml";
 import YAML from "yaml";
@@ -124,6 +129,19 @@ export default function UpdateScenario() {
     value: "",
     taxStatus: "Non Tax Retirement",
   });
+
+  // investment type state
+  const [newInvestmentType, setNewInvestmentType] = useState({
+    name: "",
+    description: "",
+    expenseRatio: "",
+    taxability: "Taxable",
+    expectedAnnualIncome: { isFixed: true, value: {} },
+    expectedAnnualReturn: { isFixed: true, value: {} },
+  });
+
+  const itIncomeDistribution = createDistributionState();
+  const itReturnDistribution = createDistributionState();
 
   // eventseries state
   const [eventSeries, setEventSeries] = useState([]);
@@ -807,6 +825,7 @@ export default function UpdateScenario() {
         financialGoal: parseInt(financialGoal),
         residenceState: selectedState,
         investments: embeddedInvestmentsData,
+        investmentTypes: investmentTypes,
         spendingStrategy: spendingStrategy,
         withdrawalStrategy: withdrawalStrategy,
         rothConversionOpt: rothEnabled,
@@ -878,6 +897,8 @@ export default function UpdateScenario() {
         "Sending scenario data with event series:",
         scenarioData.eventSeries
       );
+
+      console.log("Investment types being sent to server:", investmentTypes);
 
       // Use PUT to update the scenario
       const response = await axios.put(
@@ -980,6 +1001,14 @@ export default function UpdateScenario() {
           onClick={() => changeSection("basic")}
         >
           Basic Info
+        </button>
+        <button
+          className={`button secondary ${
+            activeSection === "investmentTypes" ? "active" : ""
+          }`}
+          onClick={() => changeSection("investmentTypes")}
+        >
+          Investment Types
         </button>
         <button
           className={`button secondary ${
@@ -1196,6 +1225,20 @@ export default function UpdateScenario() {
           </div>
         )}
 
+        {/* INVESTMENT TYPES SECTION */}
+        {activeSection === "investmentTypes" && (
+          <CreateInvestmentType
+            props={{
+              newInvestmentType,
+              setNewInvestmentType,
+              itIncomeDistribution,
+              itReturnDistribution,
+              investmentTypes,
+              setInvestmentTypes,
+            }}
+          />
+        )}
+
         {/* INVESTMENTS SECTION */}
         {activeSection === "investments" && (
           <div>
@@ -1301,16 +1344,6 @@ export default function UpdateScenario() {
                   ))}
                 </div>
               )}
-            </div>
-
-            <div className="form-group">
-              <button
-                type="button"
-                onClick={() => window.open("/investmenttype", "_blank")}
-                className="button secondary"
-              >
-                Create New Investment Type
-              </button>
             </div>
           </div>
         )}

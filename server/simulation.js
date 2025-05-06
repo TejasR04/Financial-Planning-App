@@ -151,9 +151,8 @@ function eventSeriesInRange(scenario, eventseries) {
 
 function step1_preliminaries(scenario) {
   // TODO: inflation adjusted tax brackets
-  scenario.cache.inflationRate = getDistributionValue(
-    scenario.inflationAssumption
-  );
+  const inflationRate = getDistributionValue(scenario.inflationAssumption);
+  scenario.cache.inflationRate = inflationRate > 1 ? inflationRate / 100 : inflationRate;
   console.log("inflation rate: ", scenario.cache.inflationRate)
   // initiate values that are sampled yearly
   for (eventseries of scenario.eventSeries) {
@@ -415,9 +414,8 @@ function step4_updateInvestments(scenario, output) {
     if (investmentType.expectedAnnualReturn.metric === "fixed") {
       investmentCache.value += investmentTypeCache.expectedAnnualReturn;
     } else {
-      investmentCache.value *= investmentTypeCache.expectedAnnualReturn / 100;
       investmentCache.value += investmentCache.value *
-        investmentTypeCache.expectedAnnualReturn;
+        (investmentTypeCache.expectedAnnualReturn / 100);
     }
     console.log("investmentcache: ", investmentCache.value);
     // c add income to value
@@ -588,7 +586,7 @@ async function step6_nondiscretionary(scenario, output) {
       capitalGainsBrackets = fedTaxDoc.capital_gains.single;
     }
 
-    const inflationRate = scenario.cache.inflationRate / 100;
+    const inflationRate = scenario.cache.inflationRate;
     const adjustedBrackets = capitalGainsBrackets.map(bracket => ({
       ...bracket,
       min_income: bracket.min_income * (1+inflationRate),
@@ -766,7 +764,7 @@ async function step7_discretionary(scenario, output) {
       capitalGainsBrackets = fedTaxDoc.capital_gains.single;
     }
 
-    const inflationRate = scenario.cache.inflationRate / 100;
+    const inflationRate = scenario.cache.inflationRate;
     const adjustedBrackets = capitalGainsBrackets.map(bracket => ({
       ...bracket,
       min_income: bracket.min_income * (1+inflationRate),
@@ -935,7 +933,7 @@ function step8_investEvent(scenario) {
   }
 
   let allocations = strategy.map((invId, i) => {
-    return percentages[i] * investCash;
+    return (percentages[i] / 100) * investCash;
   });
   console.log("percentages: ", percentages);
   console.log("allocations: ", allocations);
@@ -1012,7 +1010,7 @@ function step9_rebalance(scenario, output) {
     if (!eventSeriesInRange(scenario, eventseries)) continue;
     const spec = eventseries.specifications;
     const isGlidePath = spec.isGlidePath;
-    const strategy = spec.strategy; // array of investment _ids
+    const strategy = spec.strategy || [];
     let allocations = [];
     if (!isGlidePath) {
       allocations = spec.fixedPercentages;
@@ -1025,53 +1023,68 @@ function step9_rebalance(scenario, output) {
         return startPct + (endPct - startPct) * t;
       });
     }
+    console.log("Rebalance allocations:", allocations);
     let totalValue = 0;
     let currentValues = [];
+    let investments = [];
     for (let i = 0; i < strategy.length; i++) {
-      const invId = strategy[i];
-      if (!scenario.cache.investments[invId]) {
-        console.warn(
-          `[Rebalance] Investment ${invId} not found in cache for strategy.`
-        );
+      const inv = scenario.investments.find(x => x.id === strategy[i]);
+      if (!inv) {
+        console.warn('[Rebalance] Investment not found:', strategy[i]);
+        currentValues[i] = 0;
+        investments[i] = null;
+        continue;
+      }
+      investments[i] = inv;
+      const invCache = scenario.cache.investments[inv._id];
+      if (!invCache) {
+        console.warn('[Rebalance] Investment cache not found:', inv._id);
         currentValues[i] = 0;
         continue;
       }
-      const invCache = scenario.cache.investments[invId];
       currentValues[i] = invCache.value;
-      totalValue += invCache.value;
+      totalValue += currentValues[i];
+      console.log(`Investment ${inv._id} current value: $${currentValues[i].toFixed(2)}`);
     }
     if (totalValue <= 0) {
+      console.warn('[Rebalance] Total value is zero or negative, skipping rebalance.');
       continue;
     }
 
     let targetValues = allocations.map((pct) => totalValue * (pct / 100));
     // process the sales
     for (let i = 0; i < strategy.length; i++) {
-      const invId = strategy[i];
-      const inv = scenario.investments.find((x) => x._id.toString() === (invId.toString()));
-      if (!inv || !scenario.cache.investments[invId]) {
-        continue;
-      }
-      const invCache = scenario.cache.investments[invId];
+      const inv = investments[i];
+      if (!inv) continue;
+      const invCache = scenario.cache.investments[inv._id];
+      if (!invCache) continue;
       if (currentValues[i] > targetValues[i]) {
         const sellAmount = currentValues[i] - targetValues[i];
-        invCache.value -= sellAmount;
         if (inv.taxStatus === "Non Retirement") {
-          output.currYearGains = (output.currYearGains || 0) + sellAmount;
-          scenario.cache.currYearGains += gain;
+          if (!invCache.purchasePrice) {
+            invCache.purchasePrice = invCache.previousValue;
+          }
+          const fraction = sellAmount / invCache.value;
+          const costBasis = fraction * invCache.purchasePrice;
+          const gain = Math.max(0, sellAmount - costBasis); // to make sure gain isn't negative
+          output.currYearGains = (output.currYearGains || 0) + gain;
+          scenario.cache.currYearGains = (scenario.cache.currYearGains || 0) + gain;
+          invCache.purchasePrice = (1 - fraction) * invCache.purchasePrice;
         }
+        invCache.value -= sellAmount;
+        console.log(`Sold $${sellAmount.toFixed(2)} of investment ${inv._id}`);
       }
     }
     // process the purchases
     for (let i = 0; i < strategy.length; i++) {
-      const invId = strategy[i];
-      if (!scenario.cache.investments[invId]) {
-        continue;
-      }
-      const invCache = scenario.cache.investments[invId];
+      const inv = investments[i];
+      if (!inv) continue;
+      const invCache = scenario.cache.investments[inv._id];
+      if (!invCache) continue;
       if (currentValues[i] < targetValues[i]) {
         const buyAmount = targetValues[i] - currentValues[i];
         invCache.value += buyAmount;
+        console.log(`Purchased $${buyAmount.toFixed(2)} of investment ${inv._id}`);
       }
     }
   }
@@ -1128,17 +1141,16 @@ async function simulateYear(scenario) {
   console.log("step 8");
   step8_investEvent(scenario);
 
+  console.log("step 9");
   step9_rebalance(scenario, output);
-  console.log("step 9"); 
-  console.log(scenario.cache);
 
   output.currYearIncome = scenario.cache.currYearIncome || 0;
   output.currYearSS = scenario.cache.currYearSS || 0;
   output.currYearGains = scenario.cache.currYearGains || 0;
   output.totalAssets = getTotalAssets(scenario) || 0;
 
+  console.log("step 10");
   step10_updatePrevious(scenario);
-  console.log("step 10"); 
   console.log(scenario.cache);
 
   return output;

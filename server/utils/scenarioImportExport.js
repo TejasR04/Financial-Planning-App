@@ -11,7 +11,16 @@ const InvestmentType = mongoose.model("InvestmentType", InvestmentTypeSchema);
 // Helper: Find or create InvestmentType by name
 async function findOrCreateInvestmentType(data) {
   let doc = await InvestmentType.findOne({ name: data.name });
-  if (!doc) doc = await InvestmentType.create(data);
+  if (!doc) {
+    doc = await InvestmentType.create(data);
+  } else {
+    doc.description = data.description;
+    doc.expenseRatio = data.expenseRatio;
+    doc.expectedAnnualIncome = data.expectedAnnualIncome;
+    doc.expectedAnnualReturn = data.expectedAnnualReturn;
+    doc.taxability = data.taxability;
+    await doc.save();
+  }
   return doc;
 }
 
@@ -19,17 +28,43 @@ async function findOrCreateInvestmentType(data) {
 async function mapYamlInvestmentTypesToModel(yamlInvestmentTypes) {
   const investmentTypesMap = {};
   for (const it of yamlInvestmentTypes) {
+    const incomeMetric = it.incomeAmtOrPct === "amount" ? "fixed" : it.incomeAmtOrPct;
+    let incomeDistribution = { ...it.incomeDistribution };
+    const returnMetric = it.returnAmtOrPct === "amount" ? "fixed" : it.returnAmtOrPct;
+    let returnDistribution = { ...it.returnDistribution };
+    if (incomeMetric === "percent") {
+      if (incomeDistribution.type === "fixed") {
+        incomeDistribution.value = incomeDistribution.value * 100;
+      } else if (incomeDistribution.type === "normal") {
+        incomeDistribution.mean = incomeDistribution.mean * 100;
+        incomeDistribution.stdev = incomeDistribution.stdev * 100;
+      } else if (incomeDistribution.type === "uniform") {
+        incomeDistribution.lower = incomeDistribution.lower * 100;
+        incomeDistribution.upper = incomeDistribution.upper * 100;
+      }
+    }
+    if (returnMetric === "percent") {
+      if (returnDistribution.type === "fixed") {
+        returnDistribution.value = returnDistribution.value * 100;
+      } else if (returnDistribution.type === "normal") {
+        returnDistribution.mean = returnDistribution.mean * 100;
+        returnDistribution.stdev = returnDistribution.stdev * 100;
+      } else if (returnDistribution.type === "uniform") {
+        returnDistribution.lower = returnDistribution.lower * 100;
+        returnDistribution.upper = returnDistribution.upper * 100;
+      }
+    }
     const doc = await findOrCreateInvestmentType({
       name: it.name,
       description: it.description,
-      expenseRatio: it.expenseRatio,
+      expenseRatio: it.expenseRatio * 100,
       expectedAnnualIncome: {
-        value: it.incomeDistribution,
-        metric: it.incomeAmtOrPct === "amount" ? "fixed" : it.incomeAmtOrPct,
+        value: incomeDistribution,
+        metric: incomeMetric,
       },
       expectedAnnualReturn: {
-        value: it.returnDistribution,
-        metric: it.returnAmtOrPct === "amount" ? "fixed" : it.returnAmtOrPct,
+        value: returnDistribution,
+        metric: returnMetric,
       },
       taxability: it.taxability,
     });
@@ -90,33 +125,31 @@ function mapYamlEventSeriesToEmbedded(yamlEventSeries) {
     let specs = {};
     switch (esData.type.toLowerCase()) {
       case "income":
-        specs = {
-          initialAmount: esData.initialAmount,
-          expectedChange: {
-            type:
-              esData.changeAmtOrPct === "amount"
-                ? "fixed"
-                : esData.changeAmtOrPct,
-            value: esData.changeDistribution,
-          },
-          inflationAdjusted: esData.inflationAdjusted,
-          userPercent: esData.userFraction,
-          isSocialSecurity: esData.socialSecurity,
-        };
-        break;
       case "expense":
+        let changeDistribution = { ...esData.changeDistribution };
+        const changeType = esData.changeAmtOrPct === "amount" ? "fixed" : esData.changeAmtOrPct;
+        if (changeType === "percent") {
+          if (changeDistribution.type === "fixed") {
+            changeDistribution.value = changeDistribution.value * 100;
+          } else if (changeDistribution.type === "normal") {
+            changeDistribution.mean = changeDistribution.mean * 100;
+            changeDistribution.stdev = changeDistribution.stdev * 100;
+          } else if (changeDistribution.type === "uniform") {
+            changeDistribution.lower = changeDistribution.lower * 100;
+            changeDistribution.upper = changeDistribution.upper * 100;
+          }
+        }
         specs = {
           initialAmount: esData.initialAmount,
           expectedChange: {
-            type:
-              esData.changeAmtOrPct === "amount"
-                ? "fixed"
-                : esData.changeAmtOrPct,
-            value: esData.changeDistribution,
+            type: changeType,
+            value: changeDistribution,
           },
           inflationAdjusted: esData.inflationAdjusted,
-          userPercent: esData.userFraction,
-          isDiscretionary: esData.discretionary,
+          userPercent: esData.userFraction * 100,
+          ...(esData.type.toLowerCase() === "income" 
+            ? { isSocialSecurity: esData.socialSecurity } 
+            : { isDiscretionary: esData.discretionary }),
         };
         break;
       case "invest":
@@ -128,15 +161,16 @@ function mapYamlEventSeriesToEmbedded(yamlEventSeries) {
           Object.entries(esData.assetAllocation).forEach(([key, value]) => {
             investStrategy.push(key);
             if (!esData.glidePath) {
-              fixedPercentages.push(value);
+              fixedPercentages.push(value * 100);
             } else {
-              glidePathStart.push(value);
+              glidePathStart.push(value * 100);
             }
           });
         }
         if (esData.glidePath && esData.assetAllocation2) {
-          investStrategy.forEach(key => {
-            glidePathEnd.push(esData.assetAllocation2[key] || 0);
+          investStrategy.forEach((key) => {
+            const value = esData.assetAllocation2[key] || 0;
+            glidePathEnd.push(value * 100);
           });
         }
         specs = {
@@ -154,7 +188,7 @@ function mapYamlEventSeriesToEmbedded(yamlEventSeries) {
         if (esData.assetAllocation) {
           Object.entries(esData.assetAllocation).forEach(([key, value]) => {
             rebalanceStrategy.push(key);
-            rebalancePercentages.push(value);
+            rebalancePercentages.push(value * 100);
           });
         }
         specs = {
@@ -188,6 +222,24 @@ function mapYamlEventSeriesToEmbedded(yamlEventSeries) {
       specifications: specs,
     };
   });
+}
+
+function newFunction(esData) {
+  let changeDistribution = { ...esData.changeDistribution };
+  const changeType = esData.changeAmtOrPct === "amount" ? "fixed" : esData.changeAmtOrPct;
+
+  // If change type is percent, convert the distribution values
+  if (changeType === "percent") {
+    if (changeDistribution.type === "fixed") {
+      changeDistribution.value = changeDistribution.value * 100;
+    } else if (changeDistribution.type === "normal") {
+      changeDistribution.mean = changeDistribution.mean * 100;
+      changeDistribution.stdev = changeDistribution.stdev * 100;
+    } else if (changeDistribution.type === "uniform") {
+      changeDistribution.lower = changeDistribution.lower * 100;
+      changeDistribution.upper = changeDistribution.upper * 100;
+    }
+  }
 }
 
 // Helper: Map Mongoose InvestmentType documents back to YAML format
@@ -282,6 +334,19 @@ exports.importScenario = async (req, res) => {
     const rmdStrategy = obj.RMDStrategy || [];
     const rothConversionStrategy = obj.RothConversionStrategy || [];
 
+    let inflationAssumption = null;
+    if (obj.inflationAssumption) {
+      inflationAssumption = { ...obj.inflationAssumption };
+      if (inflationAssumption.type === "fixed") {
+        inflationAssumption.value = inflationAssumption.value * 100;
+      } else if (inflationAssumption.type === "normal") {
+        inflationAssumption.mean = inflationAssumption.mean * 100;
+        inflationAssumption.stdev = inflationAssumption.stdev * 100;
+      } else if (inflationAssumption.type === "uniform") {
+        inflationAssumption.lower = inflationAssumption.lower * 100;
+        inflationAssumption.upper = inflationAssumption.upper * 100;
+      }
+    }
     // Build scenario
     const scenario = new Scenario({
       name: obj.name,
@@ -308,7 +373,7 @@ exports.importScenario = async (req, res) => {
         ? obj.RothConversionEnd - birthYear
         : undefined,
       rothConversionStrategy,
-      inflationAssumption: obj.inflationAssumption,
+      inflationAssumption: inflationAssumption,
       afterTaxContributionLimit: obj.afterTaxContributionLimit,
     });
 

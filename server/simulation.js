@@ -661,21 +661,19 @@ async function step6_nondiscretionary(scenario, output) {
 
       if (inv.taxStatus === "Non Retirement") {
         const gain = withdrawAmount - fraction * invCache.purchasePrice;
-        output.currYearGains += gain;
         scenario.cache.currYearGains += gain;
         invCache.purchasePrice = (1 - fraction) * invCache.purchasePrice;
       }
 
       // if this is a pretax retirement account, it counts as income
       if (inv.taxStatus === "Pre Tax Retirement") {
-        output.currYearIncome += withdrawAmount;
+        scenario.cache.currYearIncome += withdrawAmount;
       }
 
       // early withdrawal penalties
       const currentAge = year - scenario.birthYear;
       if ((inv.taxStatus === "Pre Tax Retirement" || inv.taxStatus === "After Tax Retirement") && currentAge < 59.5) {
         scenario.cache.currYearEarlyWithdrawals = (scenario.cache.currYearEarlyWithdrawals || 0) + withdrawAmount;
-        output.earlyWithdrawalTax += scenario.cache.currYearEarlyWithdrawals;
       }
 
       invCache.value -= withdrawAmount;
@@ -844,21 +842,19 @@ async function step7_discretionary(scenario, output) {
 
         if (inv.taxStatus === "Non Retirement") {
           const gain = withdrawAmount - fraction * invCache.purchasePrice;
-          output.currYearGains += gain;
           scenario.cache.currYearGains += gain;
           invCache.purchasePrice = (1 - fraction) * invCache.purchasePrice;
         }
 
         // if this is a pretax retirement account, it counts as income
         if (inv.taxStatus === "Pre Tax Retirement") {
-          output.currYearIncome += withdrawAmount;
+          scenario.cache.currYearIncome += withdrawAmount;
         }
 
         // early withdrawal penalties
         const currentAge = year - scenario.birthYear;
         if ((inv.taxStatus === "Pre Tax Retirement" || inv.taxStatus === "After Tax Retirement") && currentAge < 59.5) {
           scenario.cache.currYearEarlyWithdrawals = (scenario.cache.currYearEarlyWithdrawals || 0) + withdrawAmount;
-          output.earlyWithdrawalTax += scenario.cache.currYearEarlyWithdrawals;
         }
 
         invCache.value -= withdrawAmount;
@@ -1046,7 +1042,6 @@ function step9_rebalance(scenario, output) {
           const fraction = sellAmount / invCache.value;
           const costBasis = fraction * invCache.purchasePrice;
           const gain = Math.max(0, sellAmount - costBasis); // to make sure gain isn't negative
-          output.currYearGains = (output.currYearGains || 0) + gain;
           scenario.cache.currYearGains = (scenario.cache.currYearGains || 0) + gain;
           invCache.purchasePrice = (1 - fraction) * invCache.purchasePrice;
         }
@@ -1127,8 +1122,9 @@ async function simulateYear(scenario) {
   console.log("step 9");
   step9_rebalance(scenario, output);
 
-  output.currYearIncome = scenario.cache.currYearIncome || 0;
+  output.totalIncome = scenario.cache.currYearIncome || 0;
   output.totalAssets = getTotalAssets(scenario) || 0;
+  output.earlyWithdrawalTax = scenario.cache.currYearEarlyWithdrawals;
 
   console.log("step 10");
   step10_updatePrevious(scenario, output);

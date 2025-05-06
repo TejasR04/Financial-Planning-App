@@ -117,6 +117,12 @@ const ScenarioDashboard = () => {
                   ? "Simulating..."
                   : "Run Simulation"}
               </button>
+              <button
+                onClick={() => navigate(`/report/${scenario._id}`)}
+                className="button action" // Changed class for styling
+              >
+                Generate Report
+              </button>
             </div>
           ))}
         </div>

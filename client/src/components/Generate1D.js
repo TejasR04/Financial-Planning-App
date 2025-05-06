@@ -1,0 +1,93 @@
+import React, {useState} from "react";
+import "../stylesheets/Chart.css";
+
+export default function Generate1D( {props} ) {
+  const [activeSection, setActiveSection] = useState("selectChartType");
+  const [selectedCharts, setSelectedCharts] = useState({
+    successVsTime: false,
+    investmentsVsTime: false,
+    successVsParam: false,
+    investmentsVsParam: false,
+  });
+  const simulationOutput = props.simulationOutput;
+  const numSimulations = props.numSimulations;
+  const simulationParams = props.minParameters;
+
+  const handleSelectedCharts = (event) => {
+    const { name, value, type, checked } = event.target;
+    setSelectedCharts(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value
+    }));
+  };
+  
+  const handleGenerateSelectedCharts = () => {
+    console.log("Generating selected charts:", selectedCharts);
+    setActiveSection("showCharts");
+  };
+
+  return (
+    <div>
+      {activeSection === "selectChartType" && (
+        <div className="form-container">
+          <h2>Select Charts to Generate</h2>
+          <p>Total Simulations Run: {numSimulations}</p>
+          <div className="chart-section">
+          <h3>Multi-Line Chart</h3>
+          <label className="chart-checkbox-label">
+            <input 
+              type="checkbox" 
+              name="successVsTime" 
+              checked={selectedCharts.successVsTime} 
+              onChange={handleSelectedCharts} 
+            />
+            Probability of Success Over Time
+          </label>
+          <label className="chart-checkbox-label">
+            <input 
+              type="checkbox" 
+              name="investmentsVsTime" 
+              checked={selectedCharts.investmentsVsTime} 
+              onChange={handleSelectedCharts} 
+            />
+            Investments Over Time
+          </label>
+        </div>
+
+        <div className="chart-section">
+          <h3>Line Chart</h3>
+          <label className="chart-checkbox-label">
+            <input 
+              type="checkbox" 
+              name="successVsParam" 
+              checked={selectedCharts.successVsParam} 
+              onChange={handleSelectedCharts}
+              disabled={Object.keys(simulationParams)[0] === "rothConversionOpt"}
+            />
+            Probability of Success vs. Parameter
+          </label>
+          <label className="chart-checkbox-label">
+            <input 
+              type="checkbox" 
+              name="investmentsVsParam" 
+              checked={selectedCharts.investmentsVsParam} 
+              onChange={handleSelectedCharts}
+              disabled={Object.keys(simulationParams)[0] === "rothConversionOpt"}
+            />
+            Investments vs. Parameter
+          </label>
+        </div>
+
+        <button 
+          type="button" 
+          onClick={handleGenerateSelectedCharts} 
+          className="button primary submit"
+          disabled={Object.values(selectedCharts).every(v => !v)} 
+        >
+          Generate Selected Charts
+        </button>
+        </div>
+      )}
+    </div>
+  );
+}

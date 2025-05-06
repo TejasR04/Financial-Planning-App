@@ -1014,15 +1014,7 @@ export default function CreateScenario() {
               )}
             </div>
 
-            <div className="form-group">
-              <button
-                type="button"
-                onClick={() => window.open("/investmenttype", "_blank")}
-                className="button secondary"
-              >
-                Create New Investment Type
-              </button>
-            </div>
+            
           </div>
         )}
 

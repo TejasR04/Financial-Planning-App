@@ -1,0 +1,164 @@
+import React, {useState} from "react";
+import "../stylesheets/Chart.css";
+
+export default function GenerateChart( {props} ) {
+  const [activeSection, setActiveSection] = useState("selectChartType");
+  const [selectedCharts, setSelectedCharts] = useState({
+    successLine: false,
+    investmentsShaded: false,
+    incomeShaded: false,
+    expensesShaded: false,
+    earlyWithdrawalsTaxShaded: false,
+    discretionaryExpensesShaded: false,
+    investmentsStacked: 'none',
+    incomeStacked: 'none',
+    expensesStacked: 'none',
+  });
+  const numSimulations = props.numSimulations;
+  const simulationOutput = props.simulationOutput;
+
+  const handleSelectedCharts = (event) => {
+    const { name, value, type, checked } = event.target;
+    setSelectedCharts(prev => ({
+      ...prev,
+      [name]: type === 'checkbox' ? checked : value
+    }));
+  };
+  
+  const handleGenerateSelectedCharts = () => {
+    console.log("Generating selected charts:", selectedCharts);
+    setActiveSection("showCharts");
+  };
+
+  return (
+    <div>
+      {activeSection === "selectChartType" && (
+        <div className="form-container">
+          <h2>Select Charts to Generate</h2>
+          <p>Total Simulations Run: {numSimulations}</p>
+          <div className="chart-section">
+          <h3>Line Chart</h3>
+          <label className="chart-checkbox-label">
+            <input 
+              type="checkbox" 
+              name="successLine" 
+              checked={selectedCharts.successLine} 
+              onChange={handleSelectedCharts} 
+            />
+            Probability of Success Over Time
+          </label>
+        </div>
+
+        <div className="chart-section">
+          <h3>Shaded Line Chart</h3>
+          <label className="chart-checkbox-label">
+            <input 
+              type="checkbox" 
+              name="investmentsShaded" 
+              checked={selectedCharts.investmentsShaded} 
+              onChange={handleSelectedCharts} 
+            />
+            Total Investments Over Time
+          </label>
+          <label className="chart-checkbox-label">
+            <input 
+              type="checkbox" 
+              name="incomeShaded" 
+              checked={selectedCharts.incomeShaded} 
+              onChange={handleSelectedCharts} 
+            />
+            Total Income Over Time
+          </label>
+          <label className="chart-checkbox-label">
+            <input 
+              type="checkbox" 
+              name="expensesShaded" 
+              checked={selectedCharts.expensesShaded} 
+              onChange={handleSelectedCharts} 
+            />
+            Total Expenses Over Time (including taxes)
+          </label>
+          <label className="chart-checkbox-label">
+            <input 
+              type="checkbox" 
+              name="earlyWithdrawalsTaxShaded" 
+              checked={selectedCharts.earlyWithdrawalsTaxShaded} 
+              onChange={handleSelectedCharts} 
+            />
+            Early Withdrawals Tax Over Time
+          </label>
+          <label className="chart-checkbox-label">
+            <input 
+              type="checkbox" 
+              name="discretionaryExpensesShaded" 
+              checked={selectedCharts.discretionaryExpensesShaded} 
+              onChange={handleSelectedCharts} 
+            />
+            Percentage of Discretionary Expenses Incurred Over Time
+          </label>
+        </div>
+        <div className="chart-section">
+          <h3>Stacked Bar Chart</h3>
+          <div className="form-group"> 
+            <label htmlFor="investmentsStackedSelect" className="form-label">
+              Breakdown of Investments
+            </label>
+            <select 
+              id="investmentsStackedSelect"
+              name="investmentsStacked"
+              value={selectedCharts.investmentsStacked}
+              onChange={handleSelectedCharts}
+              className="input-field chart-select"
+            >
+              <option value="none">Don't Generate</option>
+              <option value="mean">Generate using Mean</option>
+              <option value="median">Generate using Median</option>
+            </select>
+          </div>
+          <div className="form-group"> 
+            <label htmlFor="incomeStackedSelect" className="form-label">
+              Breakdown of Income by Series
+            </label>
+            <select 
+              id="incomeStackedSelect"
+              name="incomeStacked"
+              value={selectedCharts.incomeStacked}
+              onChange={handleSelectedCharts}
+              className="input-field chart-select"
+            >
+              <option value="none">Don't Generate</option>
+              <option value="mean">Generate using Mean</option>
+              <option value="median">Generate using Median</option>
+            </select>
+          </div>
+          <div className="form-group"> 
+            <label htmlFor="expensesStackedSelect" className="form-label">
+              Breakdown of Expenses by Series
+            </label>
+            <select 
+              id="expensesStackedSelect"
+              name="expensesStacked"
+              value={selectedCharts.expensesStacked}
+              onChange={handleSelectedCharts}
+              className="input-field chart-select"
+            >
+              <option value="none">Don't Generate</option>
+              <option value="mean">Generate using Mean</option>
+              <option value="median">Generate using Median</option>
+            </select>
+          </div>
+        </div>
+
+        <button 
+          type="button" 
+          onClick={handleGenerateSelectedCharts} 
+          className="button primary submit"
+          disabled={Object.values(selectedCharts).every(v => {v===false || v==='none'})} 
+        >
+          Generate Selected Charts
+        </button>
+        </div>
+      )}
+    </div>
+  );
+}

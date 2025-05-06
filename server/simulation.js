@@ -47,6 +47,7 @@ async function initiateSimulation(scenarioId) {
     eventSeries: {},
     investments: {},
     investmentTypes: {},
+    taxData: await loadTaxData(),
   };
 
   for (const eventseries of scenario.eventSeries) {
@@ -149,12 +150,11 @@ function eventSeriesInRange(scenario, eventseries) {
   return year >= start && year < start + duration;
 }
 
-function step1_preliminaries(scenario) {
-  // TODO: inflation adjusted tax brackets
+async function step1_preliminaries(scenario) {
   const inflationRate = getDistributionValue(scenario.inflationAssumption);
   scenario.cache.inflationRate = inflationRate > 1 ? inflationRate / 100 : inflationRate;
   console.log("inflation rate: ", scenario.cache.inflationRate)
-  // initiate values that are sampled yearly
+  await updateTaxDataForYear(scenario);
   for (eventseries of scenario.eventSeries) {
     if (
       eventseries.type === "IncomeEventSeries" ||
@@ -186,6 +186,112 @@ function step1_preliminaries(scenario) {
     scenario.cache.afterTaxContributionLimit *
     (1 + scenario.cache.inflationRate);
   console.log("after tax contribution limit: ", scenario.cache.afterTaxContributionLimit);
+}
+
+async function loadTaxData() {
+  const baseTaxData = await FederalTax.findOne({ year: 2024 });
+  if (!baseTaxData) {
+    console.error("Base tax data for 2024 not found in database");
+    return null;
+  }
+  return baseTaxData;
+}
+
+function adjustTaxDataForInflation(taxData, inflationRate) {
+  if (!taxData) return null;
+  const updatedTaxData = JSON.parse(JSON.stringify(taxData));
+  updatedTaxData.year = taxData.year + 1;
+  if (updatedTaxData.income_tax_rates) {
+    if (updatedTaxData.income_tax_rates.single) {
+      updatedTaxData.income_tax_rates.single.forEach((bracket) => {
+        bracket.min_income = Math.round(
+          bracket.min_income * (1 + inflationRate)
+        );
+        if (bracket.max_income) {
+          bracket.max_income = Math.round(
+            bracket.max_income * (1 + inflationRate)
+          );
+        }
+      });
+    }
+    if (updatedTaxData.income_tax_rates.married_filing_jointly) {
+      updatedTaxData.income_tax_rates.married_filing_jointly.forEach(
+        (bracket) => {
+          bracket.min_income = Math.round(
+            bracket.min_income * (1 + inflationRate)
+          );
+          if (bracket.max_income) {
+            bracket.max_income = Math.round(
+              bracket.max_income * (1 + inflationRate)
+            );
+          }
+        }
+      );
+    }
+  }
+  if (updatedTaxData.standard_deductions) {
+    if (updatedTaxData.standard_deductions.single) {
+      updatedTaxData.standard_deductions.single = Math.round(
+        updatedTaxData.standard_deductions.single * (1 + inflationRate)
+      );
+    }
+    if (updatedTaxData.standard_deductions.married_filing_jointly) {
+      updatedTaxData.standard_deductions.married_filing_jointly = Math.round(
+        updatedTaxData.standard_deductions.married_filing_jointly *
+          (1 + inflationRate)
+      );
+    }
+  }
+  if (updatedTaxData.capital_gains) {
+    if (updatedTaxData.capital_gains.single) {
+      updatedTaxData.capital_gains.single.forEach((bracket) => {
+        bracket.min_income = Math.round(
+          bracket.min_income * (1 + inflationRate)
+        );
+        if (bracket.max_income) {
+          bracket.max_income = Math.round(
+            bracket.max_income * (1 + inflationRate)
+          );
+        }
+      });
+    }
+    if (updatedTaxData.capital_gains.married_filing_jointly) {
+      updatedTaxData.capital_gains.married_filing_jointly.forEach((bracket) => {
+        bracket.min_income = Math.round(
+          bracket.min_income * (1 + inflationRate)
+        );
+        if (bracket.max_income) {
+          bracket.max_income = Math.round(
+            bracket.max_income * (1 + inflationRate)
+          );
+        }
+      });
+    }
+  }
+  return updatedTaxData;
+}
+
+async function updateTaxDataForYear(scenario) {
+  const currentYear = scenario.cache.year;
+  const prevYear = currentYear - 1;
+  if (prevYear <= 2024) {
+    if (!scenario.cache.taxData || scenario.cache.taxData.year !== 2024) {
+      console.log("Loading 2024 tax data from database");
+      scenario.cache.taxData = await loadTaxData();
+    }
+    return;
+  }
+  if (scenario.cache.taxData && scenario.cache.taxData.year === prevYear) {
+    return; 
+  }
+  let taxData = await loadTaxData();
+  let currentTaxYear = 2024;
+  while (currentTaxYear < prevYear) {
+    taxData = adjustTaxDataForInflation(taxData, scenario.cache.inflationRate);
+    currentTaxYear++;
+    console.log(`Calculated tax data for year ${currentTaxYear}`);
+  }
+  scenario.cache.taxData = taxData;
 }
 
 function getCashInvestment(scenario) {
@@ -440,6 +546,11 @@ function step4_updateInvestments(scenario, output) {
 
 async function step5_roth_optimizer(scenario) {
   if (!scenario.rothConversionOpt) return;
+  const currentAge = scenario.cache.year - scenario.birthYear;
+  if (currentAge < scenario.rothStartAge || currentAge > scenario.rothEndAge) {
+    console.log("[RothOptimizer] Not in Roth conversion age range.");
+    return;
+  }
   console.log("[RothOptimizer] --- step5_roth_optimizer START ---");
   console.log("[RothOptimizer] scenario.cache:", {
     currYearIncome: scenario.cache.currYearIncome,
@@ -454,9 +565,7 @@ async function step5_roth_optimizer(scenario) {
     curYearFedTaxableIncome
   );
   const year = scenario.cache.year;
-  console.log("[RothOptimizer] year:", year);
-  const fedTaxDoc = await FederalTax.findOne({ year: year - 1 });
-  console.log("[RothOptimizer] Fetched federal tax doc:", fedTaxDoc);
+  const fedTaxDoc = scenario.cache.taxData
   if (!fedTaxDoc || !fedTaxDoc.income_tax_rates) {
     console.log(
       "[RothOptimizer] No federal tax doc or income_tax_rate found for year",
@@ -540,7 +649,7 @@ async function step6_nondiscretionary(scenario, output) {
   const year = scenario.cache.year;
 
   // fed taxes
-  const fedTaxDoc = await FederalTax.findOne({ year: year - 1 });
+  const fedTaxDoc = scenario.cache.taxData;
   if (!fedTaxDoc || !fedTaxDoc.income_tax_rates) {
     console.log("[Nondiscretionary] No federal tax doc found for year", year - 1);
     return;
@@ -718,7 +827,7 @@ async function step7_discretionary(scenario, output) {
   const year = scenario.cache.year;
 
   // fed taxes
-  const fedTaxDoc = await FederalTax.findOne({ year: year - 1 });
+  const fedTaxDoc = scenario.cache.taxData;
   if (!fedTaxDoc || !fedTaxDoc.income_tax_rates) {
     console.log("[Nondiscretionary] No federal tax doc found for year", year - 1);
     return;
@@ -1108,7 +1217,7 @@ function step10_updatePrevious(scenario) {
 
 async function simulateYear(scenario) {
   console.log("called simulate year");
-  step1_preliminaries(scenario);
+  await step1_preliminaries(scenario);
 
   output = {
     year: scenario.cache.year,

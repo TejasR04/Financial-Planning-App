@@ -157,7 +157,7 @@ function eventSeriesInRange(scenario, eventseries) {
   return year >= start && year < start + duration;
 }
 
-function step1_preliminaries(scenario) {
+function step1_preliminaries(scenario, output) {
   // TODO: inflation adjusted tax brackets
   const inflationRate = getDistributionValue(scenario.inflationAssumption);
   scenario.cache.inflationRate = inflationRate > 1 ? inflationRate / 100 : inflationRate;
@@ -247,7 +247,7 @@ function step2_income(scenario, output) {
   }
 }
 
-async function step3_rmd(scenario) {
+async function step3_rmd(scenario, output) {
   let currentYear = scenario.cache.year;
   if (!scenario.rmdStrategy) {
     console.log("No RMD strategy defined");
@@ -416,7 +416,7 @@ function step4_updateInvestments(scenario, output) {
   }
 }
 
-async function step5_roth_optimizer(scenario) {
+async function step5_roth_optimizer(scenario, output) {
   if (!scenario.rothConversionOpt) return;
   console.log("[RothOptimizer] --- step5_roth_optimizer START ---");
   console.log("[RothOptimizer] scenario.cache:", {
@@ -661,21 +661,19 @@ async function step6_nondiscretionary(scenario, output) {
 
       if (inv.taxStatus === "Non Retirement") {
         const gain = withdrawAmount - fraction * invCache.purchasePrice;
-        output.currYearGains += gain;
         scenario.cache.currYearGains += gain;
         invCache.purchasePrice = (1 - fraction) * invCache.purchasePrice;
       }
 
       // if this is a pretax retirement account, it counts as income
       if (inv.taxStatus === "Pre Tax Retirement") {
-        output.currYearIncome += withdrawAmount;
+        scenario.cache.currYearIncome += withdrawAmount;
       }
 
       // early withdrawal penalties
       const currentAge = year - scenario.birthYear;
       if ((inv.taxStatus === "Pre Tax Retirement" || inv.taxStatus === "After Tax Retirement") && currentAge < 59.5) {
         scenario.cache.currYearEarlyWithdrawals = (scenario.cache.currYearEarlyWithdrawals || 0) + withdrawAmount;
-        output.earlyWithdrawalTax += scenario.cache.currYearEarlyWithdrawals;
       }
 
       invCache.value -= withdrawAmount;
@@ -805,7 +803,7 @@ async function step7_discretionary(scenario, output) {
 
     let withdrawalNeeded = Math.max(0, totalPaymentAmount - cashValue);
     let financialGoal = scenario.financialGoal;
-    let totalAssets = getTotalAssets(scenario);
+    let totalInvestments = getTotalAssets(scenario);
 
     // Pay what we can from cash
     scenario.cache.investments[cashInvestment._id].value = Math.max(0, cashValue - totalPaymentAmount);
@@ -827,8 +825,8 @@ async function step7_discretionary(scenario, output) {
         if (!invCache || invCache.value <= 0) continue;
 
         // if paying discretionary expense in full puts total asset below financial goal
-        if (totalAssets - currentAmount < financialGoal) {
-          let maxPayable = Math.max(0, totalAssets - financialGoal);
+        if (totalInvestments - currentAmount < financialGoal) {
+          let maxPayable = Math.max(0, totalInvestments - financialGoal);
           invCache.value -= maxPayable;
           remainingWithdrawal -= maxPayable;
           break;
@@ -844,21 +842,19 @@ async function step7_discretionary(scenario, output) {
 
         if (inv.taxStatus === "Non Retirement") {
           const gain = withdrawAmount - fraction * invCache.purchasePrice;
-          output.currYearGains += gain;
           scenario.cache.currYearGains += gain;
           invCache.purchasePrice = (1 - fraction) * invCache.purchasePrice;
         }
 
         // if this is a pretax retirement account, it counts as income
         if (inv.taxStatus === "Pre Tax Retirement") {
-          output.currYearIncome += withdrawAmount;
+          scenario.cache.currYearIncome += withdrawAmount;
         }
 
         // early withdrawal penalties
         const currentAge = year - scenario.birthYear;
         if ((inv.taxStatus === "Pre Tax Retirement" || inv.taxStatus === "After Tax Retirement") && currentAge < 59.5) {
           scenario.cache.currYearEarlyWithdrawals = (scenario.cache.currYearEarlyWithdrawals || 0) + withdrawAmount;
-          output.earlyWithdrawalTax += scenario.cache.currYearEarlyWithdrawals;
         }
 
         invCache.value -= withdrawAmount;
@@ -875,7 +871,7 @@ async function step7_discretionary(scenario, output) {
   }
 }
 
-function step8_investEvent(scenario) {
+function step8_investEvent(scenario, output) {
   let investEvent = scenario.eventSeries.find(
     (es) => es.type === "InvestEventSeries" && eventSeriesInRange(scenario, es)
   );
@@ -1046,7 +1042,6 @@ function step9_rebalance(scenario, output) {
           const fraction = sellAmount / invCache.value;
           const costBasis = fraction * invCache.purchasePrice;
           const gain = Math.max(0, sellAmount - costBasis); // to make sure gain isn't negative
-          output.currYearGains = (output.currYearGains || 0) + gain;
           scenario.cache.currYearGains = (scenario.cache.currYearGains || 0) + gain;
           invCache.purchasePrice = (1 - fraction) * invCache.purchasePrice;
         }
@@ -1069,7 +1064,7 @@ function step9_rebalance(scenario, output) {
   }
 }
 
-function step10_updatePrevious(scenario) {
+function step10_updatePrevious(scenario, output) {
   scenario.cache.prevYearIncome = scenario.cache.currYearIncome;
   scenario.cache.prevYearSS = scenario.cache.currYearSS;
   scenario.cache.prevYearGains = scenario.cache.currYearGains;
@@ -1086,20 +1081,17 @@ function step10_updatePrevious(scenario) {
 }
 
 async function simulateYear(scenario) {
-  step1_preliminaries(scenario);
-
   output = {
     year: scenario.cache.year,
     financialGoal: scenario.financialGoal,
-    currYearSS: 0,
-    currYearIncome: 0,
-    currYearGains: 0,
-    totalAssets: 0,
+    totalInvestments: 0,
     totalIncome: 0, 
     totalExpenses: 0,
     totalDiscretionaryExpenses: 0,
     earlyWithdrawalTax: 0 
   };
+
+  step1_preliminaries(scenario, output);
   
   console.log("step 2");
   step2_income(scenario, output);
@@ -1107,7 +1099,7 @@ async function simulateYear(scenario) {
 
   // function must await because of rmd data from DB
   console.log("step 3");
-  await step3_rmd(scenario);
+  await step3_rmd(scenario, output);
   console.log(scenario.cache);
 
   console.log("step 4");
@@ -1116,27 +1108,26 @@ async function simulateYear(scenario) {
 
   // function must await because of tax data from DB
   console.log("step 5");
-  await step5_roth_optimizer(scenario);
+  await step5_roth_optimizer(scenario, output);
 
   console.log("step 6");;
-  await step6_nondiscretionary(scenario);
+  await step6_nondiscretionary(scenario, output);
 
   console.log("step 7");
-  await step7_discretionary(scenario);
+  await step7_discretionary(scenario, output);
 
   console.log("step 8");
-  step8_investEvent(scenario);
+  step8_investEvent(scenario, output);
 
   console.log("step 9");
   step9_rebalance(scenario, output);
 
-  output.currYearIncome = scenario.cache.currYearIncome || 0;
-  output.currYearSS = scenario.cache.currYearSS || 0;
-  output.currYearGains = scenario.cache.currYearGains || 0;
-  output.totalAssets = getTotalAssets(scenario) || 0;
+  output.totalIncome = scenario.cache.currYearIncome || 0;
+  output.totalInvestments = getTotalAssets(scenario) || 0;
+  output.earlyWithdrawalTax = scenario.cache.currYearEarlyWithdrawals;
 
   console.log("step 10");
-  step10_updatePrevious(scenario);
+  step10_updatePrevious(scenario, output);
   console.log(scenario.cache);
 
   return output;

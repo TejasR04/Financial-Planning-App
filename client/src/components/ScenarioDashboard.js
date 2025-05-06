@@ -29,8 +29,9 @@ const ScenarioDashboard = () => {
     console.log(`--- Starting Simulation for Scenario: ${scenarioId} ---`);
     try {
       const response = await axios.post(`http://localhost:8000/api/scenario/${scenarioId}/simulate`);
+      // const simulationOutput = response.data;
       console.log(`--- Simulation Results for Scenario: ${scenarioId} ---`);
-      console.log("Yearly Outputs:", response.data);
+      console.log("Yearly Outputs:", simulationOutput);
 
       // ===== VALUES FOR CHARTS =====
       const totalIncome = response.data.reduce((sum, yearOutput) => sum + (yearOutput.currYearIncome || 0), 0);

@@ -29,6 +29,18 @@ function getDistributionValue(distribution) {
   else throw new Error(`Unknown distribution type: ${distribution.type}`);
 }
 
+// function getDistributionValue(distribution) {
+//   let value;
+//   if (distribution.type === "fixed") value = distribution.value;
+//   else if (distribution.type === "normal")
+//     value = getNormalDistributionValue(distribution.mean, distribution.stdev);
+//   else if (distribution.type === "uniform")
+//     value = getUniformDistributionValue(distribution.lower, distribution.upper);
+//   else throw new Error(`Unknown distribution type: ${distribution.type}`);
+//   console.log(`[Random] ${distribution.type}:`, value, distribution);
+//   return value;
+// }
+
 function getTotalAssets(scenario) {
   return Object.values(scenario.cache.investments).reduce(
     (sum, inv) => sum + (inv.value || 0),

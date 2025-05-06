@@ -120,14 +120,46 @@ function mapYamlEventSeriesToEmbedded(yamlEventSeries) {
         };
         break;
       case "invest":
-        // map invest specifics (omitted for brevity, similar pattern)
+        const investStrategy = [];
+        const fixedPercentages = [];
+        const glidePathStart = [];
+        const glidePathEnd = [];
+        if (esData.assetAllocation) {
+          Object.entries(esData.assetAllocation).forEach(([key, value]) => {
+            investStrategy.push(key);
+            if (!esData.glidePath) {
+              fixedPercentages.push(value);
+            } else {
+              glidePathStart.push(value);
+            }
+          });
+        }
+        if (esData.glidePath && esData.assetAllocation2) {
+          investStrategy.forEach(key => {
+            glidePathEnd.push(esData.assetAllocation2[key] || 0);
+          });
+        }
         specs = {
-          /* ... */
+          isGlidePath: esData.glidePath,
+          strategy: investStrategy,
+          fixedPercentages: !esData.glidePath ? fixedPercentages : [],
+          glidePathStart: esData.glidePath ? glidePathStart : [],
+          glidePathEnd: esData.glidePath ? glidePathEnd : [],
+          maximumCash: esData.maxCash || 0,
         };
         break;
       case "rebalance":
+        const rebalanceStrategy = [];
+        const rebalancePercentages = [];
+        if (esData.assetAllocation) {
+          Object.entries(esData.assetAllocation).forEach(([key, value]) => {
+            rebalanceStrategy.push(key);
+            rebalancePercentages.push(value);
+          });
+        }
         specs = {
-          /* ... */
+          strategy: rebalanceStrategy,
+          fixedPercentages: rebalancePercentages,
         };
         break;
       default:

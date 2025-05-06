@@ -117,6 +117,9 @@ async function ensureDataExists() {
 
 app.post("/api/scenario/:id/simulate", async (req, res) => {
   const { id } = req.params;
+  const numSimulations = Number(req.body.numSimulations) || 1;
+  const allOutputs = [];
+
   console.log(`[API] Received request to simulate scenario: ${id}`);
   try {
     // Ensure the scenario exists before simulating (optional but good practice)
@@ -128,20 +131,38 @@ app.post("/api/scenario/:id/simulate", async (req, res) => {
     console.log(`[API] Scenario ${id} found. Proceeding with simulation.`);
     console.log("Scenario data for simulation:", JSON.stringify(scenarioExists, null, 2));
 
+    for (let i = 0; i < numSimulations; i++) {
+      const result = await runSimulation(id);
+      if (
+        Array.isArray(result.outputs) &&
+        Array.isArray(result.outputs[0]) &&
+        Array.isArray(result.outputs[0][0])
+      ) {
+        for (const outer of result.outputs) {
+          for (const run of outer) {
+            allOutputs.push(run);
+          }
+        }
+      }
+      else if (
+        Array.isArray(result.outputs) &&
+        Array.isArray(result.outputs[0])
+      ) {
+        for (const run of result.outputs) {
+          allOutputs.push(run);
+        }
+      }
+      else {
+        allOutputs.push(result.outputs);
+      }
+    }
 
-    // Run the simulation
-    const { scenario, outputs } = await runSimulation(id); // Destructure if needed, or just get outputs
-
-    console.log(
-      `[API] Simulation successful for scenario: ${id}. Returning ${outputs.length} years of data.`
-    );
+    console.log(`[API] Simulation successful for scenario: ${id}. Returning ${allOutputs.length} years of data.`);
     // Send back the results (outputs array)
-    res.status(200).json(outputs);
+    res.status(200).json(allOutputs);
   } catch (error) {
     console.error(`[API] Error running simulation for scenario ${id}:`, error);
-    res
-      .status(500)
-      .json({ message: "Error running simulation", error: error.message });
+    res.status(500).json({ message: "Error running simulation", error: error.message });
   }
 });
 

@@ -126,6 +126,8 @@ app.post("/api/scenario/:id/simulate", async (req, res) => {
       return res.status(404).json({ message: "Scenario not found" });
     }
     console.log(`[API] Scenario ${id} found. Proceeding with simulation.`);
+    console.log("Scenario data for simulation:", JSON.stringify(scenarioExists, null, 2));
+
 
     // Run the simulation
     const { scenario, outputs } = await runSimulation(id); // Destructure if needed, or just get outputs

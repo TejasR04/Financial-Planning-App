@@ -8,11 +8,13 @@ import Settings from "./components/Settings";
 import InvestmentType from "./components/InvestmentType";
 import ScenarioDashboard from "./components/ScenarioDashboard";
 import Scenario from "./components/Scenario";
-import Simulation from "./components/Simulation";
 import { GoogleOAuthProvider } from "@react-oauth/google";
 import "./stylesheets/App.css";
 import Sidebar from "./components/Sidebar";
 import UpdateScenario from "./components/UpdateScenario";
+import GenerateReport from "./components/GenerateReport";
+import { UserProvider } from "./UserContext";
+
 const App = () => {
   const googleClientID = process.env.REACT_APP_GOOGLE_CLIENT_ID;
   if (!googleClientID) {
@@ -20,7 +22,8 @@ const App = () => {
   }
 
   return (
-    <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
+    <UserProvider>
+      <GoogleOAuthProvider clientId={process.env.REACT_APP_GOOGLE_CLIENT_ID}>
       <Router>
         <Sidebar />
         <div className="App">
@@ -35,13 +38,14 @@ const App = () => {
             <Route path="/scenario" element={<Scenario />} />
             <Route path="/investmenttype" element={<InvestmentType />} />
             <Route path="/scenariodashboard" element={<ScenarioDashboard />} />
-            <Route path="/simulation" element={<Simulation />} />
             <Route path="/updatescenario/:id" element={<UpdateScenario />} />
+            <Route path="/report/:id" element={<GenerateReport />} />
             <Route path="*" element={<HomePage />} />
           </Routes>
         </div>
       </Router>
-    </GoogleOAuthProvider>
+      </GoogleOAuthProvider>
+    </UserProvider>
   );
 };
 

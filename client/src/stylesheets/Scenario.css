@@ -125,3 +125,14 @@
   gap: 12px;
   align-items: center;
 }
+
+.percentage-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.percentage-center .input-row {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+}

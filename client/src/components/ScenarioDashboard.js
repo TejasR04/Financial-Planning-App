@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useUser } from "../UserContext";
 import axios from "axios";
 
 const ScenarioDashboard = () => {
-  const [scenarios, setScenarios] = useState([]);
+  const { scenarios, setScenarios } = useUser();
   const [loading, setLoading] = useState(true);
   const [simulating, setSimulating] = useState(null);
   const navigate = useNavigate();
@@ -32,18 +33,13 @@ const ScenarioDashboard = () => {
       );
       console.log(`--- Simulation Results for Scenario: ${scenarioId} ---`);
       console.log("Yearly Outputs:", response.data);
+
+      const formatNum = (n) => (typeof n === "number" ? n.toFixed(2) : "N/A");
+
       // Log key metrics from the results
       response.data.forEach((yearOutput) => {
         console.log(
-          `Year ${
-            yearOutput.year
-          }: Total Assets = ${yearOutput.totalAssets?.toFixed(
-            2
-          )}, Income = ${yearOutput.currYearIncome?.toFixed(
-            2
-          )}, SS = ${yearOutput.currYearSS?.toFixed(
-            2
-          )}, Gains = ${yearOutput.currYearGains?.toFixed(2)}`
+          `Year ${yearOutput.year}: Total Assets = ${formatNum(yearOutput.totalAssets)}, Income = ${formatNum(yearOutput.currYearIncome)}, SS = ${formatNum(yearOutput.currYearSS)}, Gains = ${formatNum(yearOutput.currYearGains)}`
         );
         // You can add more detailed logging here if needed
       });
@@ -116,6 +112,12 @@ const ScenarioDashboard = () => {
                 {simulating === scenario._id
                   ? "Simulating..."
                   : "Run Simulation"}
+              </button>
+              <button
+                onClick={() => navigate(`/report/${scenario._id}`)}
+                className="button action" // Changed class for styling
+              >
+                Generate Report
               </button>
             </div>
           ))}

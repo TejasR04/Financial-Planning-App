@@ -4,6 +4,7 @@ import { useParams } from "react-router-dom";
 import "../stylesheets/Chart.css";
 import GenerateChart from "./GenerateChart";
 import Generate1D from "./Generate1D";
+import Generate2D from "./Generate2D";
 
 export default function GenerateReport() {
   // simulation count is the number of simulations that have been run
@@ -738,7 +739,7 @@ export default function GenerateReport() {
       )}
       {activeSection === "charts" && <GenerateChart props={{numSimulations, simulationOutput}}/>}
       {activeSection === "1d" && <Generate1D props={{numSimulations, simulationOutput, minParameters}}/>}
-      {activeSection === "2d" && <div>2D Chart Section</div>}
+      {activeSection === "2d" && <Generate2D props={{numSimulations, simulationOutput, minParameters}}/>}
     </div>
   );
 }

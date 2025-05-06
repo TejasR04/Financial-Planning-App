@@ -30,7 +30,7 @@ export default function Generate1D( {props} ) {
     <div>
       {activeSection === "selectChartType" && (
         <div className="form-container">
-          <h2>Select Charts to Generate</h2>
+          <h2>Select Charts to Generate: 1D Explorer</h2>
           <p>Total Simulations Run: {numSimulations}</p>
           <div className="chart-section">
           <h3>Multi-Line Chart</h3>

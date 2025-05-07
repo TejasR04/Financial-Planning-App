@@ -241,12 +241,51 @@ app.post("/test/Scenario/:scenarioId/Investment", async (req, res) => {
 });
 
 // GET all scenarios
+// app.get("/test/Scenario", async (req, res) => {
+//   try {
+//     const scenarios = await Scenario.find().sort({ createdAt: -1 });
+//     res.status(200).json(scenarios);
+//   } catch (error) {
+//     res.status(500).json({ message: "Error fetching scenarios", error });
+//   }
+// });
+
+// GET all scenarios accessible to the user
 app.get("/test/Scenario", async (req, res) => {
+  const userEmail = (req.query.userEmail || "").trim().toLowerCase();
+  if (!userEmail) {
+    try {
+      const scenarios = await Scenario.find().sort({ createdAt: -1 });
+      res.status(200).json(scenarios);
+    } catch (error) {
+      res.status(500).json({ message: "Error fetching scenarios", error });
+    }
+  }
   try {
-    const scenarios = await Scenario.find().sort({ createdAt: -1 });
+    const scenarios = await Scenario.find({
+      $or: [
+        { owner: userEmail },
+        { readAccess: userEmail },
+        { writeAccess: userEmail }
+      ]
+    }).sort({ createdAt: -1 });
     res.status(200).json(scenarios);
   } catch (error) {
     res.status(500).json({ message: "Error fetching scenarios", error });
+  }
+});
+
+app.post("/test/Scenario/:id/access", async (req, res) => {
+  const { readAccess, writeAccess } = req.body;
+  try {
+    const scenario = await Scenario.findById(req.params.id);
+    if (!scenario) return res.status(404).json({ message: "Scenario not found" });
+    scenario.readAccess = readAccess;
+    scenario.writeAccess = writeAccess;
+    await scenario.save();
+    res.status(200).json(scenario);
+  } catch (error) {
+    res.status(500).json({ message: "Error updating access", error });
   }
 });
 

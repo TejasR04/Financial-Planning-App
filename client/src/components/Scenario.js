@@ -140,6 +140,9 @@ export default function CreateScenario() {
       setYamlFile(file);
       console.log("File uploaded successfully:", file);
       parseYamlFile(file);
+      const existingFiles = JSON.parse(localStorage.getItem('uploadedYamlFiles')) || [];
+      const updatedFiles = [...existingFiles, { name: file.name, lastModified: file.lastModified }];
+      localStorage.setItem('uploadedYamlFiles', JSON.stringify(updatedFiles));
     }
   };
 
@@ -234,10 +237,6 @@ export default function CreateScenario() {
               const bracket = brackets[j];
 
               // Check if 'rate', 'lower', 'upper' fields exist and are valid numbers
-              console.log(
-                `Checking bracket ${bracketType} at index ${j}:`,
-                bracket
-              ); // Debugging line
               if (
                 typeof bracket.rate !== "number" ||
                 typeof bracket.lower !== "number" ||
@@ -541,6 +540,8 @@ export default function CreateScenario() {
       }
       const scenarioData = {
         owner: user?.email,
+        readAccess: [],
+        writeAccess: [],
         name,
         maritalStatus: isMarried ? "married" : "single",
         birthYear: parseInt(birthYear),

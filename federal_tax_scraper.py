@@ -300,9 +300,6 @@ def adjust_capital_gains_for_inflation(cap_gains, inflation_rate, years=1):
     return new_cap_gains
 
 base_year = 2024
-num_years = 100
-# TO DO: adjust inflation rate to user input
-inflation_rate = 0.03
 
 collection = init_mongo()
 
@@ -314,11 +311,3 @@ deductions = scrape_standard_deductions()
 standard_deductions = { k: v for k, v in deductions.items() if k in ["single", "married_filing_jointly"]}
 capital_gains_tax_rate = scrape_capital_gains()
 insert_data(base_year, collection, brackets, standard_deductions, capital_gains_tax_rate)
-
-for i in range(1, num_years + 1):
-    year = base_year + i
-    adj_brackets = { status: adjust_brackets_for_inflation(brackets[status], inflation_rate, i) for status in brackets}
-    adj_deductions = adjust_standard_deductions_for_inflation(standard_deductions, inflation_rate, i)
-    adj_cap_gains = adjust_capital_gains_for_inflation(capital_gains_tax_rate, inflation_rate, i)
-    insert_data(year, collection, adj_brackets, adj_deductions, adj_cap_gains)
-

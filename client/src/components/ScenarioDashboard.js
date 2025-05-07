@@ -4,7 +4,7 @@ import { useUser } from "../UserContext";
 import axios from "axios";
 
 const ScenarioDashboard = () => {
-  const { scenarios, setScenarios } = useUser();
+  const { user, scenarios, setScenarios } = useUser();
   const [loading, setLoading] = useState(true);
   const [simulating, setSimulating] = useState(null);
   const navigate = useNavigate();
@@ -12,17 +12,30 @@ const ScenarioDashboard = () => {
   useEffect(() => {
     const fetchScenarios = async () => {
       try {
-        const response = await axios.get("http://localhost:8000/test/Scenario");
-        setScenarios(response.data);
+        setLoading(true);
+        
+        if (user && user.email) {
+          // Logged in user - fetch their scenarios
+          const cleanUserEmail = user.email.trim().toLowerCase();
+          console.log("Fetching scenarios for:", cleanUserEmail); 
+          const response = await axios.get(`http://localhost:8000/test/Scenario?userEmail=${encodeURIComponent(cleanUserEmail)}`);
+          setScenarios(response.data);
+        } else {
+          // Guest user - fetch scenarios with empty owner
+          console.log("Fetching guest scenarios");
+          const response = await axios.get(`http://localhost:8000/test/Scenario?guest=true`);
+          setScenarios(response.data);
+        }
+        
         setLoading(false);
       } catch (error) {
         console.error("Error fetching scenarios:", error);
         setLoading(false);
       }
     };
-
+  
     fetchScenarios();
-  }, []);
+  }, [user, setScenarios]);
 
   const handleRunSimulation = async (scenarioId) => {
     setSimulating(scenarioId); // Indicate simulation start
@@ -84,6 +97,11 @@ const ScenarioDashboard = () => {
     const formData = new FormData();
     formData.append("file", file);
 
+    if (user && user.email) {
+      const cleanUserEmail = user.email.trim().toLowerCase();
+      formData.append("userEmail", cleanUserEmail);
+    }
+
     try {
       const response = await axios.post(
         "http://localhost:8000/api/scenario/import",
@@ -110,34 +128,43 @@ const ScenarioDashboard = () => {
         <p>No scenarios yet. Create your first scenario!</p>
       ) : (
         <div className="scenarios-list">
-          {scenarios.map((scenario) => (
+          {scenarios.map((scenario) => {
+          // Move permission checks inside the map function that renders
+          const isEditable = user && (
+            (scenario.owner?.trim().toLowerCase() === user.email?.trim().toLowerCase()) || 
+            (scenario.writeAccess && 
+             scenario.writeAccess.map(e => e.trim().toLowerCase()).includes(user.email?.trim().toLowerCase()))
+          );
+          
+          return (
             <div key={scenario._id} className="scenario-card">
               <h3>{scenario.name}</h3>
               <p>Financial Goal: ${scenario.financialGoal}</p>
               <p>State: {scenario.residenceState}</p>
               <button
                 onClick={() => navigate(`/updatescenario/${scenario._id}`)}
-                className="button primary"
+                className={`button ${isEditable ? 'primary' : 'disabled'}`}
+                disabled={!isEditable}
+                title={!isEditable ? "You only have read access to this scenario" : ""}
               >
                 Edit Scenario
               </button>
               <button
                 onClick={() => handleRunSimulation(scenario._id)}
-                className="button action" // Changed class for styling
-                disabled={simulating === scenario._id} // Disable while simulating
+                className="button action"
+                disabled={simulating === scenario._id}
               >
-                {simulating === scenario._id
-                  ? "Simulating..."
-                  : "Run Simulation"}
+                {simulating === scenario._id ? "Simulating..." : "Run Simulation"}
               </button>
               <button
                 onClick={() => navigate(`/report/${scenario._id}`)}
-                className="button action" // Changed class for styling
+                className="button action"
               >
                 Generate Report
               </button>
             </div>
-          ))}
+          );
+        })}
         </div>
       )}
       <button

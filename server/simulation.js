@@ -790,6 +790,12 @@ async function step6_nondiscretionary(scenario, output) {
       remainingWithdrawal -= withdrawAmount;
     }
 
+    output.taxes.federalIncomeTax = federalIncomeTax;
+    output.taxes.capitalGainsTax = capitalGainsTax;
+    output.taxes.earlyWithdrawalTax = earlyWithdrawalTax;
+    output.taxes.stateIncomeTax = stateIncomeTax;
+    output.taxes.totalTax = totalTax;
+
     // If we couldn't cover all expenses, log a warning
     if (remainingWithdrawal > 0) {
       console.warn(
@@ -1198,10 +1204,20 @@ async function simulateYear(scenario) {
     year: scenario.cache.year,
     financialGoal: scenario.financialGoal,
     totalInvestments: 0,
-    totalIncome: 0, 
+    totalIncome: 0,
     totalExpenses: 0,
     totalDiscretionaryExpenses: 0,
-    earlyWithdrawalTax: 0 
+    earlyWithdrawalTax: 0,
+    investments: {},
+    incomeByEventSeries: {},
+    expensesByEventSeries: {},
+    taxes: {
+      federalIncomeTax: 0,
+      stateIncomeTax: 0,
+      capitalGainsTax: 0,
+      earlyWithdrawalTax: 0,
+      totalTax: 0,
+    },
   };
 
   step1_preliminaries(scenario, output);
@@ -1238,6 +1254,52 @@ async function simulateYear(scenario) {
   output.totalIncome = scenario.cache.currYearIncome || 0;
   output.totalInvestments = getTotalAssets(scenario) || 0;
   output.earlyWithdrawalTax = scenario.cache.currYearEarlyWithdrawals;
+
+  for (const investmentId in scenario.cache.investments) {
+    const investment = scenario.investments.find(
+      (inv) => inv._id.toString() === investmentId
+    );
+    if (investment) {
+      const investmentTypeId = investment.investmentType.toString();
+      const investmentType = scenario.investmentTypes.find(
+        (type) => type._id.toString() === investmentTypeId
+      );
+      output.investments[investmentId] = {
+        value: scenario.cache.investments[investmentId].value,
+        name: investmentType.name + " " + investment.taxStatus || "Investment",
+      };
+    }
+  }
+
+  for (const eventSeries of scenario.eventSeries) {
+    if (
+      eventSeries.type === "IncomeEventSeries" &&
+      eventSeriesInRange(scenario, eventSeries)
+    ) {
+      const seriesCache = scenario.cache.eventSeries[eventSeries._id];
+      if (seriesCache) {
+        output.incomeByEventSeries[eventSeries._id] = {
+          name: eventSeries.name || "Income Source",
+          amount: seriesCache.currentAmount || 0,
+        };
+      }
+    }
+  }
+
+  for (const eventSeries of scenario.eventSeries) {
+    if (
+      eventSeries.type === "ExpenseEventSeries" &&
+      eventSeriesInRange(scenario, eventSeries)
+    ) {
+      const seriesCache = scenario.cache.eventSeries[eventSeries._id];
+      if (seriesCache) {
+        output.expensesByEventSeries[eventSeries._id] = {
+          name: eventSeries.name || "Expense",
+          amount: seriesCache.currentAmount || 0,
+        };
+      }
+    }
+  }
 
   console.log("step 10");
   step10_updatePrevious(scenario, output);

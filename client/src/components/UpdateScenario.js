@@ -2,11 +2,16 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import "../stylesheets/Scenario.css";
+import { ObjectId } from "bson";
 
 import DistributionSelector, {
   createDistributionState,
+  validateDistributionState,
+  distributionStateToObject,
+  resetDistributionState,
 } from "./DistributionSelector";
 import CreateEventSeries from "./EventSeries";
+import CreateInvestmentType from "./InvestmentType";
 
 import yaml from "js-yaml";
 import YAML from "yaml";
@@ -109,7 +114,7 @@ export default function UpdateScenario() {
   });
   const [inflationAssumption, setInflationAssumption] = useState({
     type: "Fixed Value",
-    fixedValue: "0.03",
+    fixedValue: "3",
     uniformStart: "",
     uniformEnd: "",
     normalMean: "",
@@ -124,6 +129,19 @@ export default function UpdateScenario() {
     value: "",
     taxStatus: "Non Tax Retirement",
   });
+
+  // investment type state
+  const [newInvestmentType, setNewInvestmentType] = useState({
+    name: "",
+    description: "",
+    expenseRatio: "",
+    taxability: "Taxable",
+    expectedAnnualIncome: { isFixed: true, value: {} },
+    expectedAnnualReturn: { isFixed: true, value: {} },
+  });
+
+  const itIncomeDistribution = createDistributionState();
+  const itReturnDistribution = createDistributionState();
 
   // eventseries state
   const [eventSeries, setEventSeries] = useState([]);
@@ -191,19 +209,39 @@ export default function UpdateScenario() {
 
   // RMD Settings
   const [rmdStrategyState, setRmdStrategyState] = useState([]);
-  
+
 
   // Roth Settings
   const [rothStartAge, setRothStartAge] = useState("");
   const [rothEndAge, setRothEndAge] = useState("");
+
+  const [scenarioData, setScenarioData] = useState(null);
 
   useEffect(() => {
     setWithdrawalStrategy(investments.map((inv) => inv.id));
   }, [investments]);
 
   useEffect(() => {
-    setSpendingStrategy(discretionaryEvents.map((event) => event._id || ""));
-  }, [discretionaryEvents]);
+    console.log("=== SCENARIO DATA CHANGED ===");
+    console.log("Full scenario data:", scenarioData);
+    
+    if (scenarioData) {
+      console.log(
+        "Spending strategy from scenario:",
+        scenarioData.spendingStrategy
+      );
+
+      if (
+        scenarioData.spendingStrategy &&
+        scenarioData.spendingStrategy.length > 0
+      ) {
+        console.log("Setting spending strategy from scenario data");
+        setSpendingStrategy(scenarioData.spendingStrategy);
+      } else {
+        console.log("No spending strategy in scenario data");
+      }
+    }
+  }, [scenarioData]);
 
   // Fetch the scenario data to pre-fill the form
   useEffect(() => {
@@ -212,25 +250,28 @@ export default function UpdateScenario() {
         const response = await axios.get(
           `http://localhost:8000/test/Scenario/${id}`
         );
-        const scenarioData = response.data;
+        const data = response.data;
+
+        // Store the full scenario data in state
+        setScenarioData(data);
 
         // Pre-fill form fields with existing scenario data
-        setName(scenarioData.name);
-        setBirthYear(scenarioData.birthYear.toString());
-        setFinancialGoal(scenarioData.financialGoal.toString());
-        setIsMarried(scenarioData.maritalStatus === "married");
-        setSelectedState(scenarioData.residenceState);
+        setName(data.name);
+        setBirthYear(data.birthYear.toString());
+        setFinancialGoal(data.financialGoal.toString());
+        setIsMarried(data.maritalStatus === "married");
+        setSelectedState(data.residenceState);
 
         // Handle spouse data if married
         if (
-          scenarioData.maritalStatus === "married" &&
-          scenarioData.spouseBirthYear
+          data.maritalStatus === "married" &&
+          data.spouseBirthYear
         ) {
-          setSpouseBirthYear(scenarioData.spouseBirthYear.toString());
+          setSpouseBirthYear(data.spouseBirthYear.toString());
         }
 
-        if (scenarioData.lifeExpectancy) {
-          const le = scenarioData.lifeExpectancy;
+        if (data.lifeExpectancy) {
+          const le = data.lifeExpectancy;
           if (le.type === "fixed") {
             setLifeExpectancy((prev) => ({
               ...prev,
@@ -254,8 +295,8 @@ export default function UpdateScenario() {
           }
         }
 
-        if (scenarioData.spouseLifeExpectancy) {
-          const sle = scenarioData.spouseLifeExpectancy;
+        if (data.spouseLifeExpectancy) {
+          const sle = data.spouseLifeExpectancy;
           if (sle.type === "fixed") {
             setSpouseLifeExpectancy((prev) => ({
               ...prev,
@@ -280,25 +321,23 @@ export default function UpdateScenario() {
         }
 
         // Handle inflation assumption
-        if (scenarioData.inflationAssumption) {
+        if (data.inflationAssumption) {
           setFixedInflationAssumption(true);
-          setInflationPercentage(
-            scenarioData.inflationAssumption.value.toString()
-          );
+          setInflationPercentage(data.inflationAssumption.value.toString());
         }
 
         // Handle Roth conversion settings
-        setRothEnabled(scenarioData.rothConversionOpt || false);
-        if (scenarioData.rothConversionOpt) {
-          if (scenarioData.rothStartAge)
-            setRothStartAge(scenarioData.rothStartAge.toString());
-          if (scenarioData.rothEndAge)
-            setRothEndAge(scenarioData.rothEndAge.toString());
+        setRothEnabled(data.rothConversionOpt || false);
+        if (data.rothConversionOpt) {
+          if (data.rothStartAge)
+            setRothStartAge(data.rothStartAge.toString());
+          if (data.rothEndAge)
+            setRothEndAge(data.rothEndAge.toString());
         }
 
         // Handle investments
-        if (scenarioData.investments && scenarioData.investments.length > 0) {
-          const formattedInvestments = scenarioData.investments.map((inv) => ({
+        if (data.investments && data.investments.length > 0) {
+          const formattedInvestments = data.investments.map((inv) => ({
             id: inv.id,
             investmentType:
               typeof inv.investmentType === "object" &&
@@ -307,24 +346,49 @@ export default function UpdateScenario() {
                 : inv.investmentType,
             value: inv.value ? inv.value.toString() : "0",
             taxStatus: inv.taxStatus,
+            originalTypeName: inv.investmentType?.name || null,
           }));
           setInvestments(formattedInvestments);
         }
 
+        // Use the investment types directly from the scenario
+        if (data.investmentTypes && data.investmentTypes.length > 0) {
+          console.log(
+            "Setting investment types from scenario:",
+            data.investmentTypes
+          );
+          setInvestmentTypes(data.investmentTypes);
+        }
+
         // Fetch the complete event series data if IDs exist
-        if (scenarioData.eventSeries && scenarioData.eventSeries.length > 0) {
-          const eventSeriesResponse = await axios.get(
-            "http://localhost:8000/test/EventSeries"
-          );
-          const allEventSeries = eventSeriesResponse.data;
+        if (data.eventSeries && data.eventSeries.length > 0) {
+          try {
+            // Log more details about event series for debugging
+            console.log(
+              "Raw event series from scenario:",
+              data.eventSeries
+            );
 
-          // Filter to only include the event series belonging to this scenario
-          const scenarioEventSeries = allEventSeries.filter((series) =>
-            scenarioData.eventSeries.includes(series._id)
-          );
+            // Since the raw event series data already contains full objects, use it directly
+            const rawEventSeries = Array.isArray(data.eventSeries)
+              ? data.eventSeries
+              : [data.eventSeries];
 
-          console.log("Loaded event series:", scenarioEventSeries);
-          setEventSeries(scenarioEventSeries);
+            // Format the data with consistent id property for UI components
+            const formattedEventSeries = rawEventSeries.map((series) => ({
+              ...series,
+              id: series._id || series.id, // Ensure id property exists for the UI component
+            }));
+
+            console.log(
+              "Formatted event series for display:",
+              formattedEventSeries
+            );
+
+            setEventSeries(formattedEventSeries);
+          } catch (error) {
+            console.error("Error processing event series:", error);
+          }
         }
       } catch (error) {
         console.error("Error fetching scenario:", error);
@@ -604,6 +668,64 @@ export default function UpdateScenario() {
     setInvestments(investments.filter((investment) => investment.id !== id));
   };
 
+  const updateScenarioWithEventSeries = async (scenarioId) => {
+    try {
+      console.log("=== EVENT SERIES UPDATE DEBUG ===");
+
+      // Filter valid event series
+      const localEventSeriesObjects = eventSeries.filter(
+        (series) => series && series._id
+      );
+
+      console.log(
+        "Local event series to save:",
+        localEventSeriesObjects.map((es) => ({ id: es._id, name: es.name }))
+      );
+
+
+      // First fetch the current state of the scenario
+      const currentScenario = await axios.get(
+        `http://localhost:8000/test/Scenario/${scenarioId}`
+      );
+
+      console.log(
+        "Current server eventSeries count:",
+        currentScenario.data.eventSeries?.length || 0
+      );
+
+      // Create a complete update object with ALL fields from current scenario
+      const completeUpdate = {
+        ...currentScenario.data,
+        // But replace the eventSeries with our filtered local state
+        eventSeries: localEventSeriesObjects,
+      };
+
+      // Update with the complete object
+      const result = await axios.put(
+        `http://localhost:8000/test/Scenario/${scenarioId}`,
+        completeUpdate
+      );
+
+      console.log("Update response:", result.data);
+      console.log(
+        "Updated event series count:",
+        result.data.eventSeries.length
+      );
+      console.log("=== END EVENT SERIES UPDATE ===");
+    } catch (error) {
+      console.error("=== EVENT SERIES UPDATE ERROR ===");
+      console.error("Error updating event series:", error);
+
+      if (error.response) {
+        console.error("Status:", error.response.status);
+        console.error("Response data:", error.response.data);
+      }
+
+      alert("Failed to update event series. Other scenario data was saved.");
+      console.error("=== END ERROR ===");
+    }
+  };
+
   // Handle form submission for updating the scenario
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -640,7 +762,6 @@ export default function UpdateScenario() {
         parseInt(spouseBirthYear) > currentYear
       ) {
         alert("Invalid spouse birth year");
-        return;
       }
     }
 
@@ -693,6 +814,25 @@ export default function UpdateScenario() {
       return;
     }
 
+    // Before creating scenarioData
+    console.log("=== PREPARING TO SUBMIT FORM ===");
+    console.log(
+      "Current discretionary events:",
+      discretionaryEvents.map((e) => ({ id: e._id, name: e.eventSeriesName }))
+    );
+    console.log("Current spending strategy:", spendingStrategy);
+
+    // Ensure spending strategy only includes valid discretionary expense event series
+    const validSpendingStrategy = spendingStrategy.filter((id) => {
+      const isValid = discretionaryEvents.some((event) => event._id === id);
+      if (!isValid) {
+        console.log(`Warning: Spending strategy contains invalid ID: ${id}`);
+      }
+      return isValid;
+    });
+
+    console.log("Validated spending strategy:", validSpendingStrategy);
+
     try {
       const embeddedInvestmentsData = investments.map((inv) => ({
         id: inv.id,
@@ -708,8 +848,8 @@ export default function UpdateScenario() {
         financialGoal: parseInt(financialGoal),
         residenceState: selectedState,
         investments: embeddedInvestmentsData,
-        eventSeries: eventSeries.map((series) => series._id),
-        spendingStrategy: spendingStrategy,
+        investmentTypes: investmentTypes,
+        spendingStrategy: validSpendingStrategy, // Use the validated spending strategy
         withdrawalStrategy: withdrawalStrategy,
         rothConversionOpt: rothEnabled,
         rothStartAge: rothEnabled ? parseInt(rothStartAge) || 0 : undefined,
@@ -776,7 +916,17 @@ export default function UpdateScenario() {
         };
       }
 
-      console.log("Sending updated scenario data:", scenarioData);
+      console.log("Final scenario data being sent:", {
+        ...scenarioData,
+        spendingStrategy: scenarioData.spendingStrategy,
+      });
+
+      console.log(
+        "Sending scenario data with event series:",
+        scenarioData.eventSeries
+      );
+
+      console.log("Investment types being sent to server:", investmentTypes);
 
       // Use PUT to update the scenario
       const response = await axios.put(
@@ -784,11 +934,26 @@ export default function UpdateScenario() {
         scenarioData
       );
 
+      // After successful update, add event series separately if there are any
+      if (eventSeries.length > 0) {
+        await updateScenarioWithEventSeries(id);
+      }
+
       console.log("Scenario updated successfully:", response.data);
       navigate("/scenariodashboard");
     } catch (error) {
       console.error("Error updating scenario:", error);
-      alert("Failed to update scenario. Please try again.");
+      // Show more detailed error information
+      if (error.response && error.response.data) {
+        console.error("Server error details:", error.response.data);
+        alert(
+          `Failed to update scenario: ${
+            error.response.data.message || error.message
+          }`
+        );
+      } else {
+        alert("Failed to update scenario. Please try again.");
+      }
     }
   };
 
@@ -801,36 +966,191 @@ export default function UpdateScenario() {
   useEffect(() => {
     const getDiscretionaryExpenses = async () => {
       try {
-        const expenseResponse = await axios.get("/test/ExpenseEventSeries");
-        const discretionaryEvents = expenseResponse.data.filter(
-          (event) => event.isDiscretionary === true
-        );
-        console.log("Discretionary Events: ", discretionaryEvents);
-
-        const eventResponse = await axios.get("/test/EventSeries");
-        const eventSeries = eventResponse.data;
-
-        const enrichedEvents = discretionaryEvents.map((discretionary) => {
-          const matchingSeries = eventSeries.find(
-            (series) => series.specifications === discretionary._id
+        console.log("=== FETCHING DISCRETIONARY EXPENSES ===");
+        
+        // Get scenario data if we don't already have it
+        if (!scenarioData && id) {
+          const scenarioResponse = await axios.get(
+            `http://localhost:8000/test/Scenario/${id}`
           );
-          return {
-            ...discretionary,
-            eventSeriesName: matchingSeries?.name || "(Unnamed Event Series)",
-            eventSeriesId: matchingSeries?._id,
-          };
-        });
+          setScenarioData(scenarioResponse.data);
+        }
+        
+        // Extract event series directly from scenario data
+        const allEventSeries = scenarioData?.eventSeries || [];
+        console.log("Event series from scenario:", allEventSeries);
+        
+        // Filter for expense event series with isDiscretionary flag
+        const discretionaryEvents = allEventSeries.filter(
+          (event) =>
+            event.type === "ExpenseEventSeries" &&
+            event.specifications?.isDiscretionary === true
+        );
+        
+        console.log("Filtered discretionary events:", discretionaryEvents);
+        
+        // Create enriched events with names
+        const enrichedEvents = discretionaryEvents.map((event) => ({
+          ...event,
+          _id: event._id,
+          eventSeriesName: event.name || "(Unnamed Event Series)",
+          eventSeriesId: event._id,
+        }));
+        
+        console.log("Enriched discretionary events:", enrichedEvents);
         setDiscretionaryEvents(enrichedEvents);
+
+        // KEY CHANGE: Always create a new strategy with all event IDs
+        // This ensures all eligible events are automatically selected
+        if (enrichedEvents.length > 0) {
+          if (
+            scenarioData?.spendingStrategy &&
+            scenarioData.spendingStrategy.length > 0
+          ) {
+            // Use existing strategy from scenario
+            console.log(
+              "Using spending strategy from scenario:",
+              scenarioData.spendingStrategy
+            );
+            
+            // If existing strategy doesn't have all events, add missing ones
+            const existingIds = new Set(scenarioData.spendingStrategy);
+            const allEventIds = enrichedEvents.map((event) => event._id);
+            const missingIds = allEventIds.filter((id) => !existingIds.has(id));
+
+            if (missingIds.length > 0) {
+              console.log(
+                "Adding missing discretionary events to strategy:",
+                missingIds
+              );
+              setSpendingStrategy([
+                ...scenarioData.spendingStrategy,
+                ...missingIds,
+              ]);
+            } else {
+              setSpendingStrategy(scenarioData.spendingStrategy);
+            }
+          } else {
+            // Create new strategy with all discretionary events
+            console.log(
+              "Creating new spending strategy with all discretionary events"
+            );
+            setSpendingStrategy(enrichedEvents.map((event) => event._id));
+          }
+        }
+        
+        console.log("=== DISCRETIONARY EXPENSES FETCH COMPLETE ===");
       } catch (error) {
-        console.error("Error fetching InvestEventSeries:", error);
+        console.error("Error fetching event series:", error);
       }
     };
-    getDiscretionaryExpenses();
-  }, []);
+    
+    if (scenarioData) {
+      getDiscretionaryExpenses();
+    }
+  }, [scenarioData, id]);
 
+  // Add this useEffect to watch for changes in eventSeries
+  useEffect(() => {
+    // Only run this effect if we have event series and the active section is strategies
+    if (eventSeries.length > 0) {
+      console.log(
+        "=== EVENT SERIES CHANGED, UPDATING DISCRETIONARY EVENTS ==="
+      );
+      // Filter for expense event series with isDiscretionary flag
+      const discretionaryEvents = eventSeries.filter(
+        (event) =>
+          event.type === "ExpenseEventSeries" &&
+          event.specifications?.isDiscretionary === true
+      );
+      
+      console.log("Updated discretionary events:", discretionaryEvents);
+      
+      // Create enriched events with names
+      const enrichedEvents = discretionaryEvents.map((event) => ({
+        ...event,
+        _id: event._id,
+        eventSeriesName: event.name || "(Unnamed Event Series)",
+        eventSeriesId: event._id,
+      }));
+      
+      // Update discretionary events
+      setDiscretionaryEvents(enrichedEvents);
+      
+      // Find any new event IDs that aren't in the spending strategy yet
+      if (enrichedEvents.length > 0) {
+        const existingIds = new Set(spendingStrategy);
+        const allEventIds = enrichedEvents.map((event) => event._id);
+        const missingIds = allEventIds.filter((id) => !existingIds.has(id));
+        // If we found new discretionary events, add them to spending strategy
+        if (missingIds.length > 0) {
+          console.log("Adding new discretionary events to strategy:", missingIds);
+          setSpendingStrategy([...spendingStrategy, ...missingIds]);
+        }
+      }
+    }
+  }, [eventSeries]); // Only dependency is eventSeries to avoid loops
+
+  const handleEventSeriesDeleted = async (deletedId) => {
+    console.log(
+      "Event series deleted, removing from spending strategy:",
+      deletedId
+    );
+
+    try {
+      // 1. Remove from local state immediately
+      setSpendingStrategy((currentStrategy) =>
+        currentStrategy.filter((id) => id !== deletedId)
+      );
+
+      setDiscretionaryEvents((currentEvents) =>
+        currentEvents.filter((event) => event._id !== deletedId)
+      );
+
+      // Keep an updated copy of eventSeries without the deleted item
+      const updatedEventSeries = eventSeries.filter(
+        (event) => event._id !== deletedId
+      );
+
+      setEventSeries(updatedEventSeries);
+
+      // 2. Get the current server state of the scenario
+      const currentScenario = await axios.get(
+        `http://localhost:8000/test/Scenario/${id}`
+      );
+
+      // 3. Update BOTH scenario.eventSeries AND scenario.spendingStrategy
+      const updatedScenario = {
+        ...currentScenario.data,
+        eventSeries: updatedEventSeries,
+        spendingStrategy: currentScenario.data.spendingStrategy.filter(
+          (id) => id !== deletedId
+        ),
+      };
+
+      // 4. Send a COMPLETE update to ensure consistency
+      await axios.put(
+        `http://localhost:8000/test/Scenario/${id}`,
+        updatedScenario
+      );
+
+      console.log(
+        "Successfully removed event series from database and spending strategy"
+      );
+    } catch (error) {
+      console.error("Error in handleEventSeriesDeleted:", error);
+    }
+  };
   return (
     <div className="form-container">
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: "20px",
+        }}
+      >
         <h2>Update Scenario</h2>
         <button
           type="button"
@@ -853,6 +1173,14 @@ export default function UpdateScenario() {
           onClick={() => changeSection("basic")}
         >
           Basic Info
+        </button>
+        <button
+          className={`button secondary ${
+            activeSection === "investmentTypes" ? "active" : ""
+          }`}
+          onClick={() => changeSection("investmentTypes")}
+        >
+          Investment Types
         </button>
         <button
           className={`button secondary ${
@@ -1069,6 +1397,20 @@ export default function UpdateScenario() {
           </div>
         )}
 
+        {/* INVESTMENT TYPES SECTION */}
+        {activeSection === "investmentTypes" && (
+          <CreateInvestmentType
+            props={{
+              newInvestmentType,
+              setNewInvestmentType,
+              itIncomeDistribution,
+              itReturnDistribution,
+              investmentTypes,
+              setInvestmentTypes,
+            }}
+          />
+        )}
+
         {/* INVESTMENTS SECTION */}
         {activeSection === "investments" && (
           <div>
@@ -1142,11 +1484,22 @@ export default function UpdateScenario() {
                     >
                       <div>
                         <strong>
-                          {investmentTypes.find(
-                            (t) =>
-                              String(t._id) ===
-                              String(investment.investmentType)
-                          )?.name || "Unknown Type"}
+                          {(() => {
+                            // Try to find in loaded investment types first
+                            const typeId =
+                              investment.investmentType?._id ||
+                              investment.investmentType;
+                            const matchingType = investmentTypes.find(
+                              (type) => String(type._id) === String(typeId)
+                            );
+
+                            // If type not found in state but we have its original name from the scenario data
+                            if (!matchingType && investment.originalTypeName) {
+                              return investment.originalTypeName;
+                            }
+
+                            return matchingType?.name || "Unknown Type";
+                          })()}
                         </strong>
                         <div>
                           ${investment.value} - {investment.taxStatus}
@@ -1163,16 +1516,6 @@ export default function UpdateScenario() {
                   ))}
                 </div>
               )}
-            </div>
-
-            <div className="form-group">
-              <button
-                type="button"
-                onClick={() => window.open("/investmenttype", "_blank")}
-                className="button secondary"
-              >
-                Create New Investment Type
-              </button>
             </div>
           </div>
         )}
@@ -1195,6 +1538,7 @@ export default function UpdateScenario() {
               setIncomeESExpectedChangeFixed,
               expenseESExpectedChangeFixed,
               setExpenseESExpectedChangeFixed,
+              onEventSeriesDeleted: handleEventSeriesDeleted,
             }}
           />
         )}
@@ -1205,26 +1549,87 @@ export default function UpdateScenario() {
             <div className="section-header">Financial Strategies</div>
             <div>
               <div className="form-label">Spending Strategy</div>
-              {discretionaryEvents.map((event, rowIndex) => (
-                <div key={event._id} style={{ marginBottom: "10px" }}>
-                  <select
-                    value={spendingStrategy[rowIndex] || ""}
-                    onChange={(e) => {
-                      const updated = [...spendingStrategy];
-                      updated[rowIndex] = e.target.value;
-                      setSpendingStrategy(updated);
-                    }}
-                    className="input-field"
-                  >
-                    <option value="">Select an option</option>
-                    {discretionaryEvents.map((optionEvent) => (
-                      <option key={optionEvent._id} value={optionEvent._id}>
-                        {optionEvent.eventSeriesName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
+              <p className="help-text">
+               
+              </p>
+
+              {discretionaryEvents.length === 0 ? (
+                <p className="no-data-message">
+                  No discretionary events available. Create some in the Event
+                  Series tab.
+                </p>
+              ) : (
+                <>
+                  {/* Ensure we have a dropdown for each discretionary event */}
+                  {(() => {
+                    // Make sure spendingStrategy has the same length as discretionaryEvents
+                    if (spendingStrategy.length < discretionaryEvents.length) {
+                      // Add empty slots to match the count
+                      const newStrategy = [...spendingStrategy];
+                      while (newStrategy.length < discretionaryEvents.length) {
+                        newStrategy.push("");
+                      }
+                      // Only update if needed to avoid infinite re-renders
+                      if (newStrategy.length !== spendingStrategy.length) {
+                        setSpendingStrategy(newStrategy);
+                      }
+                    }
+                    return null;
+                  })()}
+
+                  {/* Display one row for each discretionary event */}
+                  {Array.from({ length: discretionaryEvents.length }).map(
+                    (_, index) => (
+                      <div
+                        key={`spending-pos-${index}`}
+                        style={{ marginBottom: "10px" }}
+                      >
+                        <label className="form-label">
+                          Priority {index + 1}:
+                        </label>
+                        <select
+                          value={spendingStrategy[index] || ""}
+                          onChange={(e) => {
+                            const newOrder = [...spendingStrategy];
+                            const newEventId = e.target.value;
+                            const existingIndex = newOrder.findIndex(
+                              (id) => id === newEventId
+                            );
+
+                            // Handle swapping positions if item exists elsewhere
+                            if (
+                              existingIndex !== -1 &&
+                              existingIndex !== index
+                            ) {
+                              const currentIdAtTargetIndex = newOrder[index];
+                              newOrder[index] = newEventId;
+                              newOrder[existingIndex] = currentIdAtTargetIndex;
+                            } else {
+                              newOrder[index] = newEventId;
+                            }
+
+                            setSpendingStrategy(newOrder);
+                          }}
+                          className="input-field"
+                        >
+                          <option value="">
+                            -- Select Discretionary Expense --
+                          </option>
+                          {discretionaryEvents.map((event) => (
+                            <option
+                              key={event._id}
+                              value={event._id}
+                            >
+                              {event.eventSeriesName ||
+                                `Expense ${event._id.substring(0, 6)}...`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )
+                  )}
+                </>
+              )}
             </div>
             <div className="form-group">
               <div className="form-label">Withdrawal Strategy</div>

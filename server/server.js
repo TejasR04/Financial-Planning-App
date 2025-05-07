@@ -17,7 +17,10 @@ const InvestmentType = require("./models/InvestmentType");
 const Investment = require("./models/Investment");
 const Scenario = require("./models/Scenario");
 const User = require("./models/User");
-const EventSeries = require("./models/EventSeries");
+const EventSeriesSchema = require("./models/EventSeries");
+
+// Register EventSeries as a model
+const EventSeries = mongoose.model("EventSeries", EventSeriesSchema);
 
 const models = {
   ExpenseEventSeries: require("./models/ExpenseEventSeries"),
@@ -117,10 +120,9 @@ async function ensureDataExists() {
 
 app.post("/api/scenario/:id/simulate", async (req, res) => {
   const { id } = req.params;
-  const numSimulations = Number(req.body.numSimulations) || 1;
-  const allOutputs = [];
-
+  const { parameters, seed } = req.body || {};
   console.log(`[API] Received request to simulate scenario: ${id}`);
+  console.log(`[API] Using seed: ${seed}`);
   try {
     // Ensure the scenario exists before simulating (optional but good practice)
     const scenarioExists = await Scenario.findById(id);
@@ -129,16 +131,12 @@ app.post("/api/scenario/:id/simulate", async (req, res) => {
       return res.status(404).json({ message: "Scenario not found" });
     }
     console.log(`[API] Scenario ${id} found. Proceeding with simulation.`);
-    console.log("Scenario data for simulation:", JSON.stringify(scenarioExists, null, 2));
 
-    for (let i = 0; i < numSimulations; i++) {
-      const result = await runSimulation(id);
-      allOutputs.push(result.outputs);
-    }
+    // Run the simulation
+    const { scenario, outputs } = await runSimulation(id, parameters, seed);
 
-    console.log(`[API] Simulations successful for scenario: ${id}. Returning ${allOutputs.length} simulations.`);
     // Send back the results (outputs array)
-    res.status(200).json(allOutputs);
+    res.status(200).json(outputs);
   } catch (error) {
     console.error(`[API] Error running simulation for scenario ${id}:`, error);
     res.status(500).json({ message: "Error running simulation", error: error.message });
@@ -402,33 +400,39 @@ app.post("/test/EventSeries", async (req, res) => {
 
 app.get("/test/EventSeries", async (req, res) => {
   try {
+    console.log("Fetching event series data...");
     const eventSeries = await EventSeries.find();
+    console.log(`Found ${eventSeries.length} event series records`);
     res.json(eventSeries);
   } catch (error) {
     console.error("Error fetching event series:", error);
-    res.status(500).json({ message: "Server error" });
+    res.status(500).json({
+      message: "Error fetching event series",
+      error: error.message,
+    });
   }
 });
 
+// Update the delete endpoint to remove event series from scenarios
 app.delete("/test/EventSeries/:id", async (req, res) => {
   try {
     const { id } = req.params;
     console.log("Deleting event series with ID:", id);
+    // First try to delete the standalone document 
     const deletedEventSeries = await EventSeries.findByIdAndDelete(id);
 
-    if (!deletedEventSeries) {
-      return res.status(404).json({ message: "Event series not found" });
-    }
+    // Now also remove the event series from all scenarios that contain it
+    const updateResult = await Scenario.updateMany(
+      { "eventSeries._id": id },
+      { $pull: { eventSeries: { _id: id }, spendingStrategy: id } }
+    );
 
-    // // Also delete the specifications document
-    // if (deletedEventSeries.specifications && deletedEventSeries.type) {
-    //   const Model = models[deletedEventSeries.type];
-    //   if (Model) {
-    //     await Model.findByIdAndDelete(deletedEventSeries.specifications);
-    //   }
-    // }
+    console.log("Updated scenarios:", updateResult);
 
-    res.status(200).json({ message: "Event series deleted successfully" });
+    res.status(200).json({
+      message: "Event series removed from scenarios",
+      scenariosUpdated: updateResult.modifiedCount,
+    });
   } catch (error) {
     console.error("Error deleting event series:", error);
     res.status(500).json({ message: "Error deleting event series", error });
@@ -511,18 +515,18 @@ app.post("/test/:type", async (req, res) => {
 });
 
 async function startServer() {
-    await mongoose.connect(mongoDB);
-    await ensureDataExists(); 
+  await mongoose.connect(mongoDB);
+  await ensureDataExists();
 
-    if (require.main === module) {
-        app.listen(PORT, () => {
-            console.log(`Server running on port ${PORT}`);
-        });
-    }
+  if (require.main === module) {
+    app.listen(PORT, () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  }
 }
 
 // call the function to start the process
-startServer().catch(err => {
-    console.error("Failed to start server:", err);
-    process.exit(1);
+startServer().catch((err) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
 });

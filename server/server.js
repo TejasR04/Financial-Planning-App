@@ -117,6 +117,9 @@ async function ensureDataExists() {
 
 app.post("/api/scenario/:id/simulate", async (req, res) => {
   const { id } = req.params;
+  const numSimulations = Number(req.body.numSimulations) || 1;
+  const allOutputs = [];
+
   console.log(`[API] Received request to simulate scenario: ${id}`);
   try {
     // Ensure the scenario exists before simulating (optional but good practice)
@@ -126,20 +129,19 @@ app.post("/api/scenario/:id/simulate", async (req, res) => {
       return res.status(404).json({ message: "Scenario not found" });
     }
     console.log(`[API] Scenario ${id} found. Proceeding with simulation.`);
+    console.log("Scenario data for simulation:", JSON.stringify(scenarioExists, null, 2));
 
-    // Run the simulation
-    const { scenario, outputs } = await runSimulation(id); // Destructure if needed, or just get outputs
+    for (let i = 0; i < numSimulations; i++) {
+      const result = await runSimulation(id);
+      allOutputs.push(result.outputs);
+    }
 
-    console.log(
-      `[API] Simulation successful for scenario: ${id}. Returning ${outputs.length} years of data.`
-    );
+    console.log(`[API] Simulations successful for scenario: ${id}. Returning ${allOutputs.length} simulations.`);
     // Send back the results (outputs array)
-    res.status(200).json(outputs);
+    res.status(200).json(allOutputs);
   } catch (error) {
     console.error(`[API] Error running simulation for scenario ${id}:`, error);
-    res
-      .status(500)
-      .json({ message: "Error running simulation", error: error.message });
+    res.status(500).json({ message: "Error running simulation", error: error.message });
   }
 });
 

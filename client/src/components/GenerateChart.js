@@ -1,4 +1,7 @@
 import React, {useState} from "react";
+import { Line } from 'react-chartjs-2';
+import { Chart, LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Legend } from 'chart.js';
+Chart.register(LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Legend);
 import "../stylesheets/Chart.css";
 
 export default function GenerateChart( {props} ) {
@@ -16,6 +19,12 @@ export default function GenerateChart( {props} ) {
   });
   const numSimulations = props.numSimulations;
   const simulationOutput = props.simulationOutput;
+  const allRuns = simulationOutput.flat(); // array of runs [run][year]
+  const financialGoal = props.financialGoal;
+
+  console.log("simulationOutput", simulationOutput);
+  console.log("allRuns", allRuns);
+  console.log("allRuns[0]", allRuns[0]);
 
   const handleSelectedCharts = (event) => {
     const { name, value, type, checked } = event.target;
@@ -28,6 +37,70 @@ export default function GenerateChart( {props} ) {
   const handleGenerateSelectedCharts = () => {
     console.log("Generating selected charts:", selectedCharts);
     setActiveSection("showCharts");
+  };
+
+  function calculateSuccessProbabilities(runs, financialGoal) {
+    if (!runs || runs.length === 0) return [];
+    // Collect all unique years
+    const yearSet = new Set();
+    runs.forEach(run => run.forEach(y => yearSet.add(y.year)));
+    const years = Array.from(yearSet).sort((a, b) => a - b);
+  
+    // For each year, count successes
+    const successCounts = {};
+    const totalCounts = {};
+    years.forEach(year => {
+      successCounts[year] = 0;
+      totalCounts[year] = 0;
+    });
+  
+    for (let run of runs) {
+      for (let y of run) {
+        totalCounts[y.year]++;
+        if (y.totalInvestments >= financialGoal) {
+          successCounts[y.year]++;
+        }
+      }
+    }
+  
+    // Calculate percentage for each year
+    return years.map(year => ({
+      year,
+      probability: totalCounts[year] > 0 ? (successCounts[year] / totalCounts[year]) * 100 : 0
+    }));
+  }
+  
+  const successData = calculateSuccessProbabilities(allRuns, financialGoal);
+  
+  const chartData = {
+    labels: successData.map(d => d.year),
+    datasets: [
+      {
+        label: 'Probability of Success (%)',
+        data: successData.map(d => d.probability),
+        fill: false,
+        borderColor: 'rgb(75, 192, 192)',
+        tension: 0.1
+      }
+    ]
+  };
+
+  const chartOptions = {
+    responsive: true,
+    plugins: {
+      legend: { display: true },
+      tooltip: { enabled: true }
+    },
+    scales: {
+      y: {
+        min: 0,
+        max: 100,
+        title: { display: true, text: 'Probability (%)' }
+      },
+      x: {
+        title: { display: true, text: 'Year' }
+      }
+    }
   };
 
   return (
@@ -149,14 +222,15 @@ export default function GenerateChart( {props} ) {
           </div>
         </div>
 
-        <button 
-          type="button" 
-          onClick={handleGenerateSelectedCharts} 
-          className="button primary submit"
-          disabled={Object.values(selectedCharts).every(v => {v===false || v==='none'})} 
-        >
-          Generate Selected Charts
-        </button>
+        <button type="button" onClick={handleGenerateSelectedCharts} className="button primary submit" disabled={Object.values(selectedCharts).every(v => v === false || v === 'none')} >Generate Selected Charts </button>
+
+        </div>
+      )}
+
+      {activeSection === "showCharts" && selectedCharts.successLine && (
+        <div style={{ maxWidth: 700, margin: "0 auto" }}>
+          <h3>Probability of Success Over Time</h3>
+          <Line data={chartData} options={chartOptions} />
         </div>
       )}
     </div>

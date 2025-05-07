@@ -133,31 +133,10 @@ app.post("/api/scenario/:id/simulate", async (req, res) => {
 
     for (let i = 0; i < numSimulations; i++) {
       const result = await runSimulation(id);
-      if (
-        Array.isArray(result.outputs) &&
-        Array.isArray(result.outputs[0]) &&
-        Array.isArray(result.outputs[0][0])
-      ) {
-        for (const outer of result.outputs) {
-          for (const run of outer) {
-            allOutputs.push(run);
-          }
-        }
-      }
-      else if (
-        Array.isArray(result.outputs) &&
-        Array.isArray(result.outputs[0])
-      ) {
-        for (const run of result.outputs) {
-          allOutputs.push(run);
-        }
-      }
-      else {
-        allOutputs.push(result.outputs);
-      }
+      allOutputs.push(result.outputs);
     }
 
-    console.log(`[API] Simulation successful for scenario: ${id}. Returning ${allOutputs.length} years of data.`);
+    console.log(`[API] Simulations successful for scenario: ${id}. Returning ${allOutputs.length} simulations.`);
     // Send back the results (outputs array)
     res.status(200).json(allOutputs);
   } catch (error) {

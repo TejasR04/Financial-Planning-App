@@ -349,6 +349,9 @@ exports.importScenario = async (req, res) => {
     }
     // Build scenario
     const scenario = new Scenario({
+      owner: req.body.userEmail.trim().toLowerCase(),
+      readAccess: [],
+      writeAccess: [],
       name: obj.name,
       maritalStatus,
       birthYear,

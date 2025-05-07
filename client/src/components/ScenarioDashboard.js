@@ -10,23 +10,32 @@ const ScenarioDashboard = () => {
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!user || !user.email) return;
     const fetchScenarios = async () => {
       try {
-        const cleanUserEmail = user.email.trim().toLowerCase();
-        console.log("Fetching scenarios for:", cleanUserEmail); 
-        const response = await axios.get(`http://localhost:8000/test/Scenario?userEmail=${encodeURIComponent(cleanUserEmail)}`);
-        setScenarios(response.data);
-        console.log("Fetched scenarios:", response.data); 
+        setLoading(true);
+        
+        if (user && user.email) {
+          // Logged in user - fetch their scenarios
+          const cleanUserEmail = user.email.trim().toLowerCase();
+          console.log("Fetching scenarios for:", cleanUserEmail); 
+          const response = await axios.get(`http://localhost:8000/test/Scenario?userEmail=${encodeURIComponent(cleanUserEmail)}`);
+          setScenarios(response.data);
+        } else {
+          // Guest user - fetch scenarios with empty owner
+          console.log("Fetching guest scenarios");
+          const response = await axios.get(`http://localhost:8000/test/Scenario?guest=true`);
+          setScenarios(response.data);
+        }
+        
         setLoading(false);
       } catch (error) {
         console.error("Error fetching scenarios:", error);
         setLoading(false);
       }
     };
-
+  
     fetchScenarios();
-  }, [user]);
+  }, [user, setScenarios]);
 
   const handleRunSimulation = async (scenarioId) => {
     setSimulating(scenarioId); // Indicate simulation start
@@ -88,6 +97,11 @@ const ScenarioDashboard = () => {
     const formData = new FormData();
     formData.append("file", file);
 
+    if (user && user.email) {
+      const cleanUserEmail = user.email.trim().toLowerCase();
+      formData.append("userEmail", cleanUserEmail);
+    }
+
     try {
       const response = await axios.post(
         "http://localhost:8000/api/scenario/import",
@@ -116,12 +130,11 @@ const ScenarioDashboard = () => {
         <div className="scenarios-list">
           {scenarios.map((scenario) => {
           // Move permission checks inside the map function that renders
-          const userEmail = user.email.trim().toLowerCase();
-          const isOwner = scenario.owner?.trim().toLowerCase() === userEmail;
-          const hasWriteAccess = 
-            scenario.writeAccess && 
-            scenario.writeAccess.map(e => e.trim().toLowerCase()).includes(userEmail);
-          const isEditable = isOwner || hasWriteAccess;
+          const isEditable = user && (
+            (scenario.owner?.trim().toLowerCase() === user.email?.trim().toLowerCase()) || 
+            (scenario.writeAccess && 
+             scenario.writeAccess.map(e => e.trim().toLowerCase()).includes(user.email?.trim().toLowerCase()))
+          );
           
           return (
             <div key={scenario._id} className="scenario-card">

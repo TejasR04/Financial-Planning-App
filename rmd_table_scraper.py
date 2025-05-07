@@ -2,6 +2,10 @@ import requests
 from bs4 import BeautifulSoup
 from pymongo import MongoClient
 from datetime import datetime
+import os
+from dotenv import load_dotenv
+
+load_dotenv('.env')
 
 def get_current_year():
     return datetime.now().year
@@ -17,7 +21,7 @@ def data_exists(collection, year):
 
 def scrape_uniform_lifetime_table():
     # using the link to the table directly
-    url = "https://www.irs.gov/publications/p590b#en_US_2024_publink100090310"
+    url = os.getenv("IRS_RMD_TABLE_URL")
     response = requests.get(url)
     soup = BeautifulSoup(response.text, "html.parser")
 

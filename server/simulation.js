@@ -57,6 +57,7 @@ async function initiateSimulation(scenarioId) {
     eventSeries: {},
     investments: {},
     investmentTypes: {},
+    taxData: await loadTaxData(),
   };
 
   for (const eventseries of scenario.eventSeries) {
@@ -157,12 +158,11 @@ function eventSeriesInRange(scenario, eventseries) {
   return year >= start && year < start + duration;
 }
 
-function step1_preliminaries(scenario, output) {
-  // TODO: inflation adjusted tax brackets
+async function step1_preliminaries(scenario) {
   const inflationRate = getDistributionValue(scenario.inflationAssumption);
   scenario.cache.inflationRate = inflationRate > 1 ? inflationRate / 100 : inflationRate;
   console.log("inflation rate: ", scenario.cache.inflationRate)
-  // initiate values that are sampled yearly
+  await updateTaxDataForYear(scenario);
   for (eventseries of scenario.eventSeries) {
     if (eventseries.type === "IncomeEventSeries" || eventseries.type === "ExpenseEventSeries") {
       scenario.cache.eventSeries[eventseries._id].expectedChange = {
@@ -183,6 +183,113 @@ function step1_preliminaries(scenario, output) {
   scenario.cache.afterTaxContributionLimit =
     scenario.cache.afterTaxContributionLimit *
     (1 + scenario.cache.inflationRate);
+  console.log("after tax contribution limit: ", scenario.cache.afterTaxContributionLimit);
+}
+
+async function loadTaxData() {
+  const baseTaxData = await FederalTax.findOne({ year: 2024 });
+  if (!baseTaxData) {
+    console.error("Base tax data for 2024 not found in database");
+    return null;
+  }
+  return baseTaxData;
+}
+
+function adjustTaxDataForInflation(taxData, inflationRate) {
+  if (!taxData) return null;
+  const updatedTaxData = JSON.parse(JSON.stringify(taxData));
+  updatedTaxData.year = taxData.year + 1;
+  if (updatedTaxData.income_tax_rates) {
+    if (updatedTaxData.income_tax_rates.single) {
+      updatedTaxData.income_tax_rates.single.forEach((bracket) => {
+        bracket.min_income = Math.round(
+          bracket.min_income * (1 + inflationRate)
+        );
+        if (bracket.max_income) {
+          bracket.max_income = Math.round(
+            bracket.max_income * (1 + inflationRate)
+          );
+        }
+      });
+    }
+    if (updatedTaxData.income_tax_rates.married_filing_jointly) {
+      updatedTaxData.income_tax_rates.married_filing_jointly.forEach(
+        (bracket) => {
+          bracket.min_income = Math.round(
+            bracket.min_income * (1 + inflationRate)
+          );
+          if (bracket.max_income) {
+            bracket.max_income = Math.round(
+              bracket.max_income * (1 + inflationRate)
+            );
+          }
+        }
+      );
+    }
+  }
+  if (updatedTaxData.standard_deductions) {
+    if (updatedTaxData.standard_deductions.single) {
+      updatedTaxData.standard_deductions.single = Math.round(
+        updatedTaxData.standard_deductions.single * (1 + inflationRate)
+      );
+    }
+    if (updatedTaxData.standard_deductions.married_filing_jointly) {
+      updatedTaxData.standard_deductions.married_filing_jointly = Math.round(
+        updatedTaxData.standard_deductions.married_filing_jointly *
+          (1 + inflationRate)
+      );
+    }
+  }
+  if (updatedTaxData.capital_gains) {
+    if (updatedTaxData.capital_gains.single) {
+      updatedTaxData.capital_gains.single.forEach((bracket) => {
+        bracket.min_income = Math.round(
+          bracket.min_income * (1 + inflationRate)
+        );
+        if (bracket.max_income) {
+          bracket.max_income = Math.round(
+            bracket.max_income * (1 + inflationRate)
+          );
+        }
+      });
+    }
+    if (updatedTaxData.capital_gains.married_filing_jointly) {
+      updatedTaxData.capital_gains.married_filing_jointly.forEach((bracket) => {
+        bracket.min_income = Math.round(
+          bracket.min_income * (1 + inflationRate)
+        );
+        if (bracket.max_income) {
+          bracket.max_income = Math.round(
+            bracket.max_income * (1 + inflationRate)
+          );
+        }
+      });
+    }
+  }
+  return updatedTaxData;
+}
+
+async function updateTaxDataForYear(scenario) {
+  const currentYear = scenario.cache.year;
+  const prevYear = currentYear - 1;
+  if (prevYear <= 2024) {
+    if (!scenario.cache.taxData || scenario.cache.taxData.year !== 2024) {
+      console.log("Loading 2024 tax data from database");
+      scenario.cache.taxData = await loadTaxData();
+    }
+    return;
+  }
+  if (scenario.cache.taxData && scenario.cache.taxData.year === prevYear) {
+    return; 
+  }
+  let taxData = await loadTaxData();
+  let currentTaxYear = 2024;
+  while (currentTaxYear < prevYear) {
+    taxData = adjustTaxDataForInflation(taxData, scenario.cache.inflationRate);
+    currentTaxYear++;
+    console.log(`Calculated tax data for year ${currentTaxYear}`);
+  }
+  scenario.cache.taxData = taxData;
 }
 
 function getCashInvestment(scenario) {
@@ -418,6 +525,11 @@ function step4_updateInvestments(scenario, output) {
 
 async function step5_roth_optimizer(scenario, output) {
   if (!scenario.rothConversionOpt) return;
+  const currentAge = scenario.cache.year - scenario.birthYear;
+  if (currentAge < scenario.rothStartAge || currentAge > scenario.rothEndAge) {
+    console.log("[RothOptimizer] Not in Roth conversion age range.");
+    return;
+  }
   console.log("[RothOptimizer] --- step5_roth_optimizer START ---");
   console.log("[RothOptimizer] scenario.cache:", {
     currYearIncome: scenario.cache.currYearIncome,
@@ -432,9 +544,7 @@ async function step5_roth_optimizer(scenario, output) {
     curYearFedTaxableIncome
   );
   const year = scenario.cache.year;
-  console.log("[RothOptimizer] year:", year);
-  const fedTaxDoc = await FederalTax.findOne({ year: year - 1 });
-  console.log("[RothOptimizer] Fetched federal tax doc:", fedTaxDoc);
+  const fedTaxDoc = scenario.cache.taxData
   if (!fedTaxDoc || !fedTaxDoc.income_tax_rates) {
     console.log(
       "[RothOptimizer] No federal tax doc or income_tax_rate found for year",
@@ -518,7 +628,7 @@ async function step6_nondiscretionary(scenario, output) {
   const year = scenario.cache.year;
 
   // fed taxes
-  const fedTaxDoc = await FederalTax.findOne({ year: year - 1 });
+  const fedTaxDoc = scenario.cache.taxData;
   if (!fedTaxDoc || !fedTaxDoc.income_tax_rates) {
     console.log("[Nondiscretionary] No federal tax doc found for year", year - 1);
     return;
@@ -693,7 +803,7 @@ async function step7_discretionary(scenario, output) {
   const year = scenario.cache.year;
 
   // fed taxes
-  const fedTaxDoc = await FederalTax.findOne({ year: year - 1 });
+  const fedTaxDoc = scenario.cache.taxData;
   if (!fedTaxDoc || !fedTaxDoc.income_tax_rates) {
     console.log("[Nondiscretionary] No federal tax doc found for year", year - 1);
     return;
@@ -1081,6 +1191,9 @@ function step10_updatePrevious(scenario, output) {
 }
 
 async function simulateYear(scenario) {
+  console.log("called simulate year");
+  await step1_preliminaries(scenario);
+
   output = {
     year: scenario.cache.year,
     financialGoal: scenario.financialGoal,
@@ -1133,9 +1246,144 @@ async function simulateYear(scenario) {
   return output;
 }
 
-async function runSimulation(scenarioId) {
+function applyParameters(scenario, param) {
+  if (!param || Object.keys(param).length === 0) {
+    console.log("No parameters provided, using default values.");
+    return;
+  }
+
+  console.log("Applying parameters:", param);
+
+  // Roth conversion option is a special case - just a boolean toggle
+  if (param.rothConversionOpt !== undefined) {
+    scenario.rothConversionOpt = param.rothConversionOpt;
+    console.log(`Set Roth Conversion Option to: ${param.rothConversionOpt}`);
+    return;
+  }
+
+  for (const paramKey in param) {
+    const parameter = param[paramKey];
+    if (paramKey.startsWith("eventSeries")) {
+      const seriesId = parameter.seriesID;
+      if (!seriesId) {
+        console.warn("No series ID provided for parameter", paramKey);
+        continue;
+      }
+      const eventSeriesCache = scenario.cache.eventSeries[seriesId];
+      if (!eventSeriesCache) {
+        console.warn(`Event series ${seriesId} not found in cache`);
+        continue;
+      }
+      if (parameter.startYear) {
+        eventSeriesCache.start = parameter.value;
+        console.log(
+          `Set start year of event series ${seriesId} to ${parameter.value}`
+        );
+      } else {
+        eventSeriesCache.duration = parameter.value;
+        console.log(
+          `Set duration of event series ${seriesId} to ${parameter.value}`
+        );
+      }
+      for (const esId in scenario.cache.eventSeries) {
+        const eventSeries = scenario.eventSeries.find(
+          (es) => es._id.toString() === esId
+        );
+        if (!eventSeries) continue;
+        if (
+          eventSeries.start &&
+          eventSeries.start.type === "EventStart" &&
+          eventSeries.start.event.toString() === seriesId
+        ) {
+          scenario.cache.eventSeries[esId].start = eventSeriesCache.start;
+          console.log(
+            `Updated dependent event series ${esId} start to ${eventSeriesCache.start}`
+          );
+        }
+        if (
+          eventSeries.start &&
+          eventSeries.start.type === "EventEnd" &&
+          eventSeries.start.event.toString() === seriesId
+        ) {
+          scenario.cache.eventSeries[esId].start =
+            eventSeriesCache.start + eventSeriesCache.duration;
+          console.log(
+            `Updated dependent event series ${esId} start to ${
+              eventSeriesCache.start + eventSeriesCache.duration
+            }`
+          );
+        }
+      }
+    }
+    else if (paramKey.startsWith("initialAmount")) {
+      const seriesId = parameter.seriesID;
+      if (!seriesId) {
+        console.warn("No series ID provided for parameter", paramKey);
+        continue;
+      }
+      const eventSeriesCache = scenario.cache.eventSeries[seriesId];
+      if (!eventSeriesCache) {
+        console.warn(`Event series ${seriesId} not found in cache`);
+        continue;
+      }
+      const eventSeries = scenario.eventSeries.find(
+        (es) => es._id.toString() === seriesId
+      );
+      if (
+        !eventSeries ||
+        (eventSeries.type !== "IncomeEventSeries" &&
+          eventSeries.type !== "ExpenseEventSeries")
+      ) {
+        console.warn(
+          `Event series ${seriesId} is not an income or expense series`
+        );
+        continue;
+      }
+      eventSeriesCache.currentAmount = parameter.value;
+      eventSeries.specifications.initialAmount = parameter.value;
+      console.log(`Set initial amount of ${seriesId} to ${parameter.value}`);
+    }
+    else if (paramKey.startsWith("investPercentage")) {
+      const seriesId = parameter.seriesID;
+      if (!seriesId) {
+        console.warn("No series ID provided for parameter", paramKey);
+        continue;
+      }
+      const eventSeries = scenario.eventSeries.find(
+        (es) =>
+          es._id.toString() === seriesId && es.type === "InvestEventSeries"
+      );
+      if (!eventSeries) {
+        console.warn(`Invest event series ${seriesId} not found`);
+        continue;
+      }
+      const firstPct = parameter.value;
+      const secondPct = 100 - firstPct;
+      if (
+        eventSeries.specifications.fixedPercentages &&
+        eventSeries.specifications.fixedPercentages.length >= 2
+      ) {
+        eventSeries.specifications.fixedPercentages[0] = firstPct;
+        eventSeries.specifications.fixedPercentages[1] = secondPct;
+        console.log(
+          `Set investment percentages of ${seriesId} to ${firstPct}% and ${secondPct}%`
+        );
+      } else {
+        console.warn(
+          `Invest event series ${seriesId} does not have at least 2 fixed percentages`
+        );
+      }
+    }
+  }
+}
+
+async function runSimulation(scenarioId, param = {}, seed = null) {
+  if (seed && Math.seedrandom) {
+    Math.seedrandom(seed);
+  }
   let outputs = [];
   scenario = await initiateSimulation(scenarioId);
+  applyParameters(scenario, param);
   let year = 0;
   while (scenario.cache.year < scenario.cache.deathYear) {
     year += 1;

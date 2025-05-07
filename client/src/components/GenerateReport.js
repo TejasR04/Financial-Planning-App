@@ -171,24 +171,74 @@ export default function GenerateReport() {
     return errors; 
   };
 
+  const generateParameterValues = (params) => {
+    // for rothConversionOpt param, run simulations with it on and off
+    if (params.rothConversionOpt !== undefined) {
+      return [{rothConversionOpt: true}, {rothConversionOpt: false}];
+    }
+    // first param key for 1D exploration
+    const paramKey = Object.keys(params)[0];
+    if (!paramKey) return [{}];
+    const paramValue = params[paramKey];
+    const lowerBound = parseFloat(paramValue.lowerBound);
+    const upperBound = parseFloat(paramValue.upperBound);
+    const step = parseFloat(paramValue.step);
+    
+    if (isNaN(lowerBound) || isNaN(upperBound) || isNaN(step)) {
+      console.error("Invalid parameter values:", params);
+      return [{}];
+    }
+    const values=[]
+    for (let value = lowerBound; value <= upperBound; value += step) {
+      const paramObject = {};
+      paramObject[paramKey] = {
+        ...paramValue,
+        value: parseFloat(value.toFixed(2)), 
+      }
+      values.push(paramObject);
+    }
+    return values;
+  };
+
   const runSimulations = async (params) => {
     setActiveSection("runSimulations");
     console.log("Running simulations...");
-    for (let i = 0; i < numSimulations; i++) {
-      console.log(`Running simulation ${i + 1} of ${numSimulations}`);
-      try {
-        const response = await axios.post(
-          `http://localhost:8000/api/scenario/${id}/simulate`,
-          { numSimulations: 1 }
-        );
-        setSimulationCount(count => count+1);
-        console.log("Simulation Results:", response.data);
-        setSimulationOutput((prevOutput) => [...prevOutput, response.data]);
-      } catch (error) {
-        console.error("Error running simulation:", error);
+    const paramValues = generateParameterValues(params);
+    const totalResults = [];
+
+    for (let paramIndex = 0; paramIndex < paramValues.length; paramIndex++) {
+      const paramValue = paramValues[paramIndex];
+      console.log("Running simulation with parameter:", paramValue);
+      let paramResults = [];
+      const seedArray = [];
+      // generate seeds that are the same for different parameter values
+      // but different for each individual simulation iteration
+      for (let i = 0; i < numSimulations; i++) {
+        seedArray.push(`base-seed-${i}`);
       }
+      for (let simIndex = 0; simIndex < numSimulations; simIndex++) {
+        try {
+          const response = await axios.post(
+            `http://localhost:8000/api/scenario/${id}/simulate`, 
+            {
+              parameters: paramValue,
+              seed: seedArray[simIndex],
+            },
+          );
+          paramResults.push(response.data);
+          setSimulationCount(simIndex + 1);
+          console.log("response data:", response.data);
+        } catch (error) {
+          console.error("Error running simulations:", error);
+        }
+      }
+      totalResults.push({
+        paramValue: paramValue,
+        results: paramResults,
+      });
     }
-    console.log("All simulations completed.");
+    setSimulationOutput(totalResults);
+    console.log("Simulation complete.");
   };
 
   // use minimized parameters to store the parameters that are actually used in the simulation
@@ -227,8 +277,8 @@ export default function GenerateReport() {
     }
 
     // minimize the parameters and call run simulation
-    const {params, count} = minimizeParameters();
-    await runSimulations(params);
+    const {minParams, count} = minimizeParameters();
+    await runSimulations(minParams);
 
     if (count == 0) {
       setActiveSection("charts");

@@ -1246,9 +1246,144 @@ async function simulateYear(scenario) {
   return output;
 }
 
-async function runSimulation(scenarioId) {
+function applyParameters(scenario, param) {
+  if (!param || Object.keys(param).length === 0) {
+    console.log("No parameters provided, using default values.");
+    return;
+  }
+
+  console.log("Applying parameters:", param);
+
+  // Roth conversion option is a special case - just a boolean toggle
+  if (param.rothConversionOpt !== undefined) {
+    scenario.rothConversionOpt = param.rothConversionOpt;
+    console.log(`Set Roth Conversion Option to: ${param.rothConversionOpt}`);
+    return;
+  }
+
+  for (const paramKey in param) {
+    const parameter = param[paramKey];
+    if (paramKey.startsWith("eventSeries")) {
+      const seriesId = parameter.seriesID;
+      if (!seriesId) {
+        console.warn("No series ID provided for parameter", paramKey);
+        continue;
+      }
+      const eventSeriesCache = scenario.cache.eventSeries[seriesId];
+      if (!eventSeriesCache) {
+        console.warn(`Event series ${seriesId} not found in cache`);
+        continue;
+      }
+      if (parameter.startYear) {
+        eventSeriesCache.start = parameter.value;
+        console.log(
+          `Set start year of event series ${seriesId} to ${parameter.value}`
+        );
+      } else {
+        eventSeriesCache.duration = parameter.value;
+        console.log(
+          `Set duration of event series ${seriesId} to ${parameter.value}`
+        );
+      }
+      for (const esId in scenario.cache.eventSeries) {
+        const eventSeries = scenario.eventSeries.find(
+          (es) => es._id.toString() === esId
+        );
+        if (!eventSeries) continue;
+        if (
+          eventSeries.start &&
+          eventSeries.start.type === "EventStart" &&
+          eventSeries.start.event.toString() === seriesId
+        ) {
+          scenario.cache.eventSeries[esId].start = eventSeriesCache.start;
+          console.log(
+            `Updated dependent event series ${esId} start to ${eventSeriesCache.start}`
+          );
+        }
+        if (
+          eventSeries.start &&
+          eventSeries.start.type === "EventEnd" &&
+          eventSeries.start.event.toString() === seriesId
+        ) {
+          scenario.cache.eventSeries[esId].start =
+            eventSeriesCache.start + eventSeriesCache.duration;
+          console.log(
+            `Updated dependent event series ${esId} start to ${
+              eventSeriesCache.start + eventSeriesCache.duration
+            }`
+          );
+        }
+      }
+    }
+    else if (paramKey.startsWith("initialAmount")) {
+      const seriesId = parameter.seriesID;
+      if (!seriesId) {
+        console.warn("No series ID provided for parameter", paramKey);
+        continue;
+      }
+      const eventSeriesCache = scenario.cache.eventSeries[seriesId];
+      if (!eventSeriesCache) {
+        console.warn(`Event series ${seriesId} not found in cache`);
+        continue;
+      }
+      const eventSeries = scenario.eventSeries.find(
+        (es) => es._id.toString() === seriesId
+      );
+      if (
+        !eventSeries ||
+        (eventSeries.type !== "IncomeEventSeries" &&
+          eventSeries.type !== "ExpenseEventSeries")
+      ) {
+        console.warn(
+          `Event series ${seriesId} is not an income or expense series`
+        );
+        continue;
+      }
+      eventSeriesCache.currentAmount = parameter.value;
+      eventSeries.specifications.initialAmount = parameter.value;
+      console.log(`Set initial amount of ${seriesId} to ${parameter.value}`);
+    }
+    else if (paramKey.startsWith("investPercentage")) {
+      const seriesId = parameter.seriesID;
+      if (!seriesId) {
+        console.warn("No series ID provided for parameter", paramKey);
+        continue;
+      }
+      const eventSeries = scenario.eventSeries.find(
+        (es) =>
+          es._id.toString() === seriesId && es.type === "InvestEventSeries"
+      );
+      if (!eventSeries) {
+        console.warn(`Invest event series ${seriesId} not found`);
+        continue;
+      }
+      const firstPct = parameter.value;
+      const secondPct = 100 - firstPct;
+      if (
+        eventSeries.specifications.fixedPercentages &&
+        eventSeries.specifications.fixedPercentages.length >= 2
+      ) {
+        eventSeries.specifications.fixedPercentages[0] = firstPct;
+        eventSeries.specifications.fixedPercentages[1] = secondPct;
+        console.log(
+          `Set investment percentages of ${seriesId} to ${firstPct}% and ${secondPct}%`
+        );
+      } else {
+        console.warn(
+          `Invest event series ${seriesId} does not have at least 2 fixed percentages`
+        );
+      }
+    }
+  }
+}
+
+async function runSimulation(scenarioId, param = {}, seed = null) {
+  if (seed && Math.seedrandom) {
+    Math.seedrandom(seed);
+  }
   let outputs = [];
   scenario = await initiateSimulation(scenarioId);
+  applyParameters(scenario, param);
   let year = 0;
   while (scenario.cache.year < scenario.cache.deathYear) {
     year += 1;

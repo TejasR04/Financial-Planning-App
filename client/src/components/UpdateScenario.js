@@ -672,52 +672,38 @@ export default function UpdateScenario() {
     try {
       console.log("=== EVENT SERIES UPDATE DEBUG ===");
 
-      // 1. First get the CURRENT scenario to see what series are already there
-      const currentScenarioResponse = await axios.get(
-        `http://localhost:8000/test/Scenario/${scenarioId}`
-      );
-      const currentScenario = currentScenarioResponse.data;
-
-      console.log(
-        "Current scenario event series IDs:",
-        currentScenario.eventSeries
-      );
-      console.log(
-        "Local state event series:",
-        eventSeries.map((es) => ({ id: es._id, name: es.name }))
-      );
-
-      // 2. Extract full event series objects, not just IDs
-      // This is the key change - we need the full objects, not just IDs
+      // Filter valid event series
       const localEventSeriesObjects = eventSeries.filter(
         (series) => series && series._id
       );
 
-      // 3. Combine existing event series with new ones
-      // First, convert existing event series to a map for easy lookup
-      const existingSeriesMap = {};
-      currentScenario.eventSeries.forEach((item) => {
-        if (item._id) {
-          existingSeriesMap[item._id] = item;
-        }
-      });
+      console.log(
+        "Local event series to save:",
+        localEventSeriesObjects.map((es) => ({ id: es._id, name: es.name }))
+      );
 
-      // Add new event series objects that don't already exist
-      localEventSeriesObjects.forEach((series) => {
-        if (!existingSeriesMap[series._id]) {
-          existingSeriesMap[series._id] = series;
-        }
-      });
 
-      // Convert back to array
-      const combinedEventSeries = Object.values(existingSeriesMap);
+      // First fetch the current state of the scenario
+      const currentScenario = await axios.get(
+        `http://localhost:8000/test/Scenario/${scenarioId}`
+      );
 
-      console.log("Combined event series count:", combinedEventSeries.length);
+      console.log(
+        "Current server eventSeries count:",
+        currentScenario.data.eventSeries?.length || 0
+      );
 
-      // 4. Update with the COMBINED set of full event series objects
+      // Create a complete update object with ALL fields from current scenario
+      const completeUpdate = {
+        ...currentScenario.data,
+        // But replace the eventSeries with our filtered local state
+        eventSeries: localEventSeriesObjects,
+      };
+
+      // Update with the complete object
       const result = await axios.put(
         `http://localhost:8000/test/Scenario/${scenarioId}`,
-        { eventSeries: combinedEventSeries }
+        completeUpdate
       );
 
       console.log("Update response:", result.data);
@@ -1029,12 +1015,18 @@ export default function UpdateScenario() {
             
             // If existing strategy doesn't have all events, add missing ones
             const existingIds = new Set(scenarioData.spendingStrategy);
-            const allEventIds = enrichedEvents.map(event => event._id);
-            const missingIds = allEventIds.filter(id => !existingIds.has(id));
-            
+            const allEventIds = enrichedEvents.map((event) => event._id);
+            const missingIds = allEventIds.filter((id) => !existingIds.has(id));
+
             if (missingIds.length > 0) {
-              console.log("Adding missing discretionary events to strategy:", missingIds);
-              setSpendingStrategy([...scenarioData.spendingStrategy, ...missingIds]);
+              console.log(
+                "Adding missing discretionary events to strategy:",
+                missingIds
+              );
+              setSpendingStrategy([
+                ...scenarioData.spendingStrategy,
+                ...missingIds,
+              ]);
             } else {
               setSpendingStrategy(scenarioData.spendingStrategy);
             }
@@ -1062,8 +1054,9 @@ export default function UpdateScenario() {
   useEffect(() => {
     // Only run this effect if we have event series and the active section is strategies
     if (eventSeries.length > 0) {
-      console.log("=== EVENT SERIES CHANGED, UPDATING DISCRETIONARY EVENTS ===");
-      
+      console.log(
+        "=== EVENT SERIES CHANGED, UPDATING DISCRETIONARY EVENTS ==="
+      );
       // Filter for expense event series with isDiscretionary flag
       const discretionaryEvents = eventSeries.filter(
         (event) =>
@@ -1087,9 +1080,8 @@ export default function UpdateScenario() {
       // Find any new event IDs that aren't in the spending strategy yet
       if (enrichedEvents.length > 0) {
         const existingIds = new Set(spendingStrategy);
-        const allEventIds = enrichedEvents.map(event => event._id);
-        const missingIds = allEventIds.filter(id => !existingIds.has(id));
-        
+        const allEventIds = enrichedEvents.map((event) => event._id);
+        const missingIds = allEventIds.filter((id) => !existingIds.has(id));
         // If we found new discretionary events, add them to spending strategy
         if (missingIds.length > 0) {
           console.log("Adding new discretionary events to strategy:", missingIds);
@@ -1099,6 +1091,56 @@ export default function UpdateScenario() {
     }
   }, [eventSeries]); // Only dependency is eventSeries to avoid loops
 
+  const handleEventSeriesDeleted = async (deletedId) => {
+    console.log(
+      "Event series deleted, removing from spending strategy:",
+      deletedId
+    );
+
+    try {
+      // 1. Remove from local state immediately
+      setSpendingStrategy((currentStrategy) =>
+        currentStrategy.filter((id) => id !== deletedId)
+      );
+
+      setDiscretionaryEvents((currentEvents) =>
+        currentEvents.filter((event) => event._id !== deletedId)
+      );
+
+      // Keep an updated copy of eventSeries without the deleted item
+      const updatedEventSeries = eventSeries.filter(
+        (event) => event._id !== deletedId
+      );
+
+      setEventSeries(updatedEventSeries);
+
+      // 2. Get the current server state of the scenario
+      const currentScenario = await axios.get(
+        `http://localhost:8000/test/Scenario/${id}`
+      );
+
+      // 3. Update BOTH scenario.eventSeries AND scenario.spendingStrategy
+      const updatedScenario = {
+        ...currentScenario.data,
+        eventSeries: updatedEventSeries,
+        spendingStrategy: currentScenario.data.spendingStrategy.filter(
+          (id) => id !== deletedId
+        ),
+      };
+
+      // 4. Send a COMPLETE update to ensure consistency
+      await axios.put(
+        `http://localhost:8000/test/Scenario/${id}`,
+        updatedScenario
+      );
+
+      console.log(
+        "Successfully removed event series from database and spending strategy"
+      );
+    } catch (error) {
+      console.error("Error in handleEventSeriesDeleted:", error);
+    }
+  };
   return (
     <div className="form-container">
       <div
@@ -1496,6 +1538,7 @@ export default function UpdateScenario() {
               setIncomeESExpectedChangeFixed,
               expenseESExpectedChangeFixed,
               setExpenseESExpectedChangeFixed,
+              onEventSeriesDeleted: handleEventSeriesDeleted,
             }}
           />
         )}

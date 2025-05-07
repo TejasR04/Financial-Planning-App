@@ -377,25 +377,26 @@ app.get("/test/EventSeries", async (req, res) => {
   }
 });
 
+// Update the delete endpoint to remove event series from scenarios
 app.delete("/test/EventSeries/:id", async (req, res) => {
   try {
     const { id } = req.params;
     console.log("Deleting event series with ID:", id);
+    // First try to delete the standalone document 
     const deletedEventSeries = await EventSeries.findByIdAndDelete(id);
 
-    if (!deletedEventSeries) {
-      return res.status(404).json({ message: "Event series not found" });
-    }
+    // Now also remove the event series from all scenarios that contain it
+    const updateResult = await Scenario.updateMany(
+      { "eventSeries._id": id },
+      { $pull: { eventSeries: { _id: id }, spendingStrategy: id } }
+    );
 
-    // // Also delete the specifications document
-    // if (deletedEventSeries.specifications && deletedEventSeries.type) {
-    //   const Model = models[deletedEventSeries.type];
-    //   if (Model) {
-    //     await Model.findByIdAndDelete(deletedEventSeries.specifications);
-    //   }
-    // }
+    console.log("Updated scenarios:", updateResult);
 
-    res.status(200).json({ message: "Event series deleted successfully" });
+    res.status(200).json({
+      message: "Event series removed from scenarios",
+      scenariosUpdated: updateResult.modifiedCount,
+    });
   } catch (error) {
     console.error("Error deleting event series:", error);
     res.status(500).json({ message: "Error deleting event series", error });

@@ -76,7 +76,7 @@ async function mapYamlInvestmentTypesToModel(yamlInvestmentTypes) {
 // Helper: Map YAML investments to embedded investment objects
 function mapYamlInvestmentsToEmbedded(yamlInvestments, investmentTypesMap) {
   const embeddedInvestments = [];
-  const investmentIdMapForStrategies = {}; // Optional: If needed
+  const investmentIdMapForStrategies = {}; 
 
   for (const inv of yamlInvestments) {
     const typeDoc = investmentTypesMap[inv.investmentType];
@@ -208,13 +208,17 @@ function mapYamlEventSeriesToEmbedded(yamlEventSeries) {
           ? {
               type: "EventStart",
               distribution: { type: "fixed", value: 0 },
-              event: nameToId[esData.start.eventSeries],
+              event: esData.start.eventSeries
+                ? nameToId[esData.start.eventSeries]
+                : null,
             }
           : esData.start.type === "startAfter"
           ? {
               type: "EventEnd",
               distribution: { type: "fixed", value: 0 },
-              event: nameToId[esData.start.eventSeries],
+              event: esData.start.eventSeries
+                ? nameToId[esData.start.eventSeries]
+                : null,
             }
           : { type: "Distribution", distribution: esData.start, event: null },
       duration: esData.duration,
@@ -244,56 +248,259 @@ function newFunction(esData) {
 
 // Helper: Map Mongoose InvestmentType documents back to YAML format
 function mapModelInvestmentTypesToYaml(modelInvestmentTypes) {
-  return modelInvestmentTypes.map((it) => ({
-    name: it.name,
-    description: it.description,
-    returnAmtOrPct: it.expectedAnnualReturn.type,
-    returnDistribution: it.expectedAnnualReturn.value,
-    expenseRatio: it.expenseRatio,
-    incomeAmtOrPct: it.expectedAnnualIncome.type,
-    incomeDistribution: it.expectedAnnualIncome.value,
-    taxability: it.taxability,
-  }));
+  return modelInvestmentTypes.map((it) => {
+    const returnDistributionValue =
+      it.expectedAnnualReturn.value &&
+      typeof it.expectedAnnualReturn.value.toObject === "function"
+        ? it.expectedAnnualReturn.value.toObject()
+        : it.expectedAnnualReturn.value;
+    const incomeDistributionValue =
+      it.expectedAnnualIncome.value &&
+      typeof it.expectedAnnualIncome.value.toObject === "function"
+        ? it.expectedAnnualIncome.value.toObject()
+        : it.expectedAnnualIncome.value;
+
+    const returnMetric = it.expectedAnnualReturn.metric || "percent";
+    const incomeMetric = it.expectedAnnualIncome.metric || "percent";
+    let returnDist = { ...returnDistributionValue };
+    let incomeDist = { ...incomeDistributionValue };
+    if (returnMetric === "percent") {
+      if (returnDist.type === "fixed") {
+        returnDist.value = returnDist.value / 100;
+      } else if (returnDist.type === "normal") {
+        returnDist.mean = returnDist.mean / 100;
+        returnDist.stdev = returnDist.stdev / 100;
+      } else if (returnDist.type === "uniform") {
+        returnDist.lower = returnDist.lower / 100;
+        returnDist.upper = returnDist.upper / 100;
+      }
+    }
+    if (incomeMetric === "percent") {
+      if (incomeDist.type === "fixed") {
+        incomeDist.value = incomeDist.value / 100;
+      } else if (incomeDist.type === "normal") {
+        incomeDist.mean = incomeDist.mean / 100;
+        incomeDist.stdev = incomeDist.stdev / 100;
+      } else if (incomeDist.type === "uniform") {
+        incomeDist.lower = incomeDist.lower / 100;
+        incomeDist.upper = incomeDist.upper / 100;
+      }
+    }
+    return {
+      name: it.name,
+      description: it.description,
+      returnAmtOrPct: returnMetric === "fixed" ? "amount" : "percent",
+      returnDistribution: returnDist,
+      expenseRatio: it.expenseRatio / 100,
+      incomeAmtOrPct: incomeMetric === "fixed" ? "amount" : "percent",
+      incomeDistribution: incomeDist,
+      taxability: it.taxability,
+    };
+  });
 }
 
 // Helper: Map embedded investment objects back to YAML format
 function mapEmbeddedInvestmentsToYaml(modelInvestments) {
-  let mappedTaxStatus = inv.taxStatus;
-  if (inv.taxStatus === "Non Retirement") {
-    mappedTaxStatus = "non-retirement";
-  } else if (inv.taxStatus === "Pre Tax Retirement") {
-    mappedTaxStatus = "pre-tax";
-  } else if (inv.taxStatus === "After Tax Retirement") {
-    mappedTaxStatus = "after-tax";
+  const investmentTypeMap = {}
+  if (
+    modelInvestments.length > 0 &&
+    modelInvestments[0]._parent &&
+    modelInvestments[0]._parent.investmentTypes
+  ) {
+    modelInvestments[0]._parent.investmentTypes.forEach((type) => {
+      if (type._id) {
+        investmentTypeMap[type._id.toString()] = type.name;
+      }
+    });
   }
-  return modelInvestments.map((inv) => ({
-    investmentType: inv.investmentType.name, // Assumes investmentType is populated or has name
-    value: inv.value,
-    taxStatus: mappedTaxStatus,
-    id: inv._id ? inv._id.toString() : inv.id, // Use _id if available (from DB), else use stored id
-  }));
+  return modelInvestments.map((inv) => {
+    let mappedTaxStatus = inv.taxStatus;
+    if (inv.taxStatus === "Non Retirement") {
+      mappedTaxStatus = "non-retirement";
+    } else if (inv.taxStatus === "Pre Tax Retirement") {
+      mappedTaxStatus = "pre-tax";
+    } else if (inv.taxStatus === "After Tax Retirement") {
+      mappedTaxStatus = "after-tax";
+    }
+    let typeName = "unknown";
+     if (inv.investmentType) {
+       if (typeof inv.investmentType === "object" && inv.investmentType.name) {
+         typeName = inv.investmentType.name;
+       }
+       else if (
+         typeof inv.investmentType === "object" &&
+         inv.investmentType._doc &&
+         inv.investmentType._doc.name
+       ) {
+         typeName = inv.investmentType._doc.name;
+       }
+       else if (
+         typeof inv.investmentType === "object" &&
+         inv.investmentType._id
+       ) {
+         const typeId = inv.investmentType._id.toString();
+         if (investmentTypeMap[typeId]) {
+           typeName = investmentTypeMap[typeId];
+         }
+       }
+       else {
+         const typeId = String(inv.investmentType);
+         if (investmentTypeMap[typeId]) {
+           typeName = investmentTypeMap[typeId];
+         } else {
+           typeName = typeId;
+         }
+       }
+     }
+    return {
+      investmentType: typeName,
+      value: inv.value,
+      taxStatus: mappedTaxStatus,
+      id: inv._id ? inv._id.toString() : inv.id,
+    };
+  });
 }
 
 // Helper: Map embedded event series objects back to YAML format
 function mapEmbeddedEventSeriesToYaml(modelEventSeries) {
-  return modelEventSeries.map((es) => ({
-    name: es.name,
-    description: es.description,
-    start: es.start, // Assuming start/duration structure matches YAML needs
-    duration: es.duration,
-    type: es.type, // May need reverse mapping from Model Name to YAML type string
-    // Spread specifications; requires careful handling based on type
-    // This part needs refinement based on how specifications are stored and need to be represented in YAML
-    ...(es.specifications || {}), // Simplified; needs specific mapping per type
-    // Reverse mapping for boolean/enum fields if necessary
-    // e.g., changeAmtOrPct: es.specifications?.expectedChange?.type === 'fixed' ? 'amount' : es.specifications?.expectedChange?.type,
-    // e.g., socialSecurity: es.specifications?.isSocialSecurity,
-    // ... other fields based on type ...
-    // The spread operator (...) might not correctly map back all fields as needed by the YAML structure.
-    // A more robust approach would involve a switch statement similar to the import mapping.
-    // For now, using _doc to get raw data, but this might include unwanted fields.
-    ...es._doc.specifications, // Using _doc as a placeholder - needs proper mapping
-  }));
+  const idToName = {};
+  modelEventSeries.forEach((es) => {
+    idToName[es._id.toString()] = es.name;
+  });
+  return modelEventSeries.map((es) => {
+    let startObj;
+    if (es.start) {
+      if (es.start.type === "EventStart") {
+        let eventId = es.start.event;
+        if (typeof eventId === "string") {
+          eventId = eventId;
+        } else if (eventId && typeof eventId.toString === "function") {
+          eventId = eventId.toString();
+        }
+        const referencedName =
+          eventId && idToName[eventId] ? idToName[eventId] : null;
+        startObj = {
+          type: "startWith",
+          eventSeries: referencedName,
+        };
+      } else if (es.start.type === "EventEnd") {
+        let eventId = es.start.event;
+        if (typeof eventId === "string") {
+          eventId = eventId;
+        } else if (eventId && typeof eventId.toString === "function") {
+          eventId = eventId.toString();
+        }
+        const referencedName =
+          eventId && idToName[eventId] ? idToName[eventId] : null;
+        startObj = {
+          type: "startAfter",
+          eventSeries: referencedName,
+        };
+      } else if (es.start.type === "Distribution") {
+         startObj =
+           es.start.distribution &&
+           typeof es.start.distribution.toObject === "function"
+             ? es.start.distribution.toObject()
+             : es.start.distribution;
+      } else {
+        startObj = null;
+      }
+    } else {
+      startObj = null;
+    }
+
+    const result = {
+      name: es.name,
+      description: es.description || "",
+      start: startObj,
+      duration: es.duration,
+    };
+
+    if (es.type === "IncomeEventSeries") {
+      result.type = "income";
+    } else if (es.type === "ExpenseEventSeries") {
+      result.type = "expense";
+    } else if (es.type === "InvestEventSeries") {
+      result.type = "invest";
+    } else if (es.type === "RebalanceEventSeries") {
+      result.type = "rebalance";
+    }
+
+    if (es.specifications) {
+      if (es.type === "IncomeEventSeries" || es.type === "ExpenseEventSeries") {
+        const changeType = es.specifications.expectedChange.type;
+        const sourceChangeValue = es.specifications.expectedChange.value;
+        let changeDistribution =
+          sourceChangeValue && typeof sourceChangeValue.toObject === "function"
+            ? sourceChangeValue.toObject()
+            : sourceChangeValue
+            ? { ...sourceChangeValue }
+            : {};
+        if (changeType === "percent") {
+          if (changeDistribution.type === "fixed") {
+            changeDistribution.value = changeDistribution.value / 100;
+          } else if (changeDistribution.type === "normal") {
+            changeDistribution.mean = changeDistribution.mean / 100;
+            changeDistribution.stdev = changeDistribution.stdev / 100;
+          } else if (changeDistribution.type === "uniform") {
+            changeDistribution.lower = changeDistribution.lower / 100;
+            changeDistribution.upper = changeDistribution.upper / 100;
+          }
+        }
+
+        result.initialAmount = es.specifications.initialAmount;
+        result.changeAmtOrPct = changeType === "fixed" ? "amount" : "percent";
+        result.changeDistribution = changeDistribution;
+        result.inflationAdjusted = es.specifications.inflationAdjusted;
+        result.userFraction = es.specifications.userPercent ? es.specifications.userPercent / 100 : 1.0;
+        
+        if (es.type === "IncomeEventSeries") {
+          result.socialSecurity = es.specifications.isSocialSecurity;
+        } else {
+          result.discretionary = es.specifications.isDiscretionary;
+        }
+      } else if (es.type === "InvestEventSeries") {
+        result.maxCash = es.specifications.maximumCash;
+        const assetAllocation = {};
+        const assetAllocation2 = {};
+        
+        if (es.specifications.strategy && es.specifications.strategy.length > 0) {
+          if (!es.specifications.isGlidePath && es.specifications.fixedPercentages) {
+            es.specifications.strategy.forEach((asset, index) => {
+              if (index < es.specifications.fixedPercentages.length) {
+                assetAllocation[asset] = es.specifications.fixedPercentages[index] / 100;
+              }
+            });
+          } else if (es.specifications.isGlidePath) {
+            es.specifications.strategy.forEach((asset, index) => {
+              if (index < es.specifications.glidePathStart.length) {
+                assetAllocation[asset] = es.specifications.glidePathStart[index] / 100;
+              }
+              if (index < es.specifications.glidePathEnd.length) {
+                assetAllocation2[asset] = es.specifications.glidePathEnd[index] / 100;
+              }
+            });
+          }
+        }
+        result.assetAllocation = assetAllocation;
+        if (es.specifications.isGlidePath) {
+          result.assetAllocation2 = assetAllocation2;
+          result.glidePath = true;
+        }
+      } else if (es.type === "RebalanceEventSeries") {
+        const assetAllocation = {};
+        if (es.specifications.strategy && es.specifications.strategy.length > 0) {
+          es.specifications.strategy.forEach((asset, index) => {
+            if (index < es.specifications.fixedPercentages.length) {
+              assetAllocation[asset] = es.specifications.fixedPercentages[index] / 100;
+            }
+          });
+        }
+        result.assetAllocation = assetAllocation;
+      }
+    }
+    return result;
+  });
 }
 
 // --- Main Functions ---
@@ -391,24 +598,48 @@ exports.importScenario = async (req, res) => {
 // Export Scenario to YAML
 exports.exportScenario = async (req, res) => {
   try {
-    const scenario = await Scenario.findById(req.params.id)
-      // Ensure necessary fields within embedded documents are populated if needed
-      // Adjust populate calls based on actual schema structure and needs
-      .populate("investmentTypes") // Assuming investmentTypes are stored as references
-      // If investments/eventSeries are truly embedded, populate might not be needed/work as expected
-      // If they contain references (like investmentType within investments), populate those
-      .populate({
-        path: "investments",
-        populate: { path: "investmentType" }, // Populate the referenced InvestmentType within each investment
-      })
-      // Populate strategy arrays if they contain references (ObjectIds)
-      // .populate('spendingStrategy') // Assuming these store ObjectIds or names that need mapping
-      // .populate('expenseWithdrawalStrategy')
-      // .populate('rmdStrategy')
-      // .populate('rothConversionStrategy')
-      .lean(); // Use .lean() for plain JS objects, potentially faster
+    const scenario = await Scenario.findById(req.params.id);
+    if (!scenario) return res.status(404).send("Not found");
+    const investmentTypesMap = {};
+    scenario.investmentTypes.forEach((type) => {
+      investmentTypesMap[type._id.toString()] = type;
+    });
+    const processedInvestments = scenario.investments.map((inv) => {
+      const typeId = inv.investmentType.toString();
+      const type = investmentTypesMap[typeId];
+      return {
+        ...(inv.toObject ? inv.toObject() : inv),
+        investmentType: type ? type : { name: "unknown" },
+      };
+    });
 
     if (!scenario) return res.status(404).send("Not found");
+    let inflationAssumption = null;
+    if (scenario.inflationAssumption) {
+      inflationAssumption = scenario.inflationAssumption.toObject
+        ? scenario.inflationAssumption.toObject()
+        : { ...scenario.inflationAssumption };
+      if (inflationAssumption.type === "fixed") {
+        inflationAssumption.value = inflationAssumption.value / 100;
+      } else if (inflationAssumption.type === "normal") {
+        inflationAssumption.mean = inflationAssumption.mean / 100;
+        inflationAssumption.stdev = inflationAssumption.stdev / 100;
+      } else if (inflationAssumption.type === "uniform") {
+        inflationAssumption.lower = inflationAssumption.lower / 100;
+        inflationAssumption.upper = inflationAssumption.upper / 100;
+      }
+    }
+    const lifeExpectancy = scenario.lifeExpectancy
+      ? scenario.lifeExpectancy.toObject
+        ? scenario.lifeExpectancy.toObject()
+        : { ...scenario.lifeExpectancy }
+      : null;
+
+    const spouseLifeExpectancy = scenario.spouseLifeExpectancy
+      ? scenario.spouseLifeExpectancy.toObject
+        ? scenario.spouseLifeExpectancy.toObject()
+        : { ...scenario.spouseLifeExpectancy }
+      : null;
 
     // Map back to YAML format using helpers
     const yamlObj = {
@@ -419,13 +650,13 @@ exports.exportScenario = async (req, res) => {
         ? [scenario.birthYear, scenario.spouseBirthYear]
         : [scenario.birthYear],
       lifeExpectancy: scenario.spouseLifeExpectancy
-        ? [scenario.lifeExpectancy, scenario.spouseLifeExpectancy]
-        : [scenario.lifeExpectancy],
+        ? [lifeExpectancy, spouseLifeExpectancy]
+        : [lifeExpectancy],
       investmentTypes: mapModelInvestmentTypesToYaml(scenario.investmentTypes),
-      investments: mapEmbeddedInvestmentsToYaml(scenario.investments),
+      investments: mapEmbeddedInvestmentsToYaml(processedInvestments),
       // Note: The event series mapping needs careful implementation based on schema
       eventSeries: mapEmbeddedEventSeriesToYaml(scenario.eventSeries),
-      inflationAssumption: scenario.inflationAssumption,
+      inflationAssumption: inflationAssumption,
       afterTaxContributionLimit: scenario.afterTaxContributionLimit,
       // Map strategy arrays back to IDs or names as required by YAML
       // This assumes strategies store references that need mapping back to IDs/names

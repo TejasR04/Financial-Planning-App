@@ -399,28 +399,6 @@ export default function UpdateScenario() {
     fetchScenario();
   }, [id]);
 
-  // Get investment types
-  useEffect(() => {
-    const fetchInvestmentTypes = async () => {
-      try {
-        const response = await axios.get(
-          "http://localhost:8000/test/InvestmentType"
-        );
-        setInvestmentTypes(response.data);
-        if (response.data.length > 0) {
-          setNewInvestment((prev) => ({
-            ...prev,
-            investmentType: response.data[0]._id,
-          }));
-        }
-      } catch (error) {
-        console.error("Error fetching investment types:", error);
-      }
-    };
-
-    fetchInvestmentTypes();
-  }, []);
-
   useEffect(() => {
     if (investments.length > 0 && investmentTypes.length > 0) {
       console.log(

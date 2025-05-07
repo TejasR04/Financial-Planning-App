@@ -245,6 +245,7 @@ export default function GenerateReport() {
       console.log("Simulation results for parameter:", paramValue, "are", paramResults);
     }
     setSimulationOutput(totalResults);
+    console.log(totalResults);
     console.log("Simulation complete.");
   };
 
@@ -265,6 +266,14 @@ export default function GenerateReport() {
       if (explorationParameters[key].toggle) {
         minParams[key] = explorationParameters[key];
         delete minParams[key].toggle;
+        if (minParams[key].seriesID && scenario?.eventSeries) {
+          const series = scenario.eventSeries.find(s => s._id === minParams[key].seriesID);
+          if (series) {
+            minParams[key].seriesName = series.name;
+            
+            minParams[key].seriesType = series.type;
+          }
+        }
         count++;
       }
     });
@@ -804,7 +813,7 @@ export default function GenerateReport() {
             }}
           />
         )}
-      {activeSection === "1d" && <Generate1D props={{numSimulations, simulationOutput, minParameters}}/>}
+      {activeSection === "1d" && <Generate1D props={{numSimulations, simulationOutput, simulationParams: minParameters, financialGoal: scenario.financialGoal}}/>}
       {activeSection === "2d" && <Generate2D props={{numSimulations, simulationOutput, minParameters}}/>}
     </div>
   );

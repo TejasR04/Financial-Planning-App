@@ -408,6 +408,65 @@ export default function CreateScenario() {
     console.log("Updated withdrawalStrategy:", investments.map((inv) => inv._id));
   }, [investments]);
 
+  useEffect(() => {
+    if (eventSeries.length > 0) {
+      console.log("=== PROCESSING EVENT SERIES FOR DISCRETIONARY EXPENSES ===");
+      
+      // Filter for expense event series with isDiscretionary flag
+      const discretionaryEvents = eventSeries.filter(
+        (event) => 
+          event.type === "ExpenseEventSeries" &&
+          event.specifications?.isDiscretionary === true
+      );
+      
+      console.log("Found discretionary events:", discretionaryEvents.length);
+      
+      // Create enriched events with names
+      const enrichedEvents = discretionaryEvents.map((event) => ({
+        ...event,
+        _id: event._id,
+        eventSeriesName: event.name || "(Unnamed Event Series)",
+        eventSeriesId: event._id,
+      }));
+      
+      // Update discretionary events state
+      setDiscretionaryEvents(enrichedEvents);
+      
+      // Build a complete spending strategy with all discretionary events
+      if (enrichedEvents.length > 0) {
+        // Get all event IDs
+        const allEventIds = enrichedEvents.map((event) => event._id);
+
+        // Find missing IDs (events that are not in the strategy yet)
+        const existingIdSet = new Set(spendingStrategy);
+        const missingIds = allEventIds.filter((id) => !existingIdSet.has(id));
+
+        // If we have any missing IDs, add them to the strategy
+        if (missingIds.length > 0) {
+          console.log("Adding new discretionary events to strategy:", missingIds);
+          setSpendingStrategy([...spendingStrategy, ...missingIds]);
+        }
+      }
+    }
+  }, [eventSeries]); // Dependency on eventSeries so it updates when new events are added
+
+  const handleEventSeriesDeleted = (deletedId) => {
+    console.log(
+      "Event series deleted, removing from spending strategy:",
+      deletedId
+    );
+
+    // Remove the deleted event ID from spendingStrategy
+    setSpendingStrategy((currentStrategy) =>
+      currentStrategy.filter((id) => id !== deletedId)
+    );
+
+    // Also remove it from discretionaryEvents to prevent it from being re-added
+    setDiscretionaryEvents((currentEvents) =>
+      currentEvents.filter((event) => event._id !== deletedId)
+    );
+  };
+
   // Handle adding a new investment
   const handleAddInvestment = () => {
     if (!newInvestment.investmentType || !newInvestment.value) {
@@ -415,7 +474,10 @@ export default function CreateScenario() {
       return;
     }
 
-    setInvestments([...investments, { ...newInvestment, id: Date.now(), _id: new ObjectId().toString() }]);
+    setInvestments([
+      ...investments,
+      { ...newInvestment, id: Date.now(), _id: new ObjectId().toString() },
+    ]);
   };
 
   // Handle removing an investment
@@ -528,8 +590,14 @@ export default function CreateScenario() {
         description: "cash",
         expenseRatio: 0,
         taxability: true,
-        expectedAnnualIncome: { metric: "percent", value: {type: "fixed", value: 0} },
-        expectedAnnualReturn: { metric: 'fixed', value: {type: "fixed", value: 0} },
+        expectedAnnualIncome: {
+          metric: "percent",
+          value: { type: "fixed", value: 0 },
+        },
+        expectedAnnualReturn: {
+          metric: "fixed",
+          value: { type: "fixed", value: 0 },
+        },
         _id: new ObjectId().toString(),
       };
       const cashInvestment = {
@@ -537,7 +605,7 @@ export default function CreateScenario() {
         investmentType: cashInvestmentType._id,
         value: 0,
         taxStatus: "Non Retirement",
-      }
+      };
       const scenarioData = {
         owner: user?.email,
         readAccess: [],
@@ -636,33 +704,6 @@ export default function CreateScenario() {
     setActiveSection(section);
   };
 
-  useEffect(() => {
-    const getDiscretionaryExpenses = async () => {
-      try {
-        const discretionaryEvents = eventSeries.filter(
-          (event) => event.isDiscretionary === true && event.type === "ExpenseEventSeries"
-        );
-        
-        console.log("Discretionary Events: ", discretionaryEvents);
-
-        const enrichedEvents = discretionaryEvents.map((discretionary) => {
-          const matchingSeries = eventSeries.find(
-            (series) => series.specifications === discretionary._id
-          );
-          return {
-            ...discretionary,
-            eventSeriesName: matchingSeries?.name || "(Unnamed Event Series)",
-            eventSeriesId: matchingSeries?._id,
-          };
-        });
-        setDiscretionaryEvents(enrichedEvents);
-      } catch (error) {
-        console.error("Error fetching ExpenseEventSeries:", error);
-      }
-    };
-    getDiscretionaryExpenses();
-  }, []);
-
   // TP: Used Github Copilot to help with formatting of code below and errors we were running into
   // Prompt was "format the return statement with our css file and fix event series issues"
   return (
@@ -731,12 +772,29 @@ export default function CreateScenario() {
             <div className="section-header">Basic Information</div>
 
             <div className="form-group">
-              <label htmlFor="scenario-name" className="form-label"> Scenario Name</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} className="input-field" required/>
+              <label htmlFor="scenario-name" className="form-label">
+                {" "}
+                Scenario Name
+              </label>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="input-field"
+                required
+              />
             </div>
             <div className="form-group">
-              <label htmlFor="birth-year" className="form-label"> Year of Birth </label>
-              <input value={birthYear} onChange={(e) => setBirthYear(e.target.value)} type="number" className="input-field" required/>
+              <label htmlFor="birth-year" className="form-label">
+                {" "}
+                Year of Birth{" "}
+              </label>
+              <input
+                value={birthYear}
+                onChange={(e) => setBirthYear(e.target.value)}
+                type="number"
+                className="input-field"
+                required
+              />
             </div>
 
             <div style={{ marginTop: "20px" }}>
@@ -887,7 +945,7 @@ export default function CreateScenario() {
           </div>
         )}
         {/* INVESTMENT TYPES SECTION */}
-        {activeSection === "investmentTypes" && 
+        {activeSection === "investmentTypes" && (
           <CreateInvestmentType
             props={{
               newInvestmentType,
@@ -898,7 +956,7 @@ export default function CreateScenario() {
               setInvestmentTypes,
             }}
           />
-        }
+        )}
         {/* INVESTMENTS SECTION */}
         {activeSection === "investments" && (
           <div>
@@ -996,15 +1054,7 @@ export default function CreateScenario() {
               )}
             </div>
 
-            <div className="form-group">
-              <button
-                type="button"
-                onClick={() => window.open("/investmenttype", "_blank")}
-                className="button secondary"
-              >
-                Create New Investment Type
-              </button>
-            </div>
+            
           </div>
         )}
 
@@ -1027,6 +1077,7 @@ export default function CreateScenario() {
               setIncomeESExpectedChangeFixed,
               expenseESExpectedChangeFixed,
               setExpenseESExpectedChangeFixed,
+              onEventSeriesDeleted: handleEventSeriesDeleted,
             }}
           />
         )}
@@ -1038,26 +1089,82 @@ export default function CreateScenario() {
 
             <div>
               <div className="form-label">Spending Strategy</div>
-              {discretionaryEvents.map((event, rowIndex) => (
-                <div key={event._id} style={{ marginBottom: "10px" }}>
-                  <select
-                    value={spendingStrategy[rowIndex] || ""}
-                    onChange={(e) => {
-                      const updated = [...spendingStrategy];
-                      updated[rowIndex] = e.target.value;
-                      setSpendingStrategy(updated);
-                    }}
-                    className="input-field"
-                  >
-                    <option value="">Select an option</option>
-                    {discretionaryEvents.map((optionEvent) => (
-                      <option key={optionEvent._id} value={optionEvent._id}>
-                        {optionEvent.eventSeriesName}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              ))}
+              <p className="help-text">
+              </p>
+
+              {discretionaryEvents.length === 0 ? (
+                <p className="no-data-message">
+                  No discretionary events available. Create some in the Event Series tab.
+                </p>
+              ) : (
+                <>
+                  {/* Ensure we have a dropdown for each discretionary event */}
+                  {(() => {
+                    // Make sure spendingStrategy has the same length as discretionaryEvents
+                    if (spendingStrategy.length < discretionaryEvents.length) {
+                      // Add empty slots to match the count
+                      const newStrategy = [...spendingStrategy];
+                      while (newStrategy.length < discretionaryEvents.length) {
+                        newStrategy.push("");
+                      }
+                      // Only update if needed to avoid infinite re-renders
+                      if (newStrategy.length !== spendingStrategy.length) {
+                        setSpendingStrategy(newStrategy);
+                      }
+                    }
+                    return null;
+                  })()}
+
+                  {/* Display one row for each discretionary event */}
+                  {Array.from({ length: discretionaryEvents.length }).map(
+                    (_, index) => (
+                      <div
+                        key={`spending-pos-${index}`}
+                        style={{ marginBottom: "10px" }}
+                      >
+                        <label className="form-label">
+                          Priority {index + 1}:
+                        </label>
+                        <select
+                          value={spendingStrategy[index] || ""}
+                          onChange={(e) => {
+                            const newOrder = [...spendingStrategy];
+                            const newEventId = e.target.value;
+                            const existingIndex = newOrder.findIndex(
+                              (id) => id === newEventId
+                            );
+
+                            // Handle swapping positions if item exists elsewhere
+                            if (
+                              existingIndex !== -1 &&
+                              existingIndex !== index
+                            ) {
+                              const currentIdAtTargetIndex = newOrder[index];
+                              newOrder[index] = newEventId;
+                              newOrder[existingIndex] = currentIdAtTargetIndex;
+                            } else {
+                              newOrder[index] = newEventId;
+                            }
+
+                            setSpendingStrategy(newOrder);
+                          }}
+                          className="input-field"
+                        >
+                          <option value="">
+                            -- Select Discretionary Expense --
+                          </option>
+                          {discretionaryEvents.map((event) => (
+                            <option key={event._id} value={event._id}>
+                              {event.eventSeriesName ||
+                                `Expense ${event._id.substring(0, 6)}...`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )
+                  )}
+                </>
+              )}
             </div>
 
             <div className="form-group">

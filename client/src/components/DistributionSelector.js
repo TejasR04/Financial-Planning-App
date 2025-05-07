@@ -4,8 +4,8 @@ import "../stylesheets/DistributionSelector.css";
 export function validateDistributionState(
   state,
   message,
-  min = -10000,
-  max = 10000
+  min = -10000000,
+  max = 10000000
 ) {
   let isInputValid = false;
   if (state.type === "Fixed Value") {

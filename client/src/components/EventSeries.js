@@ -31,10 +31,30 @@ export default function CreateEventSeries({ props }) {
   }
 
   const handleRemoveEventSeries = async (id) => {
-    // Remove it from the local state
-    props.setEventSeries((prevSeries) =>
-      prevSeries.filter((series) => series._id !== id && series.id !== id)
-    );
+    try {
+      console.log("Removing event series with ID:", id);
+
+      // Remove from local eventSeries state
+      props.setEventSeries((prevSeries) =>
+        prevSeries.filter((series) => !(series._id === id || series.id === id))
+      );
+
+      // Notify parent component about the deletion
+      if (props.onEventSeriesDeleted) {
+        try {
+          await props.onEventSeriesDeleted(id);
+          console.log(
+            "Successfully notified parent about event series removal"
+          );
+        } catch (err) {
+          console.error("Error in parent's event deletion handler:", err);
+        }
+      }
+
+      console.log("Successfully removed event series from UI");
+    } catch (error) {
+      console.error("Error handling event series removal:", error);
+    }
   };
 
   // TODO: error checking for start year
@@ -118,8 +138,8 @@ export default function CreateEventSeries({ props }) {
       name: props.newEventSeries.name,
       description: props.newEventSeries.description || "",
       start: {
-        ...props.newEventSeries.start, 
-        distribution: distributionStateToObject(startYearDistribution)
+        ...props.newEventSeries.start,
+        distribution: distributionStateToObject(startYearDistribution),
       },
       duration: distributionStateToObject(durationDistribution),
       type: type,

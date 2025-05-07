@@ -2,10 +2,12 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { GoogleLogin } from "@react-oauth/google";
 import { jwtDecode } from "jwt-decode";
+import { useUser } from "../UserContext";
 import axios from "axios";
 import "../stylesheets/Login.css";
 
 const Login = () => {
+  const { setUser } = useUser();
   const navigate = useNavigate();
   const [error, setError] = useState(null);
 
@@ -13,7 +15,14 @@ const Login = () => {
     const token = googleResponse.credential;
     const decoded = jwtDecode(token);
     console.log("Decoded JWT:", decoded);
-    localStorage.setItem("user", JSON.stringify(decoded));
+  
+    const userObj = {
+      name: decoded.name,
+      email: decoded.email.trim().toLowerCase(),
+    };
+  
+    setUser(userObj);
+    localStorage.setItem("user", JSON.stringify(userObj));
     navigate("/home");
   };
 

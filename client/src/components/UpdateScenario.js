@@ -109,7 +109,7 @@ export default function UpdateScenario() {
   });
   const [inflationAssumption, setInflationAssumption] = useState({
     type: "Fixed Value",
-    fixedValue: "0.03",
+    fixedValue: "3",
     uniformStart: "",
     uniformEnd: "",
     normalMean: "",

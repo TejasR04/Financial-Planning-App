@@ -231,10 +231,17 @@ export default function GenerateReport() {
           console.error("Error running simulations:", error);
         }
       }
-      totalResults.push({
-        paramValue: paramValue,
-        results: paramResults,
-      });
+      // if the parameter value is empty, just push the results
+      // for regular charts
+      if (Object.keys(paramValue).length === 0) {
+        totalResults.push(paramResults);
+      }
+      else {
+        totalResults.push({
+          paramValue: paramValue,
+          results: paramResults,
+        });
+      }
       console.log("Simulation results for parameter:", paramValue, "are", paramResults);
     }
     setSimulationOutput(totalResults);

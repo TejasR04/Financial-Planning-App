@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useUser } from "../UserContext";
 import axios from "axios";
 
 const ScenarioDashboard = () => {
-  const [scenarios, setScenarios] = useState([]);
+  const { scenarios, setScenarios } = useUser();
   const [loading, setLoading] = useState(true);
   const [simulating, setSimulating] = useState(null);
   const navigate = useNavigate();
@@ -27,23 +28,35 @@ const ScenarioDashboard = () => {
     setSimulating(scenarioId); // Indicate simulation start
     console.log(`--- Starting Simulation for Scenario: ${scenarioId} ---`);
     try {
-      const response = await axios.post(
-        `http://localhost:8000/api/scenario/${scenarioId}/simulate`
-      );
+      const response = await axios.post(`http://localhost:8000/api/scenario/${scenarioId}/simulate`);
       console.log(`--- Simulation Results for Scenario: ${scenarioId} ---`);
       console.log("Yearly Outputs:", response.data);
+      let simulationOutput = response.data[0];
+
+      // ===== VALUES FOR CHARTS =====
+      const totalIncome = simulationOutput.reduce((sum, yearOutput) => sum + (yearOutput.currYearIncome || 0), 0);
+      console.log("total income: ", totalIncome);
+      const totalInvestments = simulationOutput[simulationOutput.length-1].totalInvestments
+      console.log("total investments: ", totalInvestments);
+      const totalExpenses = simulationOutput.reduce((sum, yearOutput) => sum + Number((yearOutput.totalExpenses || 0)), 0);
+      console.log("total expenses: ", totalExpenses);
+      const totalDiscretionaryExpenses = simulationOutput.reduce((sum, yearOutput) => sum + Number((yearOutput.totalDiscretionaryExpenses || 0)), 0);
+      console.log("total discretionary expenses: ", totalDiscretionaryExpenses);
+      const percentage = totalDiscretionaryExpenses/totalExpenses;
+      console.log("percentage: ", percentage);
+      const totalEarlyWithdrawalTaxes = simulationOutput.reduce((sum, yearOutput) => sum + Number((yearOutput.earlyWithdrawalTaxes || 0)), 0);
+      console.log("total early withdrawal: ", totalEarlyWithdrawalTaxes);
+
+      // ===== VALUES FOR CHARTS END =====
+
+
+      const formatNum = (n) => (typeof n === "number" ? n.toFixed(2) : "N/A");
+
       // Log key metrics from the results
-      response.data.forEach((yearOutput) => {
+      simulationOutput.forEach((yearOutput) => {
         console.log(
-          `Year ${
-            yearOutput.year
-          }: Total Assets = ${yearOutput.totalAssets?.toFixed(
-            2
-          )}, Income = ${yearOutput.currYearIncome?.toFixed(
-            2
-          )}, SS = ${yearOutput.currYearSS?.toFixed(
-            2
-          )}, Gains = ${yearOutput.currYearGains?.toFixed(2)}`
+          `Year ${yearOutput.year}: Total Assets = ${formatNum(yearOutput.totalInvestments)},
+          Total Income = ${formatNum(yearOutput.totalIncome)}`
         );
         // You can add more detailed logging here if needed
       });
@@ -116,6 +129,12 @@ const ScenarioDashboard = () => {
                 {simulating === scenario._id
                   ? "Simulating..."
                   : "Run Simulation"}
+              </button>
+              <button
+                onClick={() => navigate(`/report/${scenario._id}`)}
+                className="button action" // Changed class for styling
+              >
+                Generate Report
               </button>
             </div>
           ))}

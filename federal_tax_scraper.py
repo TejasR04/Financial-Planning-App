@@ -15,7 +15,7 @@ from bs4 import BeautifulSoup
 from pymongo import MongoClient
 from datetime import datetime
 
-load_dotenv('.env')
+load_dotenv('client/.env')
 
 if platform.system() == "Windows":
     chromedriver_path = "./chromedriver.exe"

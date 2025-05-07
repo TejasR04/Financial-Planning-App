@@ -5,7 +5,7 @@ from datetime import datetime
 import os
 from dotenv import load_dotenv
 
-load_dotenv('.env')
+load_dotenv('client/.env')
 
 def get_current_year():
     return datetime.now().year

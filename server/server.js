@@ -132,9 +132,8 @@ app.post("/api/scenario/:id/simulate", async (req, res) => {
     // Run the simulation
     const { scenario, outputs } = await runSimulation(id, parameters, seed);
 
-    console.log(`[API] Simulations successful for scenario: ${id}. Returning ${allOutputs.length} simulations.`);
     // Send back the results (outputs array)
-    res.status(200).json(allOutputs);
+    res.status(200).json(outputs);
   } catch (error) {
     console.error(`[API] Error running simulation for scenario ${id}:`, error);
     res.status(500).json({ message: "Error running simulation", error: error.message });

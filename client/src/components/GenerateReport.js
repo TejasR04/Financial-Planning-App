@@ -227,7 +227,6 @@ export default function GenerateReport() {
           );
           paramResults.push(response.data);
           setSimulationCount(simIndex + 1);
-          console.log("response data:", response.data);
         } catch (error) {
           console.error("Error running simulations:", error);
         }
@@ -236,6 +235,7 @@ export default function GenerateReport() {
         paramValue: paramValue,
         results: paramResults,
       });
+      console.log("Simulation results for parameter:", paramValue, "are", paramResults);
     }
     setSimulationOutput(totalResults);
     console.log("Simulation complete.");

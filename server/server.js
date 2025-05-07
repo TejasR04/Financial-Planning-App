@@ -145,9 +145,7 @@ app.post("/api/scenario/:id/simulate", async (req, res) => {
   }
 });
 
-app.post(
-  "/api/scenario/import",
-  upload.single("file"),
+app.post("/api/scenario/import", upload.single("file"),
   scenarioImportExport.importScenario
 );
 
@@ -231,16 +229,17 @@ app.post("/test/Scenario/:scenarioId/Investment", async (req, res) => {
 
 // GET all scenarios accessible to the user
 app.get("/test/Scenario", async (req, res) => {
-  const userEmail = (req.query.userEmail || "").trim().toLowerCase();
-  if (!userEmail) {
-    try {
-      const scenarios = await Scenario.find().sort({ createdAt: -1 });
-      res.status(200).json(scenarios);
-    } catch (error) {
-      res.status(500).json({ message: "Error fetching scenarios", error });
-    }
-  }
   try {
+    // Check if this is a guest request
+    if (req.query.guest === 'true') {
+      // Guest request - return scenarios with empty owner
+      const guestScenarios = await Scenario.find({ owner: "" })
+        .sort({ createdAt: -1 });
+      return res.status(200).json(guestScenarios);
+    }
+    
+    // Regular user request - existing code
+    const userEmail = (req.query.userEmail || "").trim().toLowerCase();
     const scenarios = await Scenario.find({
       $or: [
         { owner: userEmail },
@@ -248,6 +247,7 @@ app.get("/test/Scenario", async (req, res) => {
         { writeAccess: userEmail }
       ]
     }).sort({ createdAt: -1 });
+    
     res.status(200).json(scenarios);
   } catch (error) {
     res.status(500).json({ message: "Error fetching scenarios", error });

@@ -1526,6 +1526,7 @@ export default function UpdateScenario() {
             props={{
               isMarried,
               investments,
+              investmentTypes,
               eventSeries,
               setEventSeries,
               newEventSeries,

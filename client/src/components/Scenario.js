@@ -435,12 +435,12 @@ export default function CreateScenario() {
       // Build a complete spending strategy with all discretionary events
       if (enrichedEvents.length > 0) {
         // Get all event IDs
-        const allEventIds = enrichedEvents.map(event => event._id);
-        
+        const allEventIds = enrichedEvents.map((event) => event._id);
+
         // Find missing IDs (events that are not in the strategy yet)
         const existingIdSet = new Set(spendingStrategy);
-        const missingIds = allEventIds.filter(id => !existingIdSet.has(id));
-        
+        const missingIds = allEventIds.filter((id) => !existingIdSet.has(id));
+
         // If we have any missing IDs, add them to the strategy
         if (missingIds.length > 0) {
           console.log("Adding new discretionary events to strategy:", missingIds);
@@ -450,6 +450,23 @@ export default function CreateScenario() {
     }
   }, [eventSeries]); // Dependency on eventSeries so it updates when new events are added
 
+  const handleEventSeriesDeleted = (deletedId) => {
+    console.log(
+      "Event series deleted, removing from spending strategy:",
+      deletedId
+    );
+
+    // Remove the deleted event ID from spendingStrategy
+    setSpendingStrategy((currentStrategy) =>
+      currentStrategy.filter((id) => id !== deletedId)
+    );
+
+    // Also remove it from discretionaryEvents to prevent it from being re-added
+    setDiscretionaryEvents((currentEvents) =>
+      currentEvents.filter((event) => event._id !== deletedId)
+    );
+  };
+
   // Handle adding a new investment
   const handleAddInvestment = () => {
     if (!newInvestment.investmentType || !newInvestment.value) {
@@ -457,7 +474,10 @@ export default function CreateScenario() {
       return;
     }
 
-    setInvestments([...investments, { ...newInvestment, id: Date.now(), _id: new ObjectId().toString() }]);
+    setInvestments([
+      ...investments,
+      { ...newInvestment, id: Date.now(), _id: new ObjectId().toString() },
+    ]);
   };
 
   // Handle removing an investment
@@ -570,8 +590,14 @@ export default function CreateScenario() {
         description: "cash",
         expenseRatio: 0,
         taxability: true,
-        expectedAnnualIncome: { metric: "percent", value: {type: "fixed", value: 0} },
-        expectedAnnualReturn: { metric: 'fixed', value: {type: "fixed", value: 0} },
+        expectedAnnualIncome: {
+          metric: "percent",
+          value: { type: "fixed", value: 0 },
+        },
+        expectedAnnualReturn: {
+          metric: "fixed",
+          value: { type: "fixed", value: 0 },
+        },
         _id: new ObjectId().toString(),
       };
       const cashInvestment = {
@@ -579,7 +605,7 @@ export default function CreateScenario() {
         investmentType: cashInvestmentType._id,
         value: 0,
         taxStatus: "Non Retirement",
-      }
+      };
       const scenarioData = {
         owner: user?.email,
         readAccess: [],
@@ -746,12 +772,29 @@ export default function CreateScenario() {
             <div className="section-header">Basic Information</div>
 
             <div className="form-group">
-              <label htmlFor="scenario-name" className="form-label"> Scenario Name</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} className="input-field" required/>
+              <label htmlFor="scenario-name" className="form-label">
+                {" "}
+                Scenario Name
+              </label>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className="input-field"
+                required
+              />
             </div>
             <div className="form-group">
-              <label htmlFor="birth-year" className="form-label"> Year of Birth </label>
-              <input value={birthYear} onChange={(e) => setBirthYear(e.target.value)} type="number" className="input-field" required/>
+              <label htmlFor="birth-year" className="form-label">
+                {" "}
+                Year of Birth{" "}
+              </label>
+              <input
+                value={birthYear}
+                onChange={(e) => setBirthYear(e.target.value)}
+                type="number"
+                className="input-field"
+                required
+              />
             </div>
 
             <div style={{ marginTop: "20px" }}>
@@ -902,7 +945,7 @@ export default function CreateScenario() {
           </div>
         )}
         {/* INVESTMENT TYPES SECTION */}
-        {activeSection === "investmentTypes" && 
+        {activeSection === "investmentTypes" && (
           <CreateInvestmentType
             props={{
               newInvestmentType,
@@ -913,7 +956,7 @@ export default function CreateScenario() {
               setInvestmentTypes,
             }}
           />
-        }
+        )}
         {/* INVESTMENTS SECTION */}
         {activeSection === "investments" && (
           <div>
@@ -1034,6 +1077,7 @@ export default function CreateScenario() {
               setIncomeESExpectedChangeFixed,
               expenseESExpectedChangeFixed,
               setExpenseESExpectedChangeFixed,
+              onEventSeriesDeleted: handleEventSeriesDeleted,
             }}
           />
         )}
@@ -1072,43 +1116,53 @@ export default function CreateScenario() {
                   })()}
 
                   {/* Display one row for each discretionary event */}
-                  {Array.from({ length: discretionaryEvents.length }).map((_, index) => (
-                    <div
-                      key={`spending-pos-${index}`}
-                      style={{ marginBottom: "10px" }}
-                    >
-                      <label className="form-label">Priority {index + 1}:</label>
-                      <select
-                        value={spendingStrategy[index] || ""}
-                        onChange={(e) => {
-                          const newOrder = [...spendingStrategy];
-                          const newEventId = e.target.value;
-                          const existingIndex = newOrder.findIndex(
-                            (id) => id === newEventId
-                          );
-                          
-                          // Handle swapping positions if item exists elsewhere
-                          if (existingIndex !== -1 && existingIndex !== index) {
-                            const currentIdAtTargetIndex = newOrder[index];
-                            newOrder[index] = newEventId;
-                            newOrder[existingIndex] = currentIdAtTargetIndex;
-                          } else {
-                            newOrder[index] = newEventId;
-                          }
-                          
-                          setSpendingStrategy(newOrder);
-                        }}
-                        className="input-field"
+                  {Array.from({ length: discretionaryEvents.length }).map(
+                    (_, index) => (
+                      <div
+                        key={`spending-pos-${index}`}
+                        style={{ marginBottom: "10px" }}
                       >
-                        <option value="">-- Select Discretionary Expense --</option>
-                        {discretionaryEvents.map((event) => (
-                          <option key={event._id} value={event._id}>
-                            {event.eventSeriesName || `Expense ${event._id.substring(0, 6)}...`}
+                        <label className="form-label">
+                          Priority {index + 1}:
+                        </label>
+                        <select
+                          value={spendingStrategy[index] || ""}
+                          onChange={(e) => {
+                            const newOrder = [...spendingStrategy];
+                            const newEventId = e.target.value;
+                            const existingIndex = newOrder.findIndex(
+                              (id) => id === newEventId
+                            );
+
+                            // Handle swapping positions if item exists elsewhere
+                            if (
+                              existingIndex !== -1 &&
+                              existingIndex !== index
+                            ) {
+                              const currentIdAtTargetIndex = newOrder[index];
+                              newOrder[index] = newEventId;
+                              newOrder[existingIndex] = currentIdAtTargetIndex;
+                            } else {
+                              newOrder[index] = newEventId;
+                            }
+
+                            setSpendingStrategy(newOrder);
+                          }}
+                          className="input-field"
+                        >
+                          <option value="">
+                            -- Select Discretionary Expense --
                           </option>
-                        ))}
-                      </select>
-                    </div>
-                  ))}
+                          {discretionaryEvents.map((event) => (
+                            <option key={event._id} value={event._id}>
+                              {event.eventSeriesName ||
+                                `Expense ${event._id.substring(0, 6)}...`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    )
+                  )}
                 </>
               )}
             </div>

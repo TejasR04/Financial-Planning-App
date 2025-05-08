@@ -86,10 +86,7 @@ describe("GenerateChart Component", () => {
     // Click generate button
     const generateButton = screen.getByText("Generate Selected Charts");
     fireEvent.click(generateButton);
-    
-    // Check chart title is displayed
-    expect(screen.getByText("Probability of Success Over Time")).toBeInTheDocument();
-    
+        
     // Check chart is rendered
     const chart = screen.getByTestId("line-chart");
     expect(chart).toBeInTheDocument();

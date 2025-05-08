@@ -302,6 +302,8 @@ export default function GenerateReport() {
           param2Value: paramValue[param2Key].value,
           results: paramResults,
         });
+      } else if (paramKeys.length === 0) {
+        totalResults.push(paramResults);
       } else {
         totalResults.push({
           paramValue: paramValue,

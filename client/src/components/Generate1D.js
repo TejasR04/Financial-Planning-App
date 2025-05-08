@@ -2,6 +2,7 @@ import React, {useState} from "react";
 import "../stylesheets/Chart.css";
 
 import VsTime from "./Charts/1D/VsTime";
+import VsParameter from "./Charts/1D/VsParameter";
 
 export default function Generate1D( {props} ) {
   const [activeSection, setActiveSection] = useState("selectChartType");
@@ -12,7 +13,10 @@ export default function Generate1D( {props} ) {
     investmentsVsParam: false,
   });
   const {financialGoal, simulationOutput, numSimulations, simulationParams} = props;
-  const parameterDisplayName = Object.keys(simulationParams)[0] === "rothConversionOpt" ? "Roth Conversion Optimizer" : Object.values(simulationParams)[0].seriesName;
+  let parameterDisplayName = Object.keys(simulationParams)[0] === "rothConversionOpt" ? "Roth Conversion Optimizer" : Object.values(simulationParams)[0].seriesName;
+  if (Object.keys(simulationParams)[0] === "eventSeries1" || Object.keys(simulationParams)[0] === "eventSeries2") {
+    parameterDisplayName += Object.values(simulationParams)[0].startYear ? " Start Year" : " Duration";
+  }
 
   const handleSelectedCharts = (event) => {
     const { name, value, type, checked } = event.target;
@@ -96,6 +100,8 @@ export default function Generate1D( {props} ) {
           <div>
             {selectedCharts.successVsTime && <VsTime props={{simulationOutput, financialGoal, quantityType: "probabilityOfSuccess", parameterDisplayName}} />}
             {selectedCharts.investmentsVsTime && <VsTime props={{simulationOutput, financialGoal, quantityType: "medianInvestments", parameterDisplayName}} />}
+            {selectedCharts.successVsParam && <VsParameter props={{simulationOutput, financialGoal, quantityType: "probabilityOfSuccess", parameterDisplayName}} />}
+            {selectedCharts.investmentsVsParam && <VsParameter props={{simulationOutput, financialGoal, quantityType: "medianInvestments", parameterDisplayName}} />}
           </div>
         )
       }

@@ -467,6 +467,52 @@ export default function CreateScenario() {
     );
   };
 
+  // Add this useEffect to synchronize strategy arrays with pre-tax investments
+  useEffect(() => {
+    // Only run if we have loaded investments
+    if (investments.length > 0) {
+      // Get all pre-tax retirement investments
+      const preTaxInvestments = investments
+        .filter((inv) => inv.taxStatus === "Pre Tax Retirement")
+        .map((inv) => inv._id);
+
+      // If we have pre-tax investments
+      if (preTaxInvestments.length > 0) {
+        // Ensure Roth conversion strategy has correct length
+        if (rothConversionStrategyState.length !== preTaxInvestments.length) {
+          // Create a new array with all IDs from both sources
+          const allIds = new Set([
+            ...rothConversionStrategyState,
+            ...preTaxInvestments,
+          ]);
+          // Take only as many as we need, prioritizing existing order
+          const newStrategy = [...allIds].slice(0, preTaxInvestments.length);
+          // If new strategy is different, update it
+          if (
+            JSON.stringify(newStrategy) !==
+            JSON.stringify(rothConversionStrategyState)
+          ) {
+            setRothConversionStrategyState(newStrategy);
+          }
+        }
+
+        // Ensure RMD strategy has correct length
+        if (rmdStrategyState.length !== preTaxInvestments.length) {
+          // Create a new array with all IDs from both sources
+          const allIds = new Set([...rmdStrategyState, ...preTaxInvestments]);
+          // Take only as many as we need, prioritizing existing order
+          const newStrategy = [...allIds].slice(0, preTaxInvestments.length);
+          // If new strategy is different, update it
+          if (
+            JSON.stringify(newStrategy) !== JSON.stringify(rmdStrategyState)
+          ) {
+            setRmdStrategyState(newStrategy);
+          }
+        }
+      }
+    }
+  }, [investments, rothConversionStrategyState, rmdStrategyState]);
+
   // Handle adding a new investment
   const handleAddInvestment = () => {
     if (!newInvestment.investmentType || !newInvestment.value) {
@@ -576,6 +622,24 @@ export default function CreateScenario() {
       return;
     }
 
+    // Validate Roth conversion strategy if enabled
+    if (rothEnabled) {
+      const hasEmptySelections = rothConversionStrategyState.some((id) => !id);
+      if (hasEmptySelections) {
+        alert(
+          "Please complete your Roth Conversion Strategy with no empty selections."
+        );
+        return;
+      }
+    }
+
+    // Validate RMD strategy
+    const hasEmptyRMDSelections = rmdStrategyState.some((id) => !id);
+    if (hasEmptyRMDSelections) {
+      alert("Please complete your RMD Strategy with no empty selections.");
+      return;
+    }
+
     try {
       const embeddedInvestmentsData = investments.map((inv) => ({
         id: inv.id,
@@ -620,8 +684,10 @@ export default function CreateScenario() {
         investmentTypes: [...investmentTypes, cashInvestmentType],
         spendingStrategy: spendingStrategy,
         withdrawalStrategy: withdrawalStrategy,
-        rothConversionStrategy: rothConversionStrategyState || [],
-        rmdStrategy: rmdStrategyState || [],
+        rothConversionStrategy: rothEnabled
+          ? rothConversionStrategyState.filter((id) => id)
+          : [],
+        rmdStrategy: rmdStrategyState.filter((id) => id),
         rothConversionOpt: rothEnabled,
         rothStartAge: rothEnabled ? parseInt(rothStartAge) || 0 : undefined,
         rothEndAge: rothEnabled ? parseInt(rothEndAge) || 0 : undefined,
@@ -1300,6 +1366,145 @@ export default function CreateScenario() {
                   </div>
                 </div>
               )}
+
+              {rothEnabled && (
+                <div className="form-group margin-top">
+                  <div className="form-label">Roth Conversion Strategy</div>
+                  <p className="help-text">
+                    Order your pre-tax retirement investments for Roth
+                    conversion. Investments will be converted in this order,
+                    with each investment fully converted before moving to the
+                    next.
+                  </p>
+
+                  {investments
+                    .filter((inv) => inv.taxStatus === "Pre Tax Retirement")
+                    .map((_, index) => (
+                      <div
+                        key={`roth-conversion-pos-${index}`}
+                        style={{ marginBottom: "10px" }}
+                      >
+                        <label className="form-label">
+                          Priority {index + 1}:
+                        </label>
+                        <select
+                          value={rothConversionStrategyState[index] || ""}
+                          onChange={(e) => {
+                            const newOrder = [...rothConversionStrategyState];
+                            const newInvId = e.target.value;
+                            const existingIndex = newOrder.findIndex(
+                              (id) => id === newInvId
+                            );
+
+                            if (
+                              existingIndex !== -1 &&
+                              existingIndex !== index
+                            ) {
+                              const currentIdAtTargetIndex = newOrder[index];
+                              newOrder[index] = newInvId;
+                              newOrder[existingIndex] = currentIdAtTargetIndex;
+                            } else {
+                              newOrder[index] = newInvId;
+                            }
+
+                            setRothConversionStrategyState(newOrder);
+                          }}
+                          className="input-field"
+                        >
+                          <option value="">
+                            -- Select Pre-Tax Investment --
+                          </option>
+                          {investments
+                            .filter(
+                              (invOption) =>
+                                invOption.taxStatus === "Pre Tax Retirement"
+                            )
+                            .map((invOption) => {
+                              const typeName = investmentTypes.find(
+                                (t) =>
+                                  String(t._id) ===
+                                  String(invOption.investmentType)
+                              )?.name;
+                              return (
+                                <option
+                                  key={invOption._id}
+                                  value={invOption._id}
+                                >
+                                  {typeName || "Unknown Type"} ($
+                                  {invOption.value})
+                                </option>
+                              );
+                            })}
+                        </select>
+                      </div>
+                    ))}
+                </div>
+              )}
+
+              <div className="form-group margin-top">
+                <div className="form-label">RMD Strategy</div>
+                <p className="help-text">
+                  Order your pre-tax retirement investments for Required Minimum
+                  Distributions. Investments will be distributed in this order
+                  when RMDs are required.
+                </p>
+
+                {investments
+                  .filter((inv) => inv.taxStatus === "Pre Tax Retirement")
+                  .map((_, index) => (
+                    <div
+                      key={`rmd-pos-${index}`}
+                      style={{ marginBottom: "10px" }}
+                    >
+                      <label className="form-label">
+                        Priority {index + 1}:
+                      </label>
+                      <select
+                        value={rmdStrategyState[index] || ""}
+                        onChange={(e) => {
+                          const newOrder = [...rmdStrategyState];
+                          const newInvId = e.target.value;
+                          const existingIndex = newOrder.findIndex(
+                            (id) => id === newInvId
+                          );
+
+                          if (existingIndex !== -1 && existingIndex !== index) {
+                            const currentIdAtTargetIndex = newOrder[index];
+                            newOrder[index] = newInvId;
+                            newOrder[existingIndex] = currentIdAtTargetIndex;
+                          } else {
+                            newOrder[index] = newInvId;
+                          }
+
+                          setRmdStrategyState(newOrder);
+                        }}
+                        className="input-field"
+                      >
+                        <option value="">
+                          -- Select Pre-Tax Investment --
+                        </option>
+                        {investments
+                          .filter(
+                            (invOption) =>
+                              invOption.taxStatus === "Pre Tax Retirement"
+                          )
+                          .map((invOption) => {
+                            const typeName = investmentTypes.find(
+                              (t) =>
+                                String(t._id) ===
+                                String(invOption.investmentType)
+                            )?.name;
+                            return (
+                              <option key={invOption._id} value={invOption._id}>
+                                {typeName || "Unknown Type"} ($
+                                {invOption.value})
+                              </option>
+                            );
+                          })}
+                      </select>
+                    </div>
+                  ))}
+              </div>
             </div>
           </div>
         )}

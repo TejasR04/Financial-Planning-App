@@ -1,33 +1,60 @@
 import { render, screen } from "@testing-library/react";
-import { useNavigate } from "react-router-dom";
 import CreateInvestmentType from "../components/InvestmentType";
+import '@testing-library/jest-dom';
 
-// Mock react-router-dom
-jest.mock("react-router-dom", () => {
-  const actual = jest.requireActual?.("react-router-dom") || {};
-  return {
-    ...actual,
-    useNavigate: jest.fn(),
-    useParams: jest.fn(() => ({ id: "123" })),
-  };
+// Mock the required dependencies
+jest.mock("bson", () => ({
+  ObjectId: jest.fn(() => ({ toString: () => "mock-id-12345" }))
+}));
+
+// Mock distribution components to simplify testing
+jest.mock("../components/DistributionSelector", () => {
+  const mock = () => <div data-testid="distribution-selector">Distribution Selector</div>;
+  mock.validateDistributionState = jest.fn(() => true);
+  mock.distributionStateToObject = jest.fn(() => ({ type: "fixed", value: 100 }));
+  mock.resetDistributionState = jest.fn();
+  return mock;
 });
 
-test("renders InvestmentType details correctly", () => {
-  const investmentType = {
-    name: "Stock Fund",
-    description: "A diversified stock fund",
-    expenseRatio: 0.05,
-    expectedAnnualIncome: { type: "fixed", fixedValue: 200, metric: "USD" },
-    expectedAnnualReturn: {
-      type: "fixed",
-      fixedValue: 0.07,
-      metric: "percent",
-    },
-    taxability: true,
-  };
+jest.mock("../components/MetricSelector", () => () => (
+  <div data-testid="metric-selector">Metric Selector</div>
+));
 
-  render(<CreateInvestmentType investmentType={investmentType} />);
+describe("InvestmentType Component", () => {
+  test("renders form elements correctly", () => {
+    // Setup mock props structure as expected by component
+    const props = {
+      itIncomeDistribution: { type: "fixed", fixedValue: 200, metric: "percent" },
+      itReturnDistribution: { type: "fixed", fixedValue: 0.07, metric: "percent" },
+      investmentType: {
+        name: "Stock Fund",
+        description: "A diversified stock fund",
+        expenseRatio: 0.05,
+        taxability: true
+      },
+      newInvestmentType: {
+        name: "Test Fund",
+        description: "Test Description",
+        expenseRatio: "0.03",
+        taxability: "Taxable",
+        expectedAnnualIncome: { isFixed: true, value: {} },
+        expectedAnnualReturn: { isFixed: true, value: {} }
+      },
+      setNewInvestmentType: jest.fn(),
+      investmentTypes: [],
+      setInvestmentTypes: jest.fn()
+    };
 
-  // Assertions
-  expect(screen.getByText("Stock Fund")).toBeInTheDocument();
+    // Render the component with props
+    render(<CreateInvestmentType props={props} />);
+
+    // Test that form elements are rendered
+    expect(screen.getByText("Investment Type Management")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Name")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Description")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Expense Ratio")).toBeInTheDocument();
+    expect(screen.getByText("Expected Annual Income")).toBeInTheDocument();
+    expect(screen.getByText("Expected Annual Return")).toBeInTheDocument();
+    expect(screen.getByText("Taxability")).toBeInTheDocument();
+  });
 });

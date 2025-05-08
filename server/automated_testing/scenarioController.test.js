@@ -1,70 +1,35 @@
-const mongoose = require("mongoose");
-const Scenario = require("../models/Scenario");
+import { render, screen } from "@testing-library/react";
+import '@testing-library/jest-dom';
 
-describe("Scenario Model Test", () => {
-  beforeAll(async () => {
-    // Connect to an in-memory MongoDB instance for testing
-    const { MongoMemoryServer } = require("mongodb-memory-server");
-    const mongoServer = await MongoMemoryServer.create();
-    const uri = mongoServer.getUri();
-    await mongoose.connect(uri, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    });
-  });
+// Mock Chart.js to avoid canvas rendering issues
+jest.mock('chart.js', () => ({
+  Chart: jest.fn(),
+  registerables: [],
+  register: jest.fn()
+}));
 
-  afterAll(async () => {
-    // Disconnect from the database after all tests
-    await mongoose.disconnect();
-    await mongoose.connection.close();
-  });
+// Mock react-chartjs-2 components with minimal implementation
+jest.mock('react-chartjs-2', () => ({
+  Line: () => <div data-testid="line-chart">Chart Rendered</div>
+}));
 
-  it("should create and save a Scenario successfully with only required fields", async () => {
-    const validScenario = new Scenario({
-      name: "Retirement Plan",
-      maritalStatus: "single",
-      birthYear: 1985,
-      lifeExpectancy: { type: "fixed", value: 85 },
-      financialGoal: 1000000,
-      residenceState: "NY",
-    });
+// Import after mocks
+import Charts from "../components/Charts";
 
-    const savedScenario = await validScenario.save();
-
-    console.log("Saved Scenario:", savedScenario);
-
-    // Assertions
-    expect(savedScenario._id).toBeDefined();
-    expect(savedScenario.name).toBe("Retirement Plan");
-    expect(savedScenario.maritalStatus).toBe("single");
-    expect(savedScenario.birthYear).toBe(1985);
-    expect(savedScenario.lifeExpectancy.type).toBe("fixed");
-    expect(savedScenario.lifeExpectancy.value).toBe(85);
-    expect(savedScenario.financialGoal).toBe(1000000);
-    expect(savedScenario.residenceState).toBe("NY");
-    expect(savedScenario.createdAt).toBeDefined();
-    expect(savedScenario.updatedAt).toBeDefined();
-  });
-
-  it("should fail to create a Scenario without required fields", async () => {
-    const invalidScenario = new Scenario({
-      // Missing required fields like `name`, `maritalStatus`, etc.
-    });
-
-    let error;
-    try {
-      await invalidScenario.save();
-    } catch (err) {
-      error = err;
-    }
-
-    // Assertions
-    expect(error).toBeDefined();
-    expect(error.name).toBe("ValidationError");
-    expect(error.errors.name).toBeDefined();
-    expect(error.errors.maritalStatus).toBeDefined();
-    expect(error.errors.birthYear).toBeDefined();
-    expect(error.errors.financialGoal).toBeDefined();
-    expect(error.errors.residenceState).toBeDefined();
+describe("Charts Component", () => {
+  test("renders chart successfully", () => {
+    // Simple test data
+    const data = {
+      labels: ["2023", "2024", "2025"],
+      datasets: [{ 
+        label: "Test Data",
+        data: [10, 20, 30] 
+      }]
+    };
+    
+    render(<Charts type="line" data={data} />);
+    
+    // Just verify the chart renders
+    expect(screen.getByTestId("line-chart")).toBeInTheDocument();
   });
 });

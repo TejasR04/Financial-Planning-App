@@ -4,6 +4,10 @@ import { Chart, LineElement, PointElement, LinearScale, CategoryScale, Tooltip, 
 Chart.register(LineElement, PointElement, LinearScale, CategoryScale, Tooltip, Legend);
 import "../stylesheets/Chart.css";
 
+import SuccessLine from "./Charts/Chart/SuccessLine";
+import ShadedLine from "./Charts/Chart/ShadedLine";
+import Stacked from "./Charts/Chart/Stacked"; 
+
 export default function GenerateChart( {props} ) {
   const [activeSection, setActiveSection] = useState("selectChartType");
   const [selectedCharts, setSelectedCharts] = useState({
@@ -37,70 +41,6 @@ export default function GenerateChart( {props} ) {
   const handleGenerateSelectedCharts = () => {
     console.log("Generating selected charts:", selectedCharts);
     setActiveSection("showCharts");
-  };
-
-  function calculateSuccessProbabilities(runs, financialGoal) {
-    if (!runs || runs.length === 0) return [];
-    // Collect all unique years
-    const yearSet = new Set();
-    runs.forEach(run => run.forEach(y => yearSet.add(y.year)));
-    const years = Array.from(yearSet).sort((a, b) => a - b);
-  
-    // For each year, count successes
-    const successCounts = {};
-    const totalCounts = {};
-    years.forEach(year => {
-      successCounts[year] = 0;
-      totalCounts[year] = 0;
-    });
-  
-    for (let run of runs) {
-      for (let y of run) {
-        totalCounts[y.year]++;
-        if (y.totalInvestments >= financialGoal) {
-          successCounts[y.year]++;
-        }
-      }
-    }
-  
-    // Calculate percentage for each year
-    return years.map(year => ({
-      year,
-      probability: totalCounts[year] > 0 ? (successCounts[year] / totalCounts[year]) * 100 : 0
-    }));
-  }
-  
-  const successData = calculateSuccessProbabilities(allRuns, financialGoal);
-  
-  const chartData = {
-    labels: successData.map(d => d.year),
-    datasets: [
-      {
-        label: 'Probability of Success (%)',
-        data: successData.map(d => d.probability),
-        fill: false,
-        borderColor: 'rgb(75, 192, 192)',
-        tension: 0.1
-      }
-    ]
-  };
-
-  const chartOptions = {
-    responsive: true,
-    plugins: {
-      legend: { display: true },
-      tooltip: { enabled: true }
-    },
-    scales: {
-      y: {
-        min: 0,
-        max: 100,
-        title: { display: true, text: 'Probability (%)' }
-      },
-      x: {
-        title: { display: true, text: 'Year' }
-      }
-    }
   };
 
   return (
@@ -227,10 +167,35 @@ export default function GenerateChart( {props} ) {
         </div>
       )}
 
-      {activeSection === "showCharts" && selectedCharts.successLine && (
-        <div style={{ maxWidth: 700, margin: "0 auto" }}>
-          <h3>Probability of Success Over Time</h3>
-          <Line data={chartData} options={chartOptions} />
+      {activeSection === "showCharts" && (
+        <div>
+          {selectedCharts.successLine && <SuccessLine props={{runs: allRuns, financialGoal}} />}
+          {selectedCharts.investmentsShaded && <ShadedLine props={{runs: allRuns, financialGoal, quantityKey: "totalInvestments"}} />}
+          {selectedCharts.incomeShaded && <ShadedLine props={{runs: allRuns, financialGoal, quantityKey: "totalIncome"}} />}
+          {selectedCharts.expensesShaded && <ShadedLine props={{runs: allRuns, financialGoal, quantityKey: "totalExpenses"}} />}
+          {selectedCharts.earlyWithdrawalsTaxShaded && <ShadedLine props={{runs: allRuns, financialGoal, quantityKey: "earlyWithdrawalTax"}} />}
+          {selectedCharts.discretionaryExpensesShaded && <ShadedLine props={{runs: allRuns, financialGoal, quantityKey: "discretionaryExpenses"}} />}
+          {selectedCharts.investmentsStacked !== 'none' && 
+            <Stacked props={{ 
+              runs: allRuns, 
+              quantityKey: "investments", 
+              aggregationType: selectedCharts.investmentsStacked, 
+            }} />
+          }
+          {selectedCharts.incomeStacked !== 'none' && 
+            <Stacked props={{ 
+              runs: allRuns, 
+              quantityKey: "incomeByEventSeries", 
+              aggregationType: selectedCharts.incomeStacked,
+            }} />
+          }
+          {selectedCharts.expensesStacked !== 'none' && 
+            <Stacked props={{ 
+              runs: allRuns, 
+              quantityKey: "expensesByEventSeries", 
+              aggregationType: selectedCharts.expensesStacked,
+            }} />
+          }
         </div>
       )}
     </div>

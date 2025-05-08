@@ -1,6 +1,9 @@
 import React, {useState} from "react";
 import "../stylesheets/Chart.css";
 
+import VsTime from "./Charts/1D/VsTime";
+import VsParameter from "./Charts/1D/VsParameter";
+
 export default function Generate1D( {props} ) {
   const [activeSection, setActiveSection] = useState("selectChartType");
   const [selectedCharts, setSelectedCharts] = useState({
@@ -9,9 +12,11 @@ export default function Generate1D( {props} ) {
     successVsParam: false,
     investmentsVsParam: false,
   });
-  const simulationOutput = props.simulationOutput;
-  const numSimulations = props.numSimulations;
-  const simulationParams = props.minParameters;
+  const {financialGoal, simulationOutput, numSimulations, simulationParams} = props;
+  let parameterDisplayName = Object.keys(simulationParams)[0] === "rothConversionOpt" ? "Roth Conversion Optimizer" : Object.values(simulationParams)[0].seriesName;
+  if (Object.keys(simulationParams)[0] === "eventSeries1" || Object.keys(simulationParams)[0] === "eventSeries2") {
+    parameterDisplayName += Object.values(simulationParams)[0].startYear ? " Start Year" : " Duration";
+  }
 
   const handleSelectedCharts = (event) => {
     const { name, value, type, checked } = event.target;
@@ -25,6 +30,8 @@ export default function Generate1D( {props} ) {
     console.log("Generating selected charts:", selectedCharts);
     setActiveSection("showCharts");
   };
+
+  console.log(simulationParams)
 
   return (
     <div>
@@ -88,6 +95,16 @@ export default function Generate1D( {props} ) {
         </button>
         </div>
       )}
+      {
+        activeSection === "showCharts" && (
+          <div>
+            {selectedCharts.successVsTime && <VsTime props={{simulationOutput, financialGoal, quantityType: "probabilityOfSuccess", parameterDisplayName}} />}
+            {selectedCharts.investmentsVsTime && <VsTime props={{simulationOutput, financialGoal, quantityType: "medianInvestments", parameterDisplayName}} />}
+            {selectedCharts.successVsParam && <VsParameter props={{simulationOutput, financialGoal, quantityType: "probabilityOfSuccess", parameterDisplayName}} />}
+            {selectedCharts.investmentsVsParam && <VsParameter props={{simulationOutput, financialGoal, quantityType: "medianInvestments", parameterDisplayName}} />}
+          </div>
+        )
+      }
     </div>
   );
 }

@@ -199,3 +199,20 @@
   margin-right: 5px;
   cursor: pointer;
 }
+
+.chart-container {
+  min-height: 400px;
+  max-width: 1000px;
+  width: 90%;
+  position: relative;
+  margin: 0 auto 40px auto;
+  border-radius: 8px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  padding: 20px;
+  background-color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  margin-left: 100px; 
+}

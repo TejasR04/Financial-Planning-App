@@ -15,6 +15,12 @@ export default function GenerateReport() {
   const [activeSection, setActiveSection] = useState("reportSelector");
   const [simulationOutput, setSimulationOutput] = useState([]);
   const [scenario, setScenario] = useState({});
+  
+  // tracks the current simulation set and simulation in that set
+  const [currentParamSet, setCurrentParamSet] = useState(1);
+  const [currentSimInSet, setCurrentSimInSet] = useState(0);
+  const [totalParameterSets, setTotalParameterSets] = useState(0);
+  
   // exploration parameters is needed for easy form manipulation
   const [explorationParameters, setExplorationParameters] = useState({
     rothConversionOpt: false,
@@ -176,28 +182,78 @@ export default function GenerateReport() {
     if (params.rothConversionOpt !== undefined) {
       return [{rothConversionOpt: true}, {rothConversionOpt: false}];
     }
-    // first param key for 1D exploration
-    const paramKey = Object.keys(params)[0];
-    if (!paramKey) return [{}];
-    const paramValue = params[paramKey];
-    const lowerBound = parseFloat(paramValue.lowerBound);
-    const upperBound = parseFloat(paramValue.upperBound);
-    const step = parseFloat(paramValue.step);
-    
-    if (isNaN(lowerBound) || isNaN(upperBound) || isNaN(step)) {
-      console.error("Invalid parameter values:", params);
-      return [{}];
-    }
-    const values=[]
-    for (let value = lowerBound; value <= upperBound; value += step) {
-      const paramObject = {};
-      paramObject[paramKey] = {
-        ...paramValue,
-        value: parseFloat(value.toFixed(2)), 
+    const paramKeys = Object.keys(params);
+
+    // for 1d exploration
+    if (paramKeys.length === 1) {
+      const paramKey = paramKeys[0];
+      const paramValue = params[paramKey];
+      const lowerBound = parseFloat(paramValue.lowerBound);
+      const upperBound = parseFloat(paramValue.upperBound);
+      const step = parseFloat(paramValue.step);
+
+      if (isNaN(lowerBound) || isNaN(upperBound) || isNaN(step)) {
+        console.error("Invalid parameter values:", params);
+        return [{}];
       }
-      values.push(paramObject);
+
+      const values = [];
+      for (let value = lowerBound; value <= upperBound; value += step) {
+        const paramObject = {};
+        paramObject[paramKey] = {
+          ...paramValue,
+          value: parseFloat(value.toFixed(2)),
+        };
+        values.push(paramObject);
+      }
+      return values;
     }
-    return values;
+
+    // for 2d exploration
+    else if (paramKeys.length === 2) {
+      const param1Key = paramKeys[0];
+      const param2Key = paramKeys[1];
+      const param1 = params[param1Key];
+      const param2 = params[param2Key];
+
+      const lowerBound1 = parseFloat(param1.lowerBound);
+      const upperBound1 = parseFloat(param1.upperBound);
+      const step1 = parseFloat(param1.step);
+
+      const lowerBound2 = parseFloat(param2.lowerBound);
+      const upperBound2 = parseFloat(param2.upperBound);
+      const step2 = parseFloat(param2.step);
+
+      if (
+        isNaN(lowerBound1) ||
+        isNaN(upperBound1) ||
+        isNaN(step1) ||
+        isNaN(lowerBound2) ||
+        isNaN(upperBound2) ||
+        isNaN(step2)
+      ) {
+        console.error("Invalid parameter values:", params);
+        return [{}];
+      }
+      const combinedValues = [];
+      for (let value1 = lowerBound1; value1 <= upperBound1; value1 += step1) {
+        for (let value2 = lowerBound2; value2 <= upperBound2; value2 += step2) {
+          const paramObject = {};
+          paramObject[param1Key] = {
+            ...param1,
+            value: parseFloat(value1.toFixed(2)),
+          };
+          paramObject[param2Key] = {
+            ...param2,
+            value: parseFloat(value2.toFixed(2)),
+          };
+          combinedValues.push(paramObject);
+        }
+      }
+      return combinedValues;
+    }
+
+    return [{}];
   };
 
   const runSimulations = async (params) => {
@@ -205,10 +261,14 @@ export default function GenerateReport() {
     console.log("Running simulations...");
     const paramValues = generateParameterValues(params);
     const totalResults = [];
+    const paramKeys = Object.keys(params);
+    setTotalParameterSets(paramValues.length);
+    let completedSimulations = 0;   
 
     for (let paramIndex = 0; paramIndex < paramValues.length; paramIndex++) {
       const paramValue = paramValues[paramIndex];
-      console.log("Running simulation with parameter:", paramValue);
+      setCurrentParamSet(paramIndex + 1);
+      setCurrentSimInSet(0);
       let paramResults = [];
       const seedArray = [];
       // generate seeds that are the same for different parameter values
@@ -218,6 +278,7 @@ export default function GenerateReport() {
       }
       for (let simIndex = 0; simIndex < numSimulations; simIndex++) {
         try {
+          setCurrentSimInSet(simIndex + 1);
           const response = await axios.post(
             `http://localhost:8000/api/scenario/${id}/simulate`, 
             {
@@ -226,18 +287,32 @@ export default function GenerateReport() {
             },
           );
           paramResults.push(response.data);
-          setSimulationCount(simIndex + 1);
+          completedSimulations++;
+          setSimulationCount(completedSimulations);
         } catch (error) {
           console.error("Error running simulations:", error);
         }
       }
-      totalResults.push({
-        paramValue: paramValue,
-        results: paramResults,
-      });
-      console.log("Simulation results for parameter:", paramValue, "are", paramResults);
+      if (paramKeys.length === 2) {
+        const param1Key = paramKeys[0];
+        const param2Key = paramKeys[1];
+        totalResults.push({
+          paramValue: paramValue,
+          param1Value: paramValue[param1Key].value,
+          param2Value: paramValue[param2Key].value,
+          results: paramResults,
+        });
+      } else if (paramKeys.length === 0) {
+        totalResults.push(paramResults);
+      } else {
+        totalResults.push({
+          paramValue: paramValue,
+          results: paramResults,
+        });
+      }
     }
     setSimulationOutput(totalResults);
+    console.log(totalResults);
     console.log("Simulation complete.");
   };
 
@@ -258,6 +333,14 @@ export default function GenerateReport() {
       if (explorationParameters[key].toggle) {
         minParams[key] = explorationParameters[key];
         delete minParams[key].toggle;
+        if (minParams[key].seriesID && scenario?.eventSeries) {
+          const series = scenario.eventSeries.find(s => s._id === minParams[key].seriesID);
+          if (series) {
+            minParams[key].seriesName = series.name;
+            
+            minParams[key].seriesType = series.type;
+          }
+        }
         count++;
       }
     });
@@ -785,7 +868,18 @@ export default function GenerateReport() {
       {activeSection === "runSimulations" && (
         <div className="form-container">
           <h2>Running Simulations...</h2>
-          <p>Running Simulation {simulationCount} of {numSimulations}</p>
+          <div className="progress-info">
+            <p>Parameter Set: {currentParamSet} of {totalParameterSets}</p>
+            <p>Simulation: {currentSimInSet} of {numSimulations}</p>
+            <p>Overall Progress: {simulationCount} of {totalParameterSets * numSimulations}</p>
+            <p>Estimated completion: {Math.round((simulationCount / (totalParameterSets * numSimulations)) * 100)}%</p>
+          </div>
+          <div className="progress-bar-container">
+            <div 
+              className="progress-bar" 
+              style={{width: `${(simulationCount / (totalParameterSets * numSimulations)) * 100}%`}}
+            ></div>
+          </div>
         </div>
       )}
       {activeSection === "charts" && simulationOutput && scenario && (
@@ -797,8 +891,8 @@ export default function GenerateReport() {
             }}
           />
         )}
-      {activeSection === "1d" && <Generate1D props={{numSimulations, simulationOutput, minParameters}}/>}
-      {activeSection === "2d" && <Generate2D props={{numSimulations, simulationOutput, minParameters}}/>}
+      {activeSection === "1d" && <Generate1D props={{numSimulations, simulationOutput, simulationParams: minParameters, financialGoal: scenario.financialGoal}}/>}
+      {activeSection === "2d" && <Generate2D props={{numSimulations, simulationOutput, simulationParams: minParameters, financialGoal: scenario.financialGoal}}/>}
     </div>
   );
 }

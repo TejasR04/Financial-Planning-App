@@ -13,7 +13,18 @@ export default function Generate2D({ props }) {
   });
   const simulationOutput = props.simulationOutput;
   const numSimulations = props.numSimulations;
-  const simulationParams = props.minParameters;
+  const simulationParams = props.simulationParams;
+  const financialGoal = props.financialGoal;
+
+  const paramKeys = Object.keys(simulationParams || {});
+  const paramNames = paramKeys.map((key) => {
+    const param = simulationParams[key];
+    let displayName = param?.seriesName || key;
+    if (key.includes("eventSeries")) {
+      displayName += param?.startYear ? " Start Year" : " Duration";
+    }
+    return displayName;
+  });
 
   const handleSelectedCharts = (event) => {
     const { name, value, type, checked } = event.target;

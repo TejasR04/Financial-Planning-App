@@ -6,6 +6,7 @@ import "../stylesheets/Chart.css";
 
 import SuccessLine from "./Charts/Chart/SuccessLine";
 import ShadedLine from "./Charts/Chart/ShadedLine";
+import Stacked from "./Charts/Chart/Stacked"; 
 
 export default function GenerateChart( {props} ) {
   const [activeSection, setActiveSection] = useState("selectChartType");
@@ -174,6 +175,27 @@ export default function GenerateChart( {props} ) {
           {selectedCharts.expensesShaded && <ShadedLine props={{runs: allRuns, financialGoal, quantityKey: "totalExpenses"}} />}
           {selectedCharts.earlyWithdrawalsTaxShaded && <ShadedLine props={{runs: allRuns, financialGoal, quantityKey: "earlyWithdrawalTax"}} />}
           {selectedCharts.discretionaryExpensesShaded && <ShadedLine props={{runs: allRuns, financialGoal, quantityKey: "discretionaryExpenses"}} />}
+          {selectedCharts.investmentsStacked !== 'none' && 
+            <Stacked props={{ 
+              runs: allRuns, 
+              quantityKey: "investments", 
+              aggregationType: selectedCharts.investmentsStacked, 
+            }} />
+          }
+          {selectedCharts.incomeStacked !== 'none' && 
+            <Stacked props={{ 
+              runs: allRuns, 
+              quantityKey: "incomeByEventSeries", 
+              aggregationType: selectedCharts.incomeStacked,
+            }} />
+          }
+          {selectedCharts.expensesStacked !== 'none' && 
+            <Stacked props={{ 
+              runs: allRuns, 
+              quantityKey: "expensesByEventSeries", 
+              aggregationType: selectedCharts.expensesStacked,
+            }} />
+          }
         </div>
       )}
     </div>

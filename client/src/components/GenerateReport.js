@@ -892,7 +892,7 @@ export default function GenerateReport() {
           />
         )}
       {activeSection === "1d" && <Generate1D props={{numSimulations, simulationOutput, simulationParams: minParameters, financialGoal: scenario.financialGoal}}/>}
-      {activeSection === "2d" && <Generate2D props={{numSimulations, simulationOutput, minParameters}}/>}
+      {activeSection === "2d" && <Generate2D props={{numSimulations, simulationOutput, simulationParams: minParameters, financialGoal: scenario.financialGoal}}/>}
     </div>
   );
 }
